@@ -280,6 +280,7 @@ function changeTriadScale(delta) {
   const sizeLbl = document.getElementById('wp-triad-scale-lbl');
   if (sizeLbl) sizeLbl.textContent = Math.round(triadState.scale * 100) + '%';
   renderTriad2D();
+  if (typeof renderUniversalGizmo2D === 'function') renderUniversalGizmo2D();
 }
 
 function cursorGizmoHide() {
