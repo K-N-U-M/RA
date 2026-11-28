@@ -45,21 +45,65 @@
     return palette[index % palette.length];
   }
 
+  const _warnedModuleSpecKeys = new Set();
+
   /**
-   * Calcula los límites normativos admisibles de módulos por String
-   * según tensiones en frío (-10°C) y arranque MPPT en caliente (+70°C).
+   * Resuelve parámetros eléctricos del módulo desde catálogo/configuración y detecta
+   * si faltan datos críticos (Voc, Vmp, Isc, Imp) para evitar dimensionados a ciegas.
    */
-  function calculateDynamicMPPTStringLimits(modParams = {}, invParams = {}, climParams = {}) {
-    const pCfg = (typeof root.panelConfig !== 'undefined' && root.panelConfig) ? root.panelConfig : {};
+  function resolveModuleSpecsWithValidation(modParams = {}, pCfg = {}, opts = {}) {
+    const scope = opts.scope || 'all';
     const modW = modParams.potencia || modParams.power || modParams.wp || pCfg.potencia || 450;
-    const Voc_STC = modParams.Voc || modParams.voc || pCfg.voc || (modW >= 500 ? 50.0 : 49.5);
-    const Vmp_STC = modParams.Vmp || modParams.vmp || pCfg.vmp || (modW >= 500 ? 42.0 : 41.5);
+    const rawVoc = modParams.Voc ?? modParams.voc ?? pCfg.voc;
+    const rawVmp = modParams.Vmp ?? modParams.vmp ?? pCfg.vmp;
+    const rawIsc = modParams.Isc ?? modParams.isc ?? pCfg.isc;
+    const rawImp = modParams.Imp ?? modParams.imp ?? pCfg.imp;
+
+    const missingModuleFields = [];
+    if (!(Number(rawVoc) > 0)) missingModuleFields.push('Voc');
+    if (!(Number(rawVmp) > 0)) missingModuleFields.push('Vmp');
+    if (scope !== 'voltage') {
+      if (!(Number(rawIsc) > 0)) missingModuleFields.push('Isc');
+      if (!(Number(rawImp) > 0)) missingModuleFields.push('Imp');
+    }
+
+    const Voc_STC = (Number(rawVoc) > 0) ? Number(rawVoc) : (modW >= 500 ? 50.0 : 49.5);
+    const Vmp_STC = (Number(rawVmp) > 0) ? Number(rawVmp) : (modW >= 500 ? 42.0 : 41.5);
+    const Isc_STC = (Number(rawIsc) > 0) ? Number(rawIsc) : 13.8;
+    const Imp_STC = (Number(rawImp) > 0) ? Number(rawImp) : 13.05;
+
     const rawBeta = modParams.betaVoc || modParams.gammaVoc || modParams.tempCoeffVoc || pCfg.betaVoc || pCfg.gammaVoc || pCfg.tempCoeffVoc || -0.0028;
     const betaVoc = -Math.abs(Math.abs(rawBeta) > 0.05 ? rawBeta / 100.0 : rawBeta);
     const rawBetaVmp = modParams.betaVmp || modParams.gammaVmp || modParams.tempCoeffVmp || pCfg.betaVmp || (rawBeta * 1.05);
     const betaVmp = -Math.abs(Math.abs(rawBetaVmp) > 0.05 ? rawBetaVmp / 100.0 : rawBetaVmp);
     const rawGamma = modParams.gammaPmp || modParams.tempCoeffPmax || pCfg.gammaPmp || pCfg.tempCoeffPmax || (pCfg.tecnologia && pCfg.tecnologia.includes('N-Type') ? -0.0029 : -0.0035);
     const gammaPmp = -Math.abs(Math.abs(rawGamma) > 0.05 ? rawGamma / 100.0 : rawGamma);
+
+    const usedFallbackModuleSpecs = missingModuleFields.length > 0;
+    if (usedFallbackModuleSpecs && typeof console !== 'undefined' && typeof console.warn === 'function') {
+      const warnKey = `${scope}:${modW}:${missingModuleFields.join(',')}`;
+      if (!_warnedModuleSpecKeys.has(warnKey)) {
+        _warnedModuleSpecKeys.add(warnKey);
+        console.warn(`[ElectricalEngine] Faltan parámetros en ficha del módulo (${missingModuleFields.join(', ')}). Usando valores estimados; verificar datasheet antes de emitir.`);
+      }
+    }
+
+    return {
+      modW, Voc_STC, Vmp_STC, Isc_STC, Imp_STC,
+      betaVoc, betaVmp, gammaPmp,
+      usedFallbackModuleSpecs,
+      missingModuleFields
+    };
+  }
+
+  /**
+   * Calcula los límites normativos admisibles de módulos por String
+   * según tensiones en frío (-10°C) y arranque MPPT en caliente (+70°C).
+   */
+  function calculateDynamicMPPTStringLimits(modParams = {}, invParams = {}, climParams = {}) {
+    const pCfg = (typeof root.panelConfig !== 'undefined' && root.panelConfig) ? root.panelConfig : {};
+    const specs = resolveModuleSpecsWithValidation(modParams, pCfg, { scope: 'voltage' });
+    const { Voc_STC, Vmp_STC, betaVoc, betaVmp, usedFallbackModuleSpecs, missingModuleFields } = specs;
 
     // Inversor real del catálogo (calculatedLimits se puebla en el Paso 3/4);
     // si no hay selección, cae a los defaults normativos 1000/200/850 V.
@@ -104,7 +148,9 @@
       Vmp_Tmin,
       vocCold: Voc_Tmin,
       vmpHot: Vmp_Tmax,
-      vmpCold: Vmp_Tmin
+      vmpCold: Vmp_Tmin,
+      usedFallbackModuleSpecs,
+      missingModuleFields
     };
   }
 
@@ -1185,8 +1231,8 @@
     const DC_VOLT_RATINGS = [600, 1000, 1200, 1500];
     const dcSwitchUe = DC_VOLT_RATINGS.find(v => v >= ueVocMin) || 1500;
 
-    // Ie >= 1.56 * Isc * N_strings_paralelo (IEC 62548 cláusula 5.2.1: 1.25 seguridad × 1.25 sobreirradiación/albedo = 1.5625)
-    const ieMin = isc * 1.56 * parallelStrings;
+    // Ie >= 1.25 * Isc * N_strings_paralelo (IEC 62548 / IEC 60364-7-712 para seccionador DC-PV2)
+    const ieMin = isc * 1.25 * parallelStrings;
     const DC_CURR_RATINGS = [16, 25, 32, 40, 63, 80, 100, 125];
     const dcSwitchIe = DC_CURR_RATINGS.find(a => a >= ieMin) || Math.ceil(ieMin);
 
@@ -1219,10 +1265,10 @@
     };
 
     // Fusibles gPV de protección contra corrientes inversas (IEC 62548 cláusula 6.5.3 / IEC 60269-6):
-    // Solo requeridos si hay >= 3 strings en paralelo por MPPT (1.56 * Isc <= In <= 2.4 * Isc)
+    // Solo requeridos si hay >= 3 strings en paralelo por MPPT (1.5 * Isc <= In <= 2.4 * Isc)
     let dcFuses = null;
     const modMaxFuse = mod.seriesFuseRating || mod.maxOcpr || 25;
-    const fuseInMin = Math.ceil(isc * 1.56);
+    const fuseInMin = Math.ceil(isc * 1.5);
     const fuseInMax = Math.min(Math.floor(isc * 2.4), modMaxFuse);
     const FUSE_RATINGS = [12, 15, 16, 20, 25, 30, 32];
     const fuseRating = FUSE_RATINGS.find(f => f >= fuseInMin && f <= fuseInMax) || fuseInMin;
@@ -2471,14 +2517,18 @@
   }
   const P_dc_kW = (numPanels * cfg.potencia) / 1000;
 
-  const Voc = cfg.voc || 41.5;
-  const Vmp = cfg.vmp || 34.5;
-  const Isc = cfg.isc || 13.8;
-  const Imp = cfg.imp || 13.05;
+  const _modSpecs = resolveModuleSpecsWithValidation(cfg, cfg);
+  const Voc = _modSpecs.Voc_STC;
+  const Vmp = _modSpecs.Vmp_STC;
+  const Isc = _modSpecs.Isc_STC;
+  const Imp = _modSpecs.Imp_STC;
   const rawBeta = cfg.betaVoc || cfg.gammaVoc || cfg.tempCoeffVoc || -0.0027;
   const betaVoc = -Math.abs(Math.abs(rawBeta) > 0.05 ? rawBeta / 100.0 : rawBeta);
-  const rawGamma = cfg.gammaPmp || cfg.tempCoeffPmax || -0.0035;
-  const gammaPmp = -Math.abs(Math.abs(rawGamma) > 0.05 ? rawGamma / 100.0 : rawGamma);
+  const gammaPmp = _modSpecs.gammaPmp;
+  const rawBetaVmp = cfg.betaVmp || cfg.gammaVmp || cfg.tempCoeffVmp || gammaPmp || -0.0035;
+  const betaVmp = -Math.abs(Math.abs(rawBetaVmp) > 0.05 ? rawBetaVmp / 100.0 : rawBetaVmp);
+  const usedFallbackModuleSpecs = _modSpecs.usedFallbackModuleSpecs;
+  const missingModuleFields = _modSpecs.missingModuleFields;
 
   const T_min = (typeof SOLAR_ENGINE_CONSTANTS !== 'undefined' && SOLAR_ENGINE_CONSTANTS.T_MIN_SPAIN)
     ? SOLAR_ENGINE_CONSTANTS.T_MIN_SPAIN
@@ -2490,8 +2540,6 @@
   const T_cell_max = (typeof computeCellTemperature === 'function')
     ? computeCellTemperature(T_amb_max, 1000, true, 1.0)
     : (T_amb_max + 25);
-  const rawBetaVmp = cfg.betaVmp || cfg.gammaVmp || cfg.tempCoeffVmp || gammaPmp || -0.0035;
-  const betaVmp = -Math.abs(Math.abs(rawBetaVmp) > 0.05 ? rawBetaVmp / 100.0 : rawBetaVmp);
 
   // [P0.1] Desacoplar inversor: usar el inversor seleccionado del catálogo en lugar de 1000/160/850 fijos
   let activeInv = null;
@@ -2500,33 +2548,19 @@
     activeInv = window.equipmentCatalog.inverters.find(i => i && i.id === invId);
   }
   const V_dc_max   = (activeInv && (activeInv.vDcMax || activeInv.vMax || activeInv.vMaxDc)) ? (activeInv.vDcMax || activeInv.vMax || activeInv.vMaxDc) : 1000;
-  const V_mppt_min = (activeInv && activeInv.vMpptMin) ? activeInv.vMpptMin : 160;
+  const V_mppt_min = (activeInv && activeInv.vMpptMin) ? activeInv.vMpptMin : 200;
   const V_mppt_max = (activeInv && activeInv.vMpptMax) ? activeInv.vMpptMax : 850;
 
-  let maxModsPerString = 20;
-  let minModsPerString = 6;
-  let Voc_cold = Voc * (1 + betaVoc * (T_min - 25));
-  let Vmp_hot = Vmp * (1 + betaVmp * (T_cell_max - 25));
-  let Vmp_cold = Vmp * (1 + betaVmp * (T_min - 25));
-
-  if (typeof window !== 'undefined' && window.RA && window.RA.Electrical && typeof window.RA.Electrical.calculateDynamicMPPTStringLimits === 'function') {
-    const limits = window.RA.Electrical.calculateDynamicMPPTStringLimits(
-      { Voc, Vmp, betaVoc, betaVmp, gammaPmp },
-      { Vmax: V_dc_max, VmpptMin: V_mppt_min, VmpptMax: V_mppt_max },
-      { Tmin: T_min, TmaxCell: T_cell_max }
-    );
-    maxModsPerString = limits.Ns_max;
-    minModsPerString = limits.Ns_min;
-    Voc_cold = limits.Voc_Tmin;
-    Vmp_hot = limits.Vmp_Tmax;
-    Vmp_cold = limits.Vmp_Tmin;
-  } else {
-    const N_max_dc   = Math.floor(V_dc_max / Voc_cold);
-    const N_max_mppt = Math.floor(V_mppt_max / Vmp_cold);
-    const N_min_mppt = Math.ceil(V_mppt_min / Vmp_hot);
-    maxModsPerString = Math.min(N_max_dc, N_max_mppt);
-    minModsPerString = N_min_mppt;
-  }
+  const limits = calculateDynamicMPPTStringLimits(
+    { ...cfg, Voc, Vmp, betaVoc, betaVmp, gammaPmp },
+    { Vmax: V_dc_max, VmpptMin: V_mppt_min, VmpptMax: V_mppt_max },
+    { Tmin: T_min, TmaxCell: T_cell_max }
+  );
+  let maxModsPerString = limits.Ns_max;
+  let minModsPerString = limits.Ns_min;
+  let Voc_cold = limits.Voc_Tmin;
+  let Vmp_hot = limits.Vmp_Tmax;
+  let Vmp_cold = limits.Vmp_Tmin;
 
   const activeInvKw = (activeInv && (activeInv.kw || activeInv.kw_nominal || activeInv.acKw)) ? (activeInv.kw || activeInv.kw_nominal || activeInv.acKw) : 0;
   const invCount = Math.max(1, (generator && (generator.invCount || generator.inverterCount))
@@ -2778,6 +2812,9 @@
   const isInvIscCompliant = isMicroinverter || !invMaxScA || (iscPerMppt <= invMaxScA);
   const isInvOperCurrentCompliant = isMicroinverter || !invMaxOperA || (impPerMppt <= invMaxOperA);
   const inverterLimitsWarnings = [];
+  if (usedFallbackModuleSpecs) {
+    inverterLimitsWarnings.push(`Ficha del módulo incompleta (faltan: ${missingModuleFields.join(', ')}). Verificación de tensión/corriente basada en valores estimados.`);
+  }
   if (!isInvCountCompliant) {
     inverterLimitsWarnings.push(`Número de strings (${numStrings}) insuficiente para ${invCount} inversores con mínimo ${minModsPerString} módulos/string.`);
   }
@@ -2793,7 +2830,7 @@
   const inverterLimitsCompliant = isInvCountCompliant && isMpptInputsCompliant && isInvIscCompliant;
 
   const useFuses = !isMicroinverter && (stringsPerMpptMax >= 3);
-  const fuseMinA = Math.ceil((Isc * bifacialGainFactor) * 1.56);
+  const fuseMinA = Math.ceil((Isc * bifacialGainFactor) * 1.50);
   const fuseRatings = [12, 15, 16, 20, 25, 30, 32];
   const fuse_std = useFuses ? (fuseRatings.find(f => f >= fuseMinA) || fuseMinA) : null;
   const maxModFuseA = Number(cfg && (cfg.maxSeriesFuseA || cfg.maxFuseA || 30)) || 30;
@@ -2818,7 +2855,7 @@
   const total_eff = prInfo.prTotal;
   const PR_calc = Math.round(total_eff * 1000) / 1000;
 
-  return {
+  const _resultObj = {
     P_dc_kW,
     P_ac_kW: total_ac_kW,
     inv_kW,
@@ -2901,6 +2938,9 @@
       net_PR: Math.round(PR_calc * 1000) / 10
     }
   };
+  Object.defineProperty(_resultObj, 'usedFallbackModuleSpecs', { value: usedFallbackModuleSpecs, enumerable: false });
+  Object.defineProperty(_resultObj, 'missingModuleFields', { value: missingModuleFields, enumerable: false });
+  return _resultObj;
 }
   // Exportar al ámbito global y Window
   root.ELEC_CONSTANTS = ELEC_CONSTANTS;

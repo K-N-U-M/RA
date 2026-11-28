@@ -102,8 +102,8 @@ function runAuditTests() {
   assert.strictEqual(protCold.dc.spd.ucpvV, 1500, `SPD DC debe escalar a 1500 V, obtenido: ${protCold.dc.spd.ucpvV}`);
   console.log(`  ✓ Voc_cold = ${protCold.dc.vocCold} V -> Seccionador y SPD dimensionados a ${protCold.dc.seccionador.ueV} V.`);
 
-  // ── 2. BUG 2: Coeficiente IEC 62548 (1.56 × Isc) en Seccionador DC y Fusibles gPV ──
-  console.log('\n[2/6] Verificando factor de sobrecorriente IEC 62548 (1.56 × Isc) en DC Switch y Fusibles gPV...');
+  // ── 2. BUG 2: Coeficiente IEC 62548 (1.25 × Isc en Seccionador DC-PV2 y 1.50 × Isc en Fusibles gPV) ──
+  console.log('\n[2/6] Verificando factor de sobrecorriente IEC 62548 en DC Switch (1.25×Isc) y Fusibles gPV (1.50×Isc)...');
   const protParallel = Elec.calculateElectricalProtections({
     module: { voc: 49.5, isc: 14.0, seriesFuseRating: 30 },
     inverter: { vDcMax: 1000, kw: 15, iMaxScA: 60 },
@@ -111,11 +111,11 @@ function runAuditTests() {
     parallelStrings: 3
   });
   // Para Isc = 14.0 A y 3 strings en paralelo:
-  // Ie_min = 14.0 * 1.56 * 3 = 65.52 A -> Calibre comercial inmediatamente superior = 80 A (con 1.25 daba 52.5 A -> 63 A)
-  // Fuse_min = ceil(14.0 * 1.56) = 22 A -> Calibre comercial gPV = 25 A (con 1.50 daba 21 A)
-  assert.strictEqual(protParallel.dc.seccionador.ieA, 80, `Seccionador DC para 3x14A con factor 1.56 debe ser 80A, obtenido: ${protParallel.dc.seccionador.ieA}A`);
+  // Ie_min = 14.0 * 1.25 * 3 = 52.5 A -> Calibre comercial inmediatamente superior = 63 A
+  // Fuse_min = ceil(14.0 * 1.50) = 21 A -> Calibre comercial gPV = 25 A
+  assert.strictEqual(protParallel.dc.seccionador.ieA, 63, `Seccionador DC para 3x14A con factor 1.25 debe ser 63A, obtenido: ${protParallel.dc.seccionador.ieA}A`);
   assert.strictEqual(protParallel.dc.fusibles.requerido, true, 'Con 3 strings en paralelo los fusibles gPV deben ser obligatorios');
-  assert.strictEqual(protParallel.dc.fusibles.inA, 25, `Fusible gPV para Isc=14A con factor 1.56 debe ser 25A, obtenido: ${protParallel.dc.fusibles.inA}A`);
+  assert.strictEqual(protParallel.dc.fusibles.inA, 25, `Fusible gPV para Isc=14A con factor 1.50 debe ser 25A, obtenido: ${protParallel.dc.fusibles.inA}A`);
   console.log(`  ✓ Seccionador Ie = ${protParallel.dc.seccionador.ieA} A, Fusibles gPV In = ${protParallel.dc.fusibles.inA} A.`);
 
   // ── 3. BUG 3: Desequilibrio de fases en red trifásica (REBT ITC-BT-40 Punto 4.2) ──

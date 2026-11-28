@@ -1230,6 +1230,10 @@
             };
           }
 
+          const projAlbedo = (typeof window !== 'undefined' && window.solarProjectConfig && typeof window.solarProjectConfig.albedo === 'number') ? window.solarProjectConfig.albedo : 0.20;
+          const roofAlbedo = (typeof poly.albedo === 'number' && poly.albedo > 0 && poly.albedo <= 0.9)
+            ? poly.albedo
+            : ((pInfo && typeof pInfo.albedo === 'number' && pInfo.albedo > 0 && pInfo.albedo <= 0.9) ? pInfo.albedo : projAlbedo);
           panels.push({
             id: pId,
             polyIdx,
@@ -1244,6 +1248,7 @@
             azDeg: azVal,
             coplanar: !!(pInfo && pInfo.coplanar),
             clearance: effClearance,
+            albedo: (typeof p.albedo === 'number' && p.albedo > 0 && p.albedo <= 0.9) ? p.albedo : roofAlbedo,
             hasOptimizer: !!(p.hasOptimizer || p.optimizerModelId),
             poly2D: poly2D,
             gridA: (typeof p.gridA === 'number') ? p.gridA : ((p.frame && typeof p.frame.Lu === 'number') ? (p.u * p.frame.Lu + p.v * p.frame.Lv) : null),
@@ -1308,6 +1313,9 @@
         simGenerationId: cfg.simGenerationId,
         lat: cfg.lat,
         lng: cfg.lng,
+        albedo: (typeof cfg.albedo === 'number' && cfg.albedo > 0 && cfg.albedo <= 0.9)
+          ? cfg.albedo
+          : ((typeof window !== 'undefined' && window.solarProjectConfig && typeof window.solarProjectConfig.albedo === 'number') ? window.solarProjectConfig.albedo : 0.20),
         resolution: cfg.resolution,
         detailedBypass: cfg.detailedBypass,
         shadowSimConfig: cfg.shadowSimConfig || { includeObstacles: true, includeBuildings: true, includeInterRow: true, shadowWeightPct: 100 },
@@ -1784,12 +1792,17 @@
             const cosIncidence = sunDirWorld ? Cesium.Cartesian3.dot(sunDirWorld, panelNormWorld) : 0;
 
             // 3. Transposición física POA (W/m²) por módulo — motor único RA.Radiation (Perez 1990 anisotrópico)
+            const panelAlbedo = (typeof pData.albedo === 'number' && pData.albedo > 0 && pData.albedo <= 0.9)
+              ? pData.albedo
+              : ((poly && typeof poly.albedo === 'number' && poly.albedo > 0 && poly.albedo <= 0.9)
+                ? poly.albedo
+                : ((typeof window !== 'undefined' && window.solarProjectConfig && typeof window.solarProjectConfig.albedo === 'number') ? window.solarProjectConfig.albedo : 0.20));
             const moduleB0 = (activeModule && (activeModule.iamB0 || activeModule.b0)) || 0.05;
             const _tp = _radM
               ? _radM.transposeComponents({
                   ghi: GHI_instant, dhi: G_dhi, dni: G_dni,
                   cosTheta: cosIncidence, tiltRad: tiltRad,
-                  albedo: 0.20, iamB0: moduleB0, sunElevDeg: elevation,
+                  albedo: panelAlbedo, iamB0: moduleB0, sunElevDeg: elevation,
                   dayOfYear: _doyHeat,
                   diffuseModel: 'perez'
                 })
@@ -1806,14 +1819,14 @@
             const rearViewFactor = isRaised
               ? Math.max(0.06, Math.min(0.85, clearanceFactor * Math.pow(Math.cos(tiltRad / 2), 2)))
               : 0.04;
-            const albedoGain = isBifacial ? (GHI_instant * 0.20 * rearViewFactor * bifacialityFactor) : 0;
+            const albedoGain = isBifacial ? (GHI_instant * panelAlbedo * rearViewFactor * bifacialityFactor) : 0;
 
             // Derating térmico físico continuo según radiación incidente sobre el módulo y temperatura ambiente (NOCT/IEC 61215)
             const G_poa_total = G_beam + G_diffuse + G_albedo;
             const tCellInst = (typeof calcTcell === 'function')
               ? calcTcell(tAmbMonth, G_poa_total, noctModule)
               : (tAmbMonth + (noctModule - 20) * (G_poa_total / 800));
-            const tempFactor = Math.max(0.65, Math.min(1.18, 1 + gammaCoeff * (tCellInst - 25)));
+            const tempFactor = Math.max(0.50, Math.min(1.18, 1 + gammaCoeff * (tCellInst - 25)));
 
             const instantPotentialW = (G_beam + G_diffuse + G_albedo + albedoGain) * tempFactor;
             pData.annualTotalPotential += instantPotentialW * mw * hourStepDt;
@@ -1926,10 +1939,11 @@
             }
 
             // Separación física: el obstáculo bloquea la radiación directa (G_beam).
-            // La radiación difusa y albedo persisten salvo la fracción geométrica aislada por bypass.
+            // La difusa ya incorpora `svfAmbient`; solo se suma mismatch eléctrico en difusa si hay bypass activo y SVF < 1.
             const beamLossW = (isShaded && effectiveLossFraction > 0) ? (G_beam * tempFactor * effectiveLossFraction * penumbraAttenuation) : 0;
-            const diffuseLossW = (!hasOpt && shadedSubstringsCount > 0)
-              ? ((G_diffuse + G_albedo + albedoGain) * tempFactor * (beamShadedFraction * 0.12))
+            const svfPenalty = Math.max(0, 1.0 - svfAmbient);
+            const diffuseLossW = (!hasOpt && shadedSubstringsCount > 0 && svfPenalty > 0)
+              ? ((G_diffuse + G_albedo + albedoGain) * tempFactor * Math.min(0.25, beamShadedFraction * svfPenalty))
               : 0;
             const instantLossW = beamLossW + diffuseLossW;
 

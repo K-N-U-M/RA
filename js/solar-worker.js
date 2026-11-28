@@ -241,6 +241,9 @@ self.onmessage = async function(e) {
     const fViewGround = (1 - Math.cos(tiltRad)) / 2;
     const penumbraAttenuation = panelPenumbraMap.get(pData.id) || 1.0;
 
+    const defaultAlbedo = (typeof data.albedo === 'number' && data.albedo > 0 && data.albedo <= 0.9) ? data.albedo : 0.20;
+    const panelAlbedo = (typeof pData.albedo === 'number' && pData.albedo > 0 && pData.albedo <= 0.9) ? pData.albedo : defaultAlbedo;
+
     return {
       id: pData.id,
       polyIdx: pData.polyIdx,
@@ -260,6 +263,7 @@ self.onmessage = async function(e) {
       subStrings: subStrings,
       penumbraAttenuation: penumbraAttenuation,
       svfAmbient: panelSvfMap.get(pData.id) || 1.0,
+      albedo: panelAlbedo,
       normalENU: pData.normalENU || pData.normalWorld || { x: 0, y: 0, z: 1 },
       tiltRad: tiltRad,
       coplanar: !!pData.coplanar,
@@ -412,6 +416,7 @@ self.onmessage = async function(e) {
             }
           });
         }
+        if (quads.length > 1) quads.sort((a, b) => a.uMin - b.uMin);
         faldonShadowQuads.set(fIdx, quads);
       });
 
@@ -429,7 +434,7 @@ self.onmessage = async function(e) {
         const _tp = _radW.transposeComponents({
           ghi: GHI_instant, dhi: G_dhi, dni: G_dni,
           cosTheta: cosTheta, tiltRad: p.tiltRad,
-          albedo: 0.20, iamB0: iamB0, sunElevDeg: sp.elevDeg,
+          albedo: p.albedo, iamB0: iamB0, sunElevDeg: sp.elevDeg,
           dayOfYear: monthsDoy[mIdx], e0: e0,
           diffuseModel: 'perez'
         });
@@ -444,7 +449,7 @@ self.onmessage = async function(e) {
         const rearViewFactor = isRaised
           ? Math.max(0.06, Math.min(0.85, clearanceFactor * Math.pow(Math.cos(p.tiltRad / 2), 2)))
           : 0.04;
-        const albedoGain = (isBifacial && bifacialityFactor > 0) ? (GHI_instant * 0.20 * rearViewFactor * bifacialityFactor) : 0;
+        const albedoGain = (isBifacial && bifacialityFactor > 0) ? (GHI_instant * p.albedo * rearViewFactor * bifacialityFactor) : 0;
         const G_poa = G_beam + G_diff + G_refl + albedoGain;
 
         // Derating térmico: perfil diurno sinusoidal T_amb(h) + modelo Faiman
@@ -454,7 +459,7 @@ self.onmessage = async function(e) {
         const u0Faiman = (p.coplanar && p.clearance < 0.25) ? 20.0 : 25.0;
         const u1Faiman = 6.84;
         const tCell = tAmbHour + G_poa / (u0Faiman + u1Faiman * vWind);
-        const thermalFactor = Math.max(0.70, 1.0 + gammaCoeff * (tCell - 25));
+        const thermalFactor = Math.max(0.50, 1.0 + gammaCoeff * (tCell - 25));
 
         // Potencia instantánea específica (W/m² efectiva) modulada por factor térmico
         const instantPotentialW = G_poa * thermalFactor;
@@ -472,7 +477,9 @@ self.onmessage = async function(e) {
 
         if (shadowQuads.length > 0) {
           const subStrings = p.subStrings;
-          const subShaded = new Array(subStrings.length).fill(false);
+          const nSubs = subStrings.length;
+          let subMask = 0;
+          const fullMask = (1 << nSubs) - 1;
           const myIndex = p.myIndex;
           const panelH = p.h;
 
@@ -490,8 +497,9 @@ self.onmessage = async function(e) {
           for (let qIdx = 0; qIdx < shadowQuads.length; qIdx++) {
             const quad = shadowQuads[qIdx];
 
-            // [BROADPHASE ULTRA RÁPIDO]: Descarte de cajas delimitadoras en 4 operaciones escalares
-            if (p.uMax < quad.uMin || p.uMin > quad.uMax || p.vMax < quad.vMin || p.vMin > quad.vMax) {
+            // [SWEEP-AND-PRUNE]: Quads ordenados por uMin -> si uMin > p.uMax, ningún quad restante puede intersectar
+            if (quad.uMin > p.uMax) break;
+            if (p.uMin > quad.uMax || p.vMax < quad.vMin || p.vMin > quad.vMax) {
               continue;
             }
 
@@ -520,12 +528,12 @@ self.onmessage = async function(e) {
             // [NARROWPHASE SUB-STRING / MONOLÍTICO]:
             if (useDetailedBypass) {
               let quadHit = false;
-              for (let sIdx = 0; sIdx < subStrings.length; sIdx++) {
-                if (subShaded[sIdx]) continue;
+              for (let sIdx = 0; sIdx < nSubs; sIdx++) {
+                if (subMask & (1 << sIdx)) continue;
                 const sub = subStrings[sIdx];
                 if (sub.uMax < quad.uMin || sub.uMin > quad.uMax || sub.vMax < quad.vMin || sub.vMin > quad.vMax) continue;
                 if (typeof polygonsIntersect2D === 'function' && polygonsIntersect2D(sub.poly, quad)) {
-                  subShaded[sIdx] = true;
+                  subMask |= (1 << sIdx);
                   quadHit = true;
                 }
               }
@@ -533,7 +541,7 @@ self.onmessage = async function(e) {
                 const qp = computeQuadPenumbra(quad);
                 if (qp < minPenumbra) minPenumbra = qp;
               }
-              if (subShaded.every(s => s)) break;
+              if (subMask === fullMask) break;
             } else {
               if (typeof polygonsIntersect2D === 'function' && polygonsIntersect2D(p.panelPoly, quad)) {
                 isShaded = true;
@@ -545,7 +553,9 @@ self.onmessage = async function(e) {
           }
 
           if (useDetailedBypass) {
-            shadedSubstringsCount = subShaded.filter(Boolean).length;
+            let cnt = 0, m = subMask;
+            while (m) { cnt += (m & 1); m >>= 1; }
+            shadedSubstringsCount = cnt;
             if (shadedSubstringsCount > 0) isShaded = true;
           } else {
             shadedSubstringsCount = isShaded ? 3 : 0;
@@ -606,9 +616,15 @@ self.onmessage = async function(e) {
         const totalEffectiveLossFraction = Math.max(localBeamLossFrac, envOcclusionFrac);
 
         const beamLossW = (effectiveShaded && totalEffectiveLossFraction > 0) ? (G_beam * thermalFactor * totalEffectiveLossFraction) : 0;
-        const skyOcclusionFactor = envOcclusionFrac * 0.25;
-        const diffuseLossLocal = (!hasOpt && shadedSubstringsCount > 0)
-          ? ((G_diff + G_refl + albedoGain) * thermalFactor * (beamShadedFraction * 0.12))
+        // Difusa: `G_diff` ya incorpora `p.svfAmbient` para obstáculos cercanos; solo añadimos
+        // oclusión de horizonte lejano por ángulo sólido real o mismatch eléctrico en difusa si hay bypass activo.
+        const horizonSolidFrac = isEnvironmentOccluded
+          ? Math.max(0.05, (1.0 - Math.cos(Math.max(1, sp.elevDeg) * Math.PI / 180)) * 0.5)
+          : 0;
+        const skyOcclusionFactor = envOcclusionFrac * horizonSolidFrac;
+        const svfPenalty = Math.max(0, 1.0 - p.svfAmbient);
+        const diffuseLossLocal = (!hasOpt && shadedSubstringsCount > 0 && svfPenalty > 0)
+          ? ((G_diff + G_refl + albedoGain) * thermalFactor * Math.min(0.25, beamShadedFraction * svfPenalty))
           : 0;
         const diffuseLossEnv = isEnvironmentOccluded ? (G_diff * thermalFactor * skyOcclusionFactor) : 0;
         const diffuseLossW = Math.max(diffuseLossLocal, diffuseLossEnv);

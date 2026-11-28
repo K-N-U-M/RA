@@ -653,3 +653,14 @@ calculateFinancialModel()  ← Definición canónica en financials.js (~L491)
     - En **Presupuesto y Oferta**, Cap. 1 se desglosa en partidas 1.1, 1.2... por cada modelo, incorporando la tabla de subcampos por faldón.
     - En **Memoria Técnica**, la sección 4.1 incorpora la tabla comparativa consolidada multi-modelo, la asignación por cubierta y la declaración de conformidad UNE-EN IEC 62548 / REBT ITC-BT-40 (aislamiento en strings y seguidores MPPT independientes).
   - **Test Suite Dedicado:** `tests/test-modules-breakdown.js` integrado en `npm test` con 100% de éxito en mono-módulo, multi-módulo, renderizado de tablas y fallbacks.
+
+---
+
+## 30. Auditoría Integral de Física Solar, Protecciones IEC 62548 y Modelo Financiero (Noviembre 2026)
+- **Albedo Configurable (`solar-engine.js`, `solar-heatmap.js`, `solar-worker.js`):** Sustituido el albedo fijo `0.20` por soporte por panel, faldón y proyecto (tanto en transposición POA Perez 1990 como en ganancia trasera bifacial).
+- **Paridad Worker / Fallback y Difusa sin Doble Conteo:** Alineado el suelo térmico (`0.50`) y las pérdidas difusas ligadas al SVF real (`1 - svfAmbient`) y ángulo sólido del horizonte entre `solar-worker.js` y el fallback de `solar-heatmap.js`.
+- **Optimización Sweep-and-Prune + Zero-Allocation (`solar-worker.js`):** Ordenación previa de quads de sombra por `uMin` con corte temprano (`quad.uMin > p.uMax`) y evaluación de subcadenas con bitmask entero sin reservas de arrays en el bucle de 192 instantes.
+- **Protecciones DC según IEC 62548 y Validación de Ficha (`electrical-engine.js`):** Seccionador DC-PV2 dimensionado a `1.25 × Isc × N_paralelo` (IEC 62548 / IEC 60364-7-712) y fusibles gPV a `1.50 × Isc` (IEC 60269-6). Validación de ficha incompleta con avisos deduplicados y ámbito específico de tensión (`Voc`, `Vmp`) en límites MPPT.
+- **Modelo Financiero Real (`financials.js`):** Paquete Independencia Total dimensionado desde catálogo de baterías LFP, ciclos nominales y limitado físicamente por el consumo nocturno no cubierto (`redKWhAnual` / `consumoAnual`). Beneficio CEL a 25 años conectado a la curva real `degradationFactors25`.
+- **Benchmark de Referencia:** `tests/test-engineering-benchmark.js` verifica rangos PVGIS Madrid (30° Sur), sensibilidad al albedo, SSOT eléctrico, rendimiento del worker y techo nocturno financiero.
+

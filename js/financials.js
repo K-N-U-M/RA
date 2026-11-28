@@ -1284,12 +1284,52 @@ var RAPricing = {
     var p2Capex = Math.round(m.capexBruto);
     var p2Ahorro = Math.round(m.ahorroLuzAnio1);
 
-    // Paquete 3: Independencia Total (Batería de alta capacidad + cargador VE / extras)
-    var batExtra = (m.batCost > 0) ? 2200 : 3800; // batería o ampliación
+    // Paquete 3: Independencia Total (Batería LFP dimensionada desde catálogo + límite físico de consumo nocturno)
+    var kwpRef = (typeof m.kwp === 'number' && m.kwp > 0) ? m.kwp : 5.0;
+    var targetBatKwh = Math.max(5.0, Math.round(kwpRef * 1.2));
+    var catBats = (typeof window !== 'undefined' && window.equipmentCatalog && Array.isArray(window.equipmentCatalog.batteries))
+      ? window.equipmentCatalog.batteries.filter(function(b) { return b && (b.kwh > 0 || b.capacityKwh > 0) && b.price > 0; })
+      : [];
+    var chosenBat = null;
+    if (catBats.length > 0) {
+      catBats.sort(function(a, b) {
+        var ka = a.kwh || a.capacityKwh || 5;
+        var kb = b.kwh || b.capacityKwh || 5;
+        return Math.abs(ka - targetBatKwh) - Math.abs(kb - targetBatKwh);
+      });
+      chosenBat = catBats[0];
+    }
+    var batPriceEstimated = !chosenBat;
+    var batKwhAdded = chosenBat ? (chosenBat.kwh || chosenBat.capacityKwh || targetBatKwh) : targetBatKwh;
+    var batCatalogPrice = chosenBat ? chosenBat.price : Math.round(batKwhAdded * 420);
+    // Si el diseño base ya incluye batería, dimensionar ampliación con el menor módulo disponible en catálogo (o 50% del elegido)
+    var smallestModBat = catBats.length > 0 ? catBats.slice().sort(function(a, b) { return (a.kwh || a.capacityKwh || 99) - (b.kwh || b.capacityKwh || 99); })[0] : null;
+    var batExtra = (m.batCost > 0)
+      ? Math.round(smallestModBat ? smallestModBat.price : Math.max(1800, batCatalogPrice * 0.50))
+      : Math.round(batCatalogPrice);
+    var addedKwh = (m.batCost > 0)
+      ? (smallestModBat ? (smallestModBat.kwh || smallestModBat.capacityKwh || batKwhAdded * 0.50) : batKwhAdded * 0.50)
+      : batKwhAdded;
     var p3Direct = baseDirect + batExtra;
     var p3Subtotal = Math.round(p3Direct * (1 + mgPct / 100));
     var p3Capex = Math.round(p3Subtotal * (1 + ivaRate));
-    var p3Ahorro = Math.round(p2Ahorro * 1.25);
+
+    var yieldRef = (typeof m.annualYieldKWh === 'number' && m.annualYieldKWh > 0) ? m.annualYieldKWh : (kwpRef * 1550);
+    var autarquiaRef = (typeof m.autarquiaPct === 'number' && m.autarquiaPct > 0) ? (m.autarquiaPct / 100) : 0.45;
+    var excedenteKwh = Math.max(0, yieldRef * (1.0 - autarquiaRef));
+    // Techo físico: no se puede ahorrar más energía nocturna que la demanda real no cubierta por el campo solar
+    var consumoRef = (typeof m.consumoAnual === 'number' && m.consumoAnual > 0)
+      ? m.consumoAnual
+      : ((typeof m.redKWhAnual === 'number' && m.redKWhAnual > 0) ? (m.redKWhAnual + yieldRef * autarquiaRef) : 0);
+    var uncoveredDemandKwh = (typeof m.redKWhAnual === 'number' && m.redKWhAnual >= 0)
+      ? m.redKWhAnual
+      : (consumoRef > 0 ? Math.max(0, consumoRef - yieldRef * autarquiaRef) : excedenteKwh);
+    var cyclesPerYear = (chosenBat && chosenBat.cycles > 0) ? Math.min(365, Math.round(chosenBat.cycles / 20)) : 280;
+    var batMaxAnnualKwh = addedKwh * cyclesPerYear * 0.90; // eficiencia round-trip LFP 90%
+    var extraSelfKwh = Math.min(excedenteKwh, uncoveredDemandKwh, batMaxAnnualKwh);
+    var deltaTarifa = Math.max(0.05, (m.precioRedEUR || 0.18) - (m.precioCompensacionEUR || 0.06));
+    var p3Ahorro = Math.round(p2Ahorro + extraSelfKwh * deltaTarifa);
+    var p3Autarquia = Math.min(95, Math.round((autarquiaRef * 100) + (yieldRef > 0 ? (extraSelfKwh / yieldRef) * 100 : 18)));
 
     // [SSOT Metodológico] Coherencia en amortización: aplicar factor dinámico con deducción fiscal
     // proporcional a los tres paquetes para evitar asimetrías de cálculo frente al cliente.
@@ -1324,7 +1364,9 @@ var RAPricing = {
         capex: p3Capex,
         ahorroAnual: p3Ahorro,
         payback: p3Payback,
-        autarquia: Math.min(92, Math.max(82, (m.autarquiaPct || 70) + 18)),
+        autarquia: p3Autarquia,
+        batKwh: Math.round(addedKwh * 10) / 10,
+        batPriceEstimated: batPriceEstimated,
         desc: 'Máxima acumulación LFP para no depender de la red eléctrica día y noche.'
       }
     };
@@ -4204,7 +4246,20 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     // Pastilla explicativa de Comunidad Energética Local (CEL) sincronizada con Página 9
     const celIngreso = (fm.isCelActive && (fm.ingresoCELAnual > 0 ? fm.ingresoCELAnual : fm.celExtraBenefitYear1)) || 0;
     if (fm.isCelActive && celIngreso > 0) {
-      const celTotal25 = Math.round(celIngreso * 25 * 0.92); // Estimación acumulada 25 años con degradación
+      let celTotal25Acc = 0;
+      if (Array.isArray(fm.degradationFactors25) && fm.degradationFactors25.length >= 25) {
+        for (let yr = 0; yr < 25; yr++) {
+          celTotal25Acc += celIngreso * ((Number(fm.degradationFactors25[yr]) || 100) / 100);
+        }
+      } else {
+        const degRate = (typeof fm.degradacionAnual === 'number' && fm.degradacionAnual > 0 && fm.degradacionAnual < 0.05)
+          ? fm.degradacionAnual
+          : 0.0055;
+        for (let yr = 0; yr < 25; yr++) {
+          celTotal25Acc += celIngreso * Math.pow(1 - degRate, yr);
+        }
+      }
+      const celTotal25 = Math.round(celTotal25Acc); // Suma acumulada 25 años con degradación real del módulo
       milestones.push({
         year: -1, // Hito de resumen global (no dibuja punto en el eje X)
         val: celTotal25,

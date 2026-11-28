@@ -616,7 +616,10 @@ function runPhysicalModel(kwp, latDeg, lonDeg, tiltDeg, azimutDeg, cfg, customMo
       const azSurModule = (_radModRM && typeof _radModRM.normalizePanelAzSur === 'function')
         ? _radModRM.normalizePanelAzSur(azimutDeg, (cfg && cfg.azimuthConvention) || 'auto')
         : ((azimutDeg > 90 && azimutDeg <= 360) ? (((azimutDeg - 180) % 360 + 540) % 360 - 180) : (azimutDeg || 0));
-      const poa = computePOAIrradiance(GHI_instant, latDeg, tiltDeg, azSurModule, altDeg, azSur, 0.20, doy);
+      const albedoVal = (cfg && typeof cfg.albedo === 'number' && cfg.albedo > 0 && cfg.albedo <= 0.9)
+        ? cfg.albedo
+        : ((typeof window !== 'undefined' && window.solarProjectConfig && typeof window.solarProjectConfig.albedo === 'number') ? window.solarProjectConfig.albedo : 0.20);
+      const poa = computePOAIrradiance(GHI_instant, latDeg, tiltDeg, azSurModule, altDeg, azSur, albedoVal, doy);
       const GPOA = poa.G_poa;
       const GPOA_raw = (typeof poa.G_poa_raw === 'number') ? poa.G_poa_raw : GPOA;
       const iamFactor = poa.iamFactor;
