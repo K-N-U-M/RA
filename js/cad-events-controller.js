@@ -2097,10 +2097,12 @@
       const snapChk = document.getElementById('chk-snap-vert');
       if (snapChk) snapChk.checked = magneticSnapActive;
       showStatus(magneticSnapActive ? '<i data-lucide=\"magnet\" class=\"icon-sm\"></i> SNAP MAGNÉTICO ACTIVADO [X]' : '<i data-lucide=\"circle\" class=\"icon-sm\"></i> SNAP MAGNÉTICO DESACTIVADO [X]', 1500);
-    } else if (!hasModKey && WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0 && (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd')) {
-      changeTriadScale(+0.25);
-    } else if (!hasModKey && WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0 && (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract')) {
-      changeTriadScale(-0.25);
+    } else if (!hasModKey && (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd')) {
+      const hasTarget = (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) || (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget());
+      if (hasTarget && typeof changeTriadScale === 'function') { e.preventDefault(); changeTriadScale(+0.25); }
+    } else if (!hasModKey && (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract')) {
+      const hasTarget = (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) || (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget());
+      if (hasTarget && typeof changeTriadScale === 'function') { e.preventDefault(); changeTriadScale(-0.25); }
     }
   });
     },
