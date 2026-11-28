@@ -2098,10 +2098,16 @@
       if (snapChk) snapChk.checked = magneticSnapActive;
       showStatus(magneticSnapActive ? '<i data-lucide=\"magnet\" class=\"icon-sm\"></i> SNAP MAGNÉTICO ACTIVADO [X]' : '<i data-lucide=\"circle\" class=\"icon-sm\"></i> SNAP MAGNÉTICO DESACTIVADO [X]', 1500);
     } else if (!hasModKey && (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd')) {
-      const hasTarget = (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) || (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget());
+      const hasTarget = (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) ||
+        (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget()) ||
+        (typeof triadState !== 'undefined' && triadState && triadState.active) ||
+        (typeof WP !== 'undefined' && WP && Array.isArray(WP.planes) && WP.planes.length > 0);
       if (hasTarget && typeof changeTriadScale === 'function') { e.preventDefault(); changeTriadScale(+0.25); }
     } else if (!hasModKey && (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract')) {
-      const hasTarget = (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) || (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget());
+      const hasTarget = (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) ||
+        (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget()) ||
+        (typeof triadState !== 'undefined' && triadState && triadState.active) ||
+        (typeof WP !== 'undefined' && WP && Array.isArray(WP.planes) && WP.planes.length > 0);
       if (hasTarget && typeof changeTriadScale === 'function') { e.preventDefault(); changeTriadScale(-0.25); }
     }
   });

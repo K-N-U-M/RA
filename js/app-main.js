@@ -4372,8 +4372,9 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   keys.add(e.code);
 
-  const hasVertexTriad = (typeof WP !== 'undefined' && WP && WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) ||
-    (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget());
+  const hasVertexTriad = (typeof WP !== 'undefined' && WP && ((WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) || (Array.isArray(WP.planes) && WP.planes.length > 0))) ||
+    (typeof window.getUniversalSelectedTarget === 'function' && !!window.getUniversalSelectedTarget()) ||
+    (typeof triadState !== 'undefined' && triadState && triadState.active);
 
   switch (e.code) {
     case 'Space':
