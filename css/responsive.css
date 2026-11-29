@@ -1010,17 +1010,24 @@ body.ra-mobile-mode #ra-mobile-actions-popover button {
 /* ── 5.2 Brújula y Cola Única de Notificaciones (Cero Solapes) ─────────────── */
 body.ra-mobile-mode #ra-rosa {
   top: max(12px, env(safe-area-inset-top)) !important;
-  right: 12px !important;
-  width: 54px !important;
-  height: 54px !important;
+  right: 16px !important;
+  width: 52px !important;
+  height: 52px !important;
   transform: none !important;
   z-index: 860 !important;
+}
+
+body.ra-mobile-mode #ra-rosa-rumbo {
+  font-size: 9.5px !important;
+  padding: 2px 6px !important;
+  white-space: nowrap !important;
+  transform: translateX(-4px) !important;
 }
 
 body.ra-mobile-mode #ra-status {
   top: max(68px, calc(env(safe-area-inset-top) + 58px)) !important;
   left: 12px !important;
-  right: 78px !important;
+  right: 84px !important;
   transform: none !important;
   width: auto !important;
   max-width: none !important;
@@ -1067,12 +1074,12 @@ body.ra-mobile-mode.sb-open #ra-mobile-sheet-trigger {
 body.ra-mobile-mode #ra-mobile-sheet-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   position: fixed;
   left: 12px;
   bottom: max(14px, env(safe-area-inset-bottom));
   height: 48px;
-  padding: 0 15px;
+  padding: 0 14px;
   border-radius: 24px;
   border: none;
   background: linear-gradient(135deg, #f59e0b, #d97706);
@@ -1084,7 +1091,7 @@ body.ra-mobile-mode #ra-mobile-sheet-trigger {
   box-shadow: 0 8px 22px rgba(217, 119, 6, 0.38);
   cursor: pointer;
   z-index: 9250;
-  max-width: calc(100vw - 190px);
+  max-width: 122px;
   white-space: nowrap;
 }
 
@@ -1107,13 +1114,13 @@ body.ra-mobile-mode .ra-mob-step-chev {
   flex-shrink: 0;
 }
 
-/* Pastilla flotante de herramientas ajustada al contenido (cero cola vacía) */
+/* Pastilla flotante de herramientas ajustada al contenido (cero cola vacía y cero solape) */
 body.ra-mobile-mode #ra-floating-tools-container {
   left: auto !important;
-  right: 68px !important;
+  right: 66px !important;
   bottom: max(14px, env(safe-area-inset-bottom)) !important;
   width: fit-content !important;
-  max-width: calc(100vw - 245px) !important;
+  max-width: calc(100vw - 208px) !important;
   height: 48px !important;
   padding: 4px 6px !important;
   gap: 5px !important;

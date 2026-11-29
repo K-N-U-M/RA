@@ -53,10 +53,9 @@
     var pill = document.getElementById('ra-mobile-sheet-trigger');
     if (!pill) return;
     var stepNum = getActiveStepNumber();
-    var stepName = STEP_NAMES[stepNum] || 'Diseño';
     var lbl = pill.querySelector('.ra-mob-step-label');
     if (lbl) {
-      lbl.textContent = 'Paso ' + stepNum + '/5 · ' + stepName;
+      lbl.textContent = 'Paso ' + stepNum + '/5';
     }
     // Auto-centrar el paso activo en la tira horizontal del stepper
     if (_mobileModeActive) {
@@ -145,7 +144,7 @@
       trigger.setAttribute('aria-label', 'Abrir panel de diseño');
       trigger.innerHTML =
         '<span class="ra-mob-step-dot"></span>' +
-        '<span class="ra-mob-step-label">Paso 1/5 · Emplazamiento</span>' +
+        '<span class="ra-mob-step-label">Paso 1/5</span>' +
         '<span class="ra-mob-step-chev">▲</span>';
       document.body.appendChild(trigger);
 
