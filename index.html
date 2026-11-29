@@ -537,47 +537,6 @@ window.RA_App = window.RA_App || {};
                   <div style="font-size: 10px;color:var(--text-slate-300);">Azimut: <b id="wp-plane-az-lbl" style="color:#fff;">180.0° (Sur)</b></div>
                 </div>
 
-                <!-- 🎛️ CONTROLES PARAMÉTRICOS DEL LCS (SISTEMA DE COORDENADAS LOCAL) -->
-                <div style="margin-top:6px;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.25);">
-                  <div style="font-size:10px;font-weight:bold;color:#38bdf8;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-                    <span><i data-lucide="move-3d" class="icon-sm"></i> TRANSFORMACIÓN LCS (GIZMO &amp; PARÁMETROS)</span>
-                  </div>
-
-                  <!-- Elevación Z (Offset sobre fotogrametría) -->
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-                    <span style="font-size:10px;color:var(--text-slate-300);">Elevación Normal (Z):</span>
-                    <div style="display:flex;gap:3px;align-items:center;">
-                      <button type="button" class="doc-mini-btn" onclick="wpOffsetActivePlaneZ(-0.20)" style="padding:1px 5px;font-size:10px;" title="Bajar 20cm">−0.2m</button>
-                      <button type="button" class="doc-mini-btn" onclick="wpOffsetActivePlaneZ(-0.05)" style="padding:1px 5px;font-size:10px;" title="Bajar 5cm">−5cm</button>
-                      <button type="button" class="doc-mini-btn" onclick="wpOffsetActivePlaneZ(0.05)" style="padding:1px 5px;font-size:10px;" title="Subir 5cm">+5cm</button>
-                      <button type="button" class="doc-mini-btn" onclick="wpOffsetActivePlaneZ(0.20)" style="padding:1px 5px;font-size:10px;" title="Subir 20cm">+0.2m</button>
-                    </div>
-                  </div>
-
-                  <!-- Ajuste de Azimut Yaw -->
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                    <span style="font-size:10px;color:var(--text-slate-300);">Giro Azimut (Yaw):</span>
-                    <div style="display:flex;gap:3px;align-items:center;">
-                      <button type="button" class="doc-mini-btn" onclick="const p = wpGetActivePlane(); if(p) wpSetPlaneAzimuth((p.azimuthDeg||0) - 5);" style="padding:1px 5px;font-size:10px;" title="Girar 5° a la izquierda">⟲ −5°</button>
-                      <button type="button" class="doc-mini-btn" onclick="const p = wpGetActivePlane(); if(p) wpSetPlaneAzimuth((p.azimuthDeg||0) - 1);" style="padding:1px 5px;font-size:10px;" title="Girar 1° a la izquierda">−1°</button>
-                      <button type="button" class="doc-mini-btn" onclick="const p = wpGetActivePlane(); if(p) wpSetPlaneAzimuth((p.azimuthDeg||0) + 1);" style="padding:1px 5px;font-size:10px;" title="Girar 1° a la derecha">+1°</button>
-                      <button type="button" class="doc-mini-btn" onclick="const p = wpGetActivePlane(); if(p) wpSetPlaneAzimuth((p.azimuthDeg||0) + 5);" style="padding:1px 5px;font-size:10px;" title="Girar 5° a la derecha">+5° ⟳</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div id="wp-plane-tilt-quickfix-box" style="margin-top:6px;background:rgba(255,255,255,0.04);padding:5px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.08);">
-                  <div style="font-size: 10px;color:var(--text-slate-300);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;">
-                    <span><i data-lucide="compass" class="icon-sm"></i> Enderezar Pendiente:</span>
-                    <span style="font-size: 10px;color:var(--amber-400);">Ajuste 1 clic</span>
-                  </div>
-                  <div style="display:flex;gap:4px;">
-                    <button type="button" class="doc-mini-btn" onclick="wpSetPlaneTilt(0)" style="flex:1;text-align:center;padding:3px 2px;font-size: 10px;" title="Plano horizontal (0°)">0° Plana</button>
-                    <button type="button" class="doc-mini-btn" onclick="wpSetPlaneTilt(15)" style="flex:1;text-align:center;padding:3px 2px;font-size: 10px;" title="Pendiente suave de nave industrial (15°)">15° Nave</button>
-                    <button type="button" class="doc-mini-btn" onclick="wpSetPlaneTilt(25)" style="flex:1;text-align:center;padding:3px 2px;font-size: 10px;" title="Teja estándar (25°)">25° Teja</button>
-                    <button type="button" class="doc-mini-btn" onclick="wpSetPlaneTilt(30)" style="flex:1;text-align:center;padding:3px 2px;font-size: 10px;" title="Teja tradicional pronunciada (30°)">30° Tradic.</button>
-                  </div>
-                </div>
                 <div class="stat-grid-2" style="margin-top:6px;">
                   <button class="doc-mini-btn" onclick="wpEditActivePlane()" style="text-align:center;"><i data-lucide="edit-2" class="icon-sm"></i> REPETIR 3 PTOS</button>
                   <button class="doc-mini-btn" onclick="wpDeleteActivePlane()" style="text-align:center;color:var(--rose-500);"><i data-lucide="trash-2" class="icon-sm"></i> BORRAR PLANO</button>
