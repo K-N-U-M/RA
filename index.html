@@ -126,7 +126,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
   <script defer src="js/app-main.js?v=20261128_gizmo1"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261127_aaa1">
+  <link rel="stylesheet" href="css/styles.css?v=20261129_ui1">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
     .lucide { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; }
@@ -500,7 +500,7 @@ window.RA_App = window.RA_App || {};
             <div role="button" tabindex="0" class="wp-subdock-header active" id="wp-subdock-hdr-plane" onclick="wpToggleEmplacementSection('plane')" title="Plegar/Desplegar Plano de Trabajo">
               <div style="display:flex;align-items:center;gap:6px;">
                 <span><i data-lucide="home" class="icon-sm"></i></span>
-                <span>1.1 PLANO DE TRABAJO (P1, P2, P3)</span>
+                <span>1.1 SUPERFICIE BASE (PLANO DE TRABAJO)</span>
               </div>
               <span class="wp-subdock-chevron" id="wp-subdock-chev-plane">▼</span>
             </div>
@@ -1218,6 +1218,10 @@ window.RA_App = window.RA_App || {};
                     </select>
                   </div>
 
+                  <div style="font-size:10px;font-weight:900;color:var(--sky-400);text-transform:uppercase;letter-spacing:0.4px;margin:2px 0 5px 0;padding-bottom:3px;border-bottom:1px solid rgba(56,189,248,0.2);">
+                    2.1 Equipo y Estructura
+                  </div>
+
                   <!-- Selector de Estructura de Montaje -->
                   <div style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:5px 6px;margin-bottom:6px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
@@ -1270,6 +1274,10 @@ window.RA_App = window.RA_App || {};
                       </select>
                       <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size: 10px;color:#38BDF8;border-color:rgba(56,189,248,0.3);" onclick="openEquipmentCatalogModal('structures')" title="Abrir catálogo y editar precios de estructura" aria-label="Abrir catálogo y editar precios de estructura"><i data-lucide="settings" class="icon-sm"></i></button>
                     </div>
+                  </div>
+
+                  <div style="font-size:10px;font-weight:900;color:var(--sky-400);text-transform:uppercase;letter-spacing:0.4px;margin:8px 0 5px 0;padding-bottom:3px;border-bottom:1px solid rgba(56,189,248,0.2);">
+                    2.2 Disposición y Márgenes
                   </div>
 
                   <!-- Alineación respecto al Plano CAD vs Aristas -->
@@ -1556,7 +1564,7 @@ window.RA_App = window.RA_App || {};
               <div id="step3-bill-data-card" style="background:rgba(15,23,42,0.85);border:1px solid rgba(168,85,247,0.3);border-radius:8px;padding:8px 10px;margin-bottom:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:4px;">
                   <span style="font-size:10px;font-weight:900;color:#c084fc;display:flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:0.3px;">
-                    <i data-lucide="receipt" class="icon-sm" style="color:#c084fc;"></i> Factura & Consumo Eléctrico
+                    <i data-lucide="receipt" class="icon-sm" style="color:#c084fc;"></i> 3.1 Factura &amp; Consumo Eléctrico
                   </span>
                   <div style="display:flex;gap:4px;align-items:center;">
                     <button type="button" onclick="if(window.openBillAuditorModal) openBillAuditorModal();" class="doc-mini-btn" style="padding:2px 6px;font-size:9.5px;color:#c084fc;border-color:rgba(168,85,247,0.4);background:rgba(168,85,247,0.12);" title="Subir archivo PDF de la factura eléctrica para auto-rellenar datos con OCR">
@@ -1638,7 +1646,7 @@ window.RA_App = window.RA_App || {};
               <!-- 3.1 ESTRATEGIA COMERCIAL Y DISTRIBUCIÓN -->
               <div style="margin-bottom:8px;">
                 <div style="font-size: 10px;font-weight:800;color:var(--text-slate-300);text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">
-                  <span style="display:flex;align-items:center;gap:4px;"><i data-lucide="target" class="icon-sm"></i> 3.1 Estrategia Comercial de la Instalación</span>
+                  <span style="display:flex;align-items:center;gap:4px;"><i data-lucide="target" class="icon-sm"></i> Estrategia Comercial y Comunidad (CEL)</span>
                 </div>
 
                 <!-- BANNER INTERACTIVO COMUNIDAD ENERGÉTICA LOCAL (CEL · RDL 7/2026) -->
@@ -2373,7 +2381,7 @@ window.RA_App = window.RA_App || {};
               <!-- COMPARADOR DE ESCENARIOS (producción · coste · rentabilidad) -->
           <div class="ui-card" style="border:1px solid rgba(16,185,129,0.4);background:rgba(15,23,42,0.9);border-radius:8px;padding:10px;margin-bottom:8px;">
             <div class="ui-card-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="color:#34D399;font-weight:900;font-size:10.5px;"><i data-lucide="git-compare-arrows" class="icon-sm"></i> COMPARADOR DE ESCENARIOS</span>
+              <span style="color:#34D399;font-weight:900;font-size:10.5px;"><i data-lucide="git-compare-arrows" class="icon-sm"></i> 5.1 COMPARADOR DE ESCENARIOS</span>
               <span class="card-tag" style="background:rgba(16,185,129,0.15);color:#34D399;font-size: 10px;">DECISIÓN</span>
             </div>
             <p style="font-size: 10px;color:var(--text-slate-400);margin:0 0 8px 0;">
@@ -2391,7 +2399,7 @@ window.RA_App = window.RA_App || {};
               <div id="step5-commercial-hub-card" style="background:rgba(15,23,42,0.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:11px;margin-bottom:10px;box-shadow:0 6px 20px -3px rgba(0,0,0,0.5);">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                   <span style="font-size:10.5px;font-weight:900;color:#34D399;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:0.5px;">
-                    <i data-lucide="briefcase" class="icon-sm"></i> Propuesta Comercial &amp; Venta
+                    <i data-lucide="briefcase" class="icon-sm"></i> 5.2 Propuesta Comercial &amp; Venta
                   </span>
                   <span class="card-tag" style="background:rgba(16,185,129,0.15);color:#34D399;font-size:9px;font-weight:800;border:1px solid rgba(16,185,129,0.3);padding:2px 6px;border-radius:4px;">
                     CLIENTE FINAL
@@ -2426,11 +2434,8 @@ window.RA_App = window.RA_App || {};
                   <i data-lucide="award" class="icon-sm"></i> <span>EMITIR DOSSIER EJECUTIVO (LANDSCAPE)</span>
                 </button>
 
-                <!-- Sub-fila compacta: Auditoría de factura + Precios y margen -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                  <button type="button" onclick="if(window.openBillAuditorModal) openBillAuditorModal();" class="doc-mini-btn" style="padding:7px 6px;font-size:9.5px;font-weight:800;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);color:#FBBF24;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:5px;cursor:pointer;" title="Comparativa de ahorro y auditoría con factura de luz del cliente">
-                    <i data-lucide="receipt" class="icon-sm"></i> <span>Auditar Factura</span>
-                  </button>
+                <!-- Sub-fila compacta: Precios y margen -->
+                <div style="display:grid;grid-template-columns:1fr;gap:6px;">
                   <button type="button" id="step5-pricing-overview-card" onclick="if(window.wpOpenPricingReviewModal) window.wpOpenPricingReviewModal();" class="doc-mini-btn" style="padding:7px 6px;font-size:9.5px;font-weight:800;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);color:#FBBF24;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:5px;cursor:pointer;" title="Ajustar precios unitarios de módulos, mano de obra y margen comercial">
                     <i data-lucide="sliders" class="icon-sm"></i> <span id="step5-pricing-badge">Margen &amp; Precios</span>
                   </button>
@@ -2441,7 +2446,7 @@ window.RA_App = window.RA_App || {};
               <div id="step5-technical-hub-card" style="background:rgba(15,23,42,0.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:11px;margin-bottom:10px;box-shadow:0 6px 20px -3px rgba(0,0,0,0.5);">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                   <span style="font-size:10.5px;font-weight:900;color:#38BDF8;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:0.5px;">
-                    <i data-lucide="folder-check" class="icon-sm"></i> Expediente de Legalización
+                    <i data-lucide="folder-check" class="icon-sm"></i> 5.3 Expediente de Legalización
                   </span>
                   <button type="button" id="btn-open-doc-modal" onclick="if(typeof window.openDocModal === 'function') window.openDocModal();" class="card-tag" style="background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.35);color:#38BDF8;font-size:9px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:4px;" title="Configurar datos de titular, CUPS, proyectista y visado colegial">
                     <i data-lucide="user-check" class="icon-sm" style="width:10px;height:10px;"></i> <span>CUPS / Proyectista</span>
