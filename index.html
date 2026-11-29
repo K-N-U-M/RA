@@ -950,7 +950,7 @@ window.RA_App = window.RA_App || {};
                 </div>
               </div>
 
-              <div class="stat-grid-2" style="margin-bottom:6px;">
+              <div class="stat-grid-2" style="display:none;margin-bottom:6px;">
                 <button class="btn-action-primary" id="btn-close-polyline" disabled onclick="if (typeof WP !== 'undefined' && WP.mode === 'draw-building') finishActiveBuilding(); else wpCloseActivePolyline();" style="padding:7px;"><i data-lucide="check" class="icon-sm"></i> CERRAR POLILÍNEA</button>
                 <button class="doc-mini-btn" id="btn-undo-polyline-pt" onclick="if (typeof WP !== 'undefined' && WP.mode === 'draw-building') undoLastBuildingPoint(); else undoLastPoint();" style="text-align:center;">↶ DESHACER PTO</button>
               </div>
