@@ -541,11 +541,11 @@ window.RA_App = window.RA_App || {};
                   <div style="font-size: 10px;color:var(--text-slate-300);">Azimut: <b id="wp-plane-az-lbl" style="color:#fff;">180.0° (Sur)</b></div>
                 </div>
 
-                <div class="stat-grid-2" style="margin-top:6px;">
+                <div class="stat-grid-2" style="display:none;margin-top:6px;">
                   <button class="doc-mini-btn" onclick="wpEditActivePlane()" style="text-align:center;"><i data-lucide="edit-2" class="icon-sm"></i> REPETIR 3 PTOS</button>
                   <button class="doc-mini-btn" onclick="wpDeleteActivePlane()" style="text-align:center;color:var(--rose-500);"><i data-lucide="trash-2" class="icon-sm"></i> BORRAR PLANO</button>
                 </div>
-                <div style="margin-top:5px;">
+                <div style="display:none;margin-top:5px;">
                   <button id="wp-btn-toggle-plane-vtx" class="doc-mini-btn" onclick="wpTogglePlaneVertices()" style="width:100%;text-align:center;font-size: 10px;" title="Ocultar o mostrar los marcadores esféricos de vértices y bordes del plano de trabajo">
                     <i data-lucide="eye-off" class="icon-sm"></i> OCULTAR VÉRTICES
                   </button>
@@ -581,7 +581,7 @@ window.RA_App = window.RA_App || {};
 
               </div>
 
-              <button class="btn-action-emerald" id="wp-goto-step-2-btn" onclick="wpContinueToCubierta()" style="margin-top:4px;" disabled>
+              <button class="btn-action-emerald" id="wp-goto-step-2-btn" onclick="wpContinueToCubierta()" style="display:none;margin-top:4px;" disabled>
                 <span><i data-lucide="edit-2" class="icon-sm"></i> CONTINUAR AL TRAZADO DE CUBIERTA <i data-lucide="arrow-right" class="icon-sm"></i></span>
               </button>
             </div>
@@ -968,7 +968,7 @@ window.RA_App = window.RA_App || {};
                   <button class="doc-mini-btn" onclick="wpStartMovePolyline(WP.selectedPolyIdx)" style="text-align:center;color:#38BDF8;background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.3);" title="Mover faldón con su contenido sobre el mismo plano"><i data-lucide="move" class="icon-sm"></i> MOVER</button>
                   <button class="doc-mini-btn" onclick="wpStartStampPolyline(WP.selectedPolyIdx)" style="text-align:center;color:var(--emerald-400);background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.3);" title="Duplicar faldón con su contenido (Ctrl+D)"><i data-lucide="copy" class="icon-sm"></i> DUPLICAR</button>
                 </div>
-                <button class="doc-mini-btn" onclick="wpDeleteSelectedPolyline()" style="width:100%;text-align:center;color:var(--rose-500);"><i data-lucide="trash-2" class="icon-sm"></i> BORRAR POLILÍNEA</button>
+                <button class="doc-mini-btn" onclick="wpDeleteSelectedPolyline()" style="display:none;width:100%;text-align:center;color:var(--rose-500);"><i data-lucide="trash-2" class="icon-sm"></i> BORRAR POLILÍNEA</button>
               </div>
 
               <!-- Listado y Edición de Vértices de la Polilínea Seleccionada -->
@@ -983,7 +983,7 @@ window.RA_App = window.RA_App || {};
                 </div>
                 <div style="margin-top:6px;display:flex;gap:4px;">
                   <button class="doc-mini-btn" onclick="wpInsertPointInSelectedPoly()" style="flex:1;text-align:center;">+ INSERTAR VTX</button>
-                  <button class="doc-mini-btn" onclick="wpDeleteSelectedVertexFromList()" style="flex:1;text-align:center;color:var(--rose-400);"><i data-lucide="trash-2" class="icon-sm"></i> BORRAR VTX</button>
+                  <button class="doc-mini-btn" onclick="wpDeleteSelectedVertexFromList()" style="display:none;flex:1;text-align:center;color:var(--rose-400);"><i data-lucide="trash-2" class="icon-sm"></i> BORRAR VTX</button>
                 </div>
               </div>
 
