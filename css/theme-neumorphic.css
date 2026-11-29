@@ -1256,11 +1256,6 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   box-shadow: 0 14px 36px rgba(30, 36, 43, 0.18), 0 2px 8px rgba(30, 36, 43, 0.08) !important;
 }
 
-#ra-solar-time-hud:hover {
-  border-color: rgba(232, 162, 4, 0.45) !important;
-  box-shadow: 0 16px 40px rgba(30, 36, 43, 0.2), 0 0 18px rgba(232, 162, 4, 0.14) !important;
-}
-
 #ra-solar-time-hud .solar-hud-header {
   display: flex !important;
   flex-direction: column !important;

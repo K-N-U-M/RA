@@ -683,11 +683,6 @@ body.ra-app-entering #ra-benchmark-pill {
   transition: transform 0.35s var(--ra-ease-spring), filter 0.35s ease !important;
 }
 
-.sb-brand-logo:hover {
-  transform: scale(1.06) rotate(-1deg);
-  filter: drop-shadow(0 4px 14px rgba(232, 162, 4, 0.55)) !important;
-}
-
 #ra-sidebar-toggle-btn {
   transition:
     transform 0.32s var(--ra-ease-spring),
@@ -850,28 +845,6 @@ body.ra-app-entering #ra-benchmark-pill {
     transform 0.3s var(--ra-ease-spring),
     box-shadow 0.3s ease,
     border-color 0.25s ease !important;
-}
-
-#ra-sidebar .wp-card:hover,
-#ra-sidebar .ra-card:hover,
-#ra-sidebar .ui-card:hover,
-#ra-sidebar .cat-card:hover,
-#ra-sidebar .eq-card:hover,
-#ra-sidebar .doc-card:hover,
-#ra-sidebar .solar-card:hover,
-#ra-sidebar .wind-card:hover,
-#ra-sidebar .faldon-card:hover,
-#ra-sidebar .engine-card-opt:hover,
-[id$="-modal"] .ui-card:hover,
-[id$="-modal"] .cat-card:hover,
-[id$="-modal"] .eq-card:hover,
-[id$="-modal"] .doc-modal-section:hover {
-  transform: translateY(-2.5px);
-  border-color: rgba(232, 162, 4, 0.45) !important;
-  box-shadow:
-    7px 7px 16px rgba(163, 177, 198, 0.48),
-    -5px -5px 14px rgba(255, 255, 255, 0.94),
-    0 6px 20px rgba(232, 162, 4, 0.14) !important;
 }
 
 /* Spotlight radial dinámico rastreado por JS */
