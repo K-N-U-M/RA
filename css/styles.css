@@ -3055,10 +3055,6 @@ body.ra-capture-mode-active .ra-status-hud {
   transition: background 0.15s ease;
 }
 
-.cat-table tbody tr:hover {
-  background: rgba(30, 41, 59, 0.5) !important;
-}
-
 .cat-table tbody td {
   padding: 8px 12px;
   vertical-align: middle;
