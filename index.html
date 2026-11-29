@@ -123,6 +123,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/autosave-idb.js?v=20261127_aaa1"></script>
   <script defer src="js/mppt-window-chart.js"></script>
   <script defer src="js/onboarding-empty.js"></script>
+  <script defer src="js/shortcuts-help.js?v=20261129_ui1"></script>
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
   <script defer src="js/app-main.js?v=20261128_gizmo1"></script>
@@ -446,6 +447,9 @@ window.RA_App = window.RA_App || {};
         </button>
         <button class="doc-mini-btn" id="btn-open-catalog-hdr" onclick="openEquipmentCatalogModal()" title="Configuración y Catálogo de Equipos FV" aria-label="Catálogo de equipos fotovoltaicos" style="border-color:var(--amber-400);background:rgba(245,158,11,0.18);color:var(--amber-400);">
           <i data-lucide="settings" class="icon-sm"></i>
+        </button>
+        <button class="doc-mini-btn" id="btn-open-shortcuts-hdr" onclick="if(window.openShortcutsHelpModal) window.openShortcutsHelpModal();" title="Ayuda: Atajos de Teclado" aria-label="Ayuda y atajos de teclado" style="border-color:rgba(148,163,184,0.45);background:rgba(148,163,184,0.15);color:#cbd5e1;">
+          <i data-lucide="help-circle" class="icon-sm"></i>
         </button>
       </div>
     </div>
