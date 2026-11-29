@@ -1481,6 +1481,64 @@ function renderTriad2D() {
       }
     }
 
+    // 🏷️ ETIQUETAS 2D HiDPI DE PANELES FV (estilo unificado con píldoras de polilíneas: fondo oscuro + borde dorado + texto nítido)
+    if (
+      Array.isArray(window._panelLabels2D) &&
+      window._panelLabels2D.length > 0 &&
+      window.areLabelsVisible !== false &&
+      !(window.RACapture && window.RACapture.active) &&
+      (!window._panelNumberLabelCollection || window._panelNumberLabelCollection.show !== false)
+    ) {
+      try {
+        const camPosLbl = (camera && camera.positionWC) ? camera.positionWC : ((camera && camera.position) ? camera.position : null);
+        const camDirLbl = (camera && camera.directionWC) ? camera.directionWC : ((camera && camera.direction) ? camera.direction : null);
+        triadCtx.save();
+        triadCtx.font = "bold 10px 'JetBrains Mono', monospace";
+        triadCtx.lineWidth = 1.2;
+        triadCtx.textAlign = "center";
+        triadCtx.textBaseline = "middle";
+        const padX = 5.5;
+        const boxH = 17;
+        for (let i = 0; i < window._panelLabels2D.length; i++) {
+          const item = window._panelLabels2D[i];
+          if (!item || !item.pos || !item.text) continue;
+          if (camPosLbl) {
+            const dist = Cesium.Cartesian3.distance(camPosLbl, item.pos);
+            if (dist > 120.0) continue;
+            if (camDirLbl) {
+              const diff = Cesium.Cartesian3.subtract(item.pos, camPosLbl, _sc ? _sc.diff : new Cesium.Cartesian3());
+              if (Cesium.Cartesian3.dot(diff, camDirLbl) <= 0) continue;
+            }
+          }
+          const sPt = toScreen(item.pos);
+          if (!sPt || typeof sPt.x !== "number" || !Number.isFinite(sPt.x)) continue;
+          if (sPt.x < -40 || sPt.x > window.innerWidth + 40 || sPt.y < -30 || sPt.y > window.innerHeight + 30) continue;
+
+          const textW = triadCtx.measureText(item.text).width;
+          const boxW = textW + padX * 2;
+          const boxX = sPt.x - boxW / 2;
+          const boxY = (sPt.y + (item.offsetY || 0)) - boxH / 2;
+
+          triadCtx.fillStyle = item.bg || "rgba(15, 23, 42, 0.92)";
+          triadCtx.strokeStyle = item.borderColor || "#F59E0B";
+          triadCtx.beginPath();
+          if (triadCtx.roundRect) {
+            triadCtx.roundRect(boxX, boxY, boxW, boxH, 4.5);
+          } else {
+            triadCtx.rect(boxX, boxY, boxW, boxH);
+          }
+          triadCtx.fill();
+          triadCtx.stroke();
+
+          triadCtx.fillStyle = item.textColor || "#FFFFFF";
+          triadCtx.fillText(item.text, sPt.x, boxY + boxH / 2 + 0.5);
+        }
+        triadCtx.restore();
+      } catch (_panelLblErr) {
+        console.warn("[Triad] panelLabels2D error:", _panelLblErr);
+      }
+    }
+
     // 🌟 GIZMO UNIVERSAL 3D: Se dibuja SIEMPRE encima de todo lo demás
     if (typeof window.renderUniversalGizmo2D === "function" && typeof window.getUniversalSelectedTarget === "function") {
       try {

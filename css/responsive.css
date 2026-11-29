@@ -1318,3 +1318,192 @@ body.ra-mobile-mode #ra-sidebar button:not(.wp-step-btn):not(.ra-mob-sheet-close
   padding: 9px 12px !important;
 }
 
+/* ── 5.5 Simulador Solar (#ra-solar-time-hud) 100% contenido en móvil ──────── */
+body.ra-mobile-mode #ra-solar-time-hud {
+  position: fixed !important;
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  transform: none !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: 76dvh !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 14px 12px calc(env(safe-area-inset-bottom, 12px) + 14px) !important;
+  border-radius: 22px 22px 0 0 !important;
+  gap: 10px !important;
+  z-index: 100010 !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud * {
+  box-sizing: border-box !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-hud-header {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  padding-bottom: 8px !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-hud-title {
+  padding-right: 46px !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+}
+
+/* Botón de cierre siempre visible arriba a la derecha */
+body.ra-mobile-mode #ra-solar-time-hud .solar-hud-min-btn {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  border-radius: 11px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14) !important;
+  z-index: 20 !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-hud-header > div:last-child {
+  display: block !important;
+  width: 100% !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-hud-telemetry {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-tel-item {
+  min-width: 0 !important;
+  padding: 6px 8px !important;
+  font-size: 11px !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* 4 modos en cuadrícula 2x2 limpia sin solapes */
+body.ra-mobile-mode #ra-solar-time-hud .solar-modes-bar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  padding: 6px !important;
+  height: auto !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-mode-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  height: auto !important;
+  padding: 6px 6px !important;
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  justify-content: center !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-mode-btn span {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  flex-wrap: wrap !important;
+}
+
+/* Presets de Días Críticos envueltos limpiamente */
+body.ra-mobile-mode #ra-solar-time-hud .solar-presets-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  width: 100% !important;
+  justify-content: flex-start !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud > div:has(.solar-presets-bar) {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 5px !important;
+  width: 100% !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-preset-btn {
+  flex: 1 1 auto !important;
+  padding: 6px 8px !important;
+  font-size: 10.5px !important;
+  min-height: 34px !important;
+  white-space: nowrap !important;
+}
+
+/* 12 meses en 2 filas de 6 (todos visibles, cero desborde) */
+body.ra-mobile-mode #ra-solar-time-hud .solar-hud-months,
+body.ra-mobile-mode #ra-solar-time-hud #solar-months-bar {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-month-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 6px 2px !important;
+  font-size: 11px !important;
+  min-height: 32px !important;
+  text-align: center !important;
+}
+
+/* Controles PLAY + Slider + Velocidad contenidos en 100% */
+body.ra-mobile-mode #ra-solar-time-hud .solar-hud-controls {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-slider-wrap {
+  flex: 1 1 180px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-slider-labels {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 10px !important;
+  width: 100% !important;
+}
+
+body.ra-mobile-mode #ra-solar-time-hud .solar-time-slider {
+  width: 100% !important;
+}
+
+

@@ -1083,8 +1083,11 @@ function renderUniversalGizmo2D() {
 
   ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
   const textWidth = ctx.measureText(badgeText).width;
-  const badgeX = ox - textWidth / 2 - 8;
-  const badgeY = oy - (ringRadius + 18 * scale);
+  const badgeBoxW = textWidth + 16;
+  const rawBadgeX = ox - badgeBoxW / 2;
+  const maxBadgeX = (typeof window !== 'undefined' && window.innerWidth) ? (window.innerWidth - badgeBoxW - 10) : rawBadgeX;
+  const badgeX = Math.max(10, Math.min(maxBadgeX, rawBadgeX));
+  const badgeY = Math.max(24, oy - (ringRadius + 18 * scale));
 
   ctx.save();
   ctx.shadowColor = 'rgba(71, 85, 105, 0.35)';

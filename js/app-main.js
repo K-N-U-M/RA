@@ -6893,10 +6893,11 @@ window.wpDebouncedSolarYield = wpDebouncedSolarYield;
 // terminar, después de redibujar también los cables (paso 8 interno).
 // ── 🛡️ LIMPIEZA CENTRALIZADA DE ETIQUETAS NUMÉRICAS DE PANELES ───────────────
 function wpCleanupPanelNumberLabels() {
+  window._panelLabels2D = [];
   if (typeof viewer !== "undefined" && viewer && viewer.scene && viewer.scene.primitives) {
     if (window._panelNumberLabelCollection) {
       try {
-        if (!window._panelNumberLabelCollection.isDestroyed()) {
+        if (!window._panelNumberLabelCollection._is2DProxy && !window._panelNumberLabelCollection.isDestroyed()) {
           viewer.scene.primitives.remove(window._panelNumberLabelCollection);
         }
       } catch(eLbl) {}
@@ -6912,6 +6913,7 @@ function wpCleanupPanelNumberLabels() {
       }
     } catch(ePrims) {}
   }
+  if (typeof requestTriadRedraw === 'function') requestTriadRedraw();
 }
 window.wpCleanupPanelNumberLabels = wpCleanupPanelNumberLabels;
 
@@ -7972,61 +7974,60 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
 
     // 4. El renderizado físico y normativo de cableado (latiguillos, retornos, homerun y AC)
     // se delega de forma única y canónica a RACableEngine (paso 8).
-    // 5. <i data-lucide=\"tag\" class=\"icon-sm\"></i> ETIQUETAS Y NUMERACIÓN DE PANELES POR STRING (EN ESQUINA CON FONDO NEGRO Y TEXTO BLANCO)
-    if (viewer.scene && viewer.scene.primitives && typeof Cesium.LabelCollection === "function") {
+    // 5. ETIQUETAS Y NUMERACIÓN DE PANELES EN CAPA 2D HiDPI (estilo unificado con píldoras de polilíneas)
+    if (viewer.scene) {
       try {
         wpCleanupPanelNumberLabels();
-        const lblCol = new Cesium.LabelCollection();
-        lblCol._isPanelNumberCollection = true;
+        const panelBadges2D = [];
         for (let i = 0; i < allTargetPanels.length; i++) {
           const pData = allTargetPanels[i];
           if (!pData.corners || pData.corners.length < 4 || pData.disabled) continue;
 
-          // Tomar la esquina superior izquierda (C0) con una ligera elevación (+0.04m)
+          // Tomar la esquina superior izquierda (C0) desplazada ligeramente al interior (16% de ancho/alto)
           const corner0 = pData.corners[0];
           const corner1 = pData.corners[1];
           const corner3 = pData.corners[3];
-          
-          // Desplazar ligeramente hacia el interior de la placa (12% de ancho/alto)
           const vW = Cesium.Cartesian3.subtract(corner1, corner0, new Cesium.Cartesian3());
           const vH = Cesium.Cartesian3.subtract(corner3, corner0, new Cesium.Cartesian3());
           const badgePos = Cesium.Cartesian3.add(
             corner0,
             Cesium.Cartesian3.add(
-              Cesium.Cartesian3.multiplyByScalar(vW, 0.12, new Cesium.Cartesian3()),
-              Cesium.Cartesian3.multiplyByScalar(vH, 0.12, new Cesium.Cartesian3()),
+              Cesium.Cartesian3.multiplyByScalar(vW, 0.16, new Cesium.Cartesian3()),
+              Cesium.Cartesian3.multiplyByScalar(vH, 0.16, new Cesium.Cartesian3()),
               new Cesium.Cartesian3()
             ),
             new Cesium.Cartesian3()
           );
 
           const panelNum = (typeof pData.pIdx === 'number' && shouldRenderElectricalStrings) ? (pData.pIdx + 1) : (i + 1);
-
-          // [DIRECCIÓN DE ARTE AAA] Micro-badge HUD nítido con oversampling 2x HiDPI (22px @ scale 0.5, FILL puro)
-          lblCol.add({
-            position: badgePos,
+          const isPosTag = shouldRenderElectricalStrings && pData.tag && pData.tag.includes("[+");
+          const isNegTag = shouldRenderElectricalStrings && pData.tag && pData.tag.includes("[-");
+          panelBadges2D.push({
+            pos: badgePos,
             text: shouldRenderElectricalStrings ? pData.tag : ('#' + String(panelNum)),
-            font: "700 22px 'Inter', system-ui, -apple-system, sans-serif",
-            scale: 0.5,
-            fillColor: Cesium.Color.WHITE,
-            style: Cesium.LabelStyle.FILL,
-            showBackground: true,
-            backgroundColor: shouldRenderElectricalStrings
-              ? ((pData.tag && pData.tag.includes("[+")) ? Cesium.Color.fromCssColorString("#DC2626").withAlpha(0.92) : ((pData.tag && pData.tag.includes("[-")) ? Cesium.Color.fromCssColorString("#1E293B").withAlpha(0.92) : Cesium.Color.fromCssColorString("#0F172A").withAlpha(0.92)))
-              : Cesium.Color.fromCssColorString("#0F172A").withAlpha(0.86),
-            backgroundPadding: new Cesium.Cartesian2(12, 7),
-            horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-            verticalOrigin: Cesium.VerticalOrigin.CENTER,
-            pixelOffset: shouldRenderElectricalStrings ? new Cesium.Cartesian2(0, -14) : new Cesium.Cartesian2(0, 0),
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
-            eyeOffset: new Cesium.Cartesian3(0, 0, -1.0),
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0.0, 120.0)
+            bg: isPosTag ? "rgba(220, 38, 38, 0.92)" : (isNegTag ? "rgba(30, 41, 59, 0.94)" : "rgba(15, 23, 42, 0.92)"),
+            borderColor: isPosTag ? "#FCA5A5" : (isNegTag ? "#38BDF8" : "#F59E0B"),
+            textColor: "#FFFFFF",
+            offsetY: shouldRenderElectricalStrings ? -12 : 0
           });
         }
-        window._panelNumberLabelCollection = viewer.scene.primitives.add(lblCol);
-        // Respetar estado combinado: L/H oculta etiquetas + modo captura (C) también las oculta
+        window._panelLabels2D = panelBadges2D;
         var _labelsEffectiveShow = (window.areLabelsVisible !== false) && !(window.RACapture && window.RACapture.active);
-        window._panelNumberLabelCollection.show = _labelsEffectiveShow;
+        let _proxyShow = _labelsEffectiveShow;
+        window._panelNumberLabelCollection = {
+          _isPanelNumberCollection: true,
+          _is2DProxy: true,
+          isDestroyed: function () { return false; },
+          get show() { return _proxyShow; },
+          set show(v) {
+            const next = Boolean(v);
+            if (_proxyShow !== next) {
+              _proxyShow = next;
+              if (typeof requestTriadRedraw === 'function') requestTriadRedraw();
+            }
+          }
+        };
+        if (typeof requestTriadRedraw === 'function') requestTriadRedraw();
       } catch (eLblCol) {
         window.RA && window.RA.log && window.RA.log.debug("Fallback a entidades para números de paneles:", eLblCol);
       }
@@ -8512,7 +8513,7 @@ function _getOcclusionExcludeList(scene) {
   if (scene.skyBox) toExclude.push(scene.skyBox);
   if (scene.skyAtmosphere) toExclude.push(scene.skyAtmosphere);
   if (window._solarHeatmapLabelCollection) toExclude.push(window._solarHeatmapLabelCollection);
-  if (window._panelNumberLabelCollection) toExclude.push(window._panelNumberLabelCollection);
+  if (window._panelNumberLabelCollection && !window._panelNumberLabelCollection._is2DProxy) toExclude.push(window._panelNumberLabelCollection);
   if (window.simulatedPanelsPrimitive) toExclude.push(window.simulatedPanelsPrimitive);
   if (window._faldonPanelsPrimitives && typeof window._faldonPanelsPrimitives.forEach === 'function') {
     window._faldonPanelsPrimitives.forEach(p => { if (p) toExclude.push(p); });

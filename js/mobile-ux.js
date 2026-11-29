@@ -312,15 +312,45 @@
         setTimeout(updateMobileStepPill, 60);
       }, { passive: true });
     }
-    // Replegar cajón al tocar el mapa 3D cuando está abierto en móvil
+    // Replegar cajón o simulador solar al tocar el mapa 3D cuando está abierto en móvil
     var cesiumCont = document.getElementById('cesiumContainer');
     if (cesiumCont) {
       cesiumCont.addEventListener('pointerdown', function () {
         if (_mobileModeActive) {
           closeMobileActionsMenu();
           closeMobileSheet();
+          var solarHud = document.getElementById('ra-solar-time-hud');
+          if (solarHud && !solarHud.classList.contains('solar-hud-minimized')) {
+            if (typeof global.toggleSolarHUD === 'function') global.toggleSolarHUD(false);
+            else solarHud.classList.add('solar-hud-minimized');
+          }
         }
       }, { passive: true });
+    }
+
+    // Deslizar hacia abajo en la cabecera del Simulador Solar para cerrarlo en móvil
+    var solarHudEl = document.getElementById('ra-solar-time-hud');
+    if (solarHudEl) {
+      var sStartY = 0;
+      solarHudEl.addEventListener('touchstart', function (e) {
+        if (!_mobileModeActive || !e.touches || !e.touches[0]) return;
+        sStartY = e.touches[0].clientY;
+      }, { passive: true });
+      solarHudEl.addEventListener('touchend', function (e) {
+        if (!_mobileModeActive || !e.changedTouches || !e.changedTouches[0]) return;
+        if (e.changedTouches[0].clientY - sStartY > 70 && solarHudEl.scrollTop <= 2) {
+          if (typeof global.toggleSolarHUD === 'function') global.toggleSolarHUD(false);
+          else solarHudEl.classList.add('solar-hud-minimized');
+        }
+      }, { passive: true });
+
+      var minBtn = solarHudEl.querySelector('.solar-hud-min-btn');
+      if (minBtn && !minBtn.dataset.origHtml) {
+        minBtn.dataset.origHtml = minBtn.innerHTML;
+      }
+      if (minBtn && _mobileModeActive) {
+        minBtn.textContent = '✕';
+      }
     }
   }
 
