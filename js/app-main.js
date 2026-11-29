@@ -7983,7 +7983,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
           const pData = allTargetPanels[i];
           if (!pData.corners || pData.corners.length < 4 || pData.disabled) continue;
 
-          // Tomar la esquina superior izquierda (C0) desplazada ligeramente al interior (16% de ancho/alto)
+          // Centro geométrico de la placa para que la etiqueta quede clavada sobre el cristal en cualquier perspectiva
           const corner0 = pData.corners[0];
           const corner1 = pData.corners[1];
           const corner3 = pData.corners[3];
@@ -7992,8 +7992,8 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
           const badgePos = Cesium.Cartesian3.add(
             corner0,
             Cesium.Cartesian3.add(
-              Cesium.Cartesian3.multiplyByScalar(vW, 0.16, new Cesium.Cartesian3()),
-              Cesium.Cartesian3.multiplyByScalar(vH, 0.16, new Cesium.Cartesian3()),
+              Cesium.Cartesian3.multiplyByScalar(vW, 0.50, new Cesium.Cartesian3()),
+              Cesium.Cartesian3.multiplyByScalar(vH, 0.50, new Cesium.Cartesian3()),
               new Cesium.Cartesian3()
             ),
             new Cesium.Cartesian3()
