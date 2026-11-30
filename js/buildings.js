@@ -60,9 +60,12 @@
   function createBuildingMatteAppearance(closed) {
     return new Cesium.PerInstanceColorAppearance({
       translucent: false,
-      closed: (closed !== false),
+      closed: false,
       flat: false,
-      renderState: { polygonOffset: { enabled: true, factor: 2.0, units: 2.0 } },
+      renderState: {
+        cull: { enabled: false },
+        polygonOffset: { enabled: true, factor: 2.0, units: 2.0 }
+      },
       fragmentShaderSource: BUILDINGS_MATTE_FS
     });
   }
