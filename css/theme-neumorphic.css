@@ -720,6 +720,15 @@
   box-shadow: var(--nm-shadow-out) !important;
 }
 
+#ra-hud-pill {
+  position: relative !important;
+  z-index: 20 !important;
+}
+
+#ra-hud-dropdown {
+  z-index: 10 !important;
+}
+
 #ra-hud-energy:hover #ra-hud-pill,
 #ra-hud-energy.ra-hud-open #ra-hud-pill {
   background: var(--nm-surface-elevated) !important;
@@ -731,6 +740,13 @@
   opacity: 1 !important;
   pointer-events: auto !important;
   transform: translateX(-50%) translateY(0) !important;
+}
+
+#ra-hud-energy:has(.tooltip-container:hover) #ra-hud-dropdown,
+#ra-hud-energy:has(.tooltip-container.tooltip-open) #ra-hud-dropdown {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateX(-50%) translateY(10px) !important;
 }
 
 #ra-hud-energy .tooltip-container:hover .tooltip-content,

@@ -3130,6 +3130,10 @@ function raUpdateEnergyHUD() {
     latDeg = activeTurbs[0].positionCartographic.latitudeRad * (180 / Math.PI);
     lonDeg = activeTurbs[0].positionCartographic.longitudeRad * (180 / Math.PI);
   }
+  if (latDeg === null && window.solarProjectConfig && typeof window.solarProjectConfig.lat === 'number' && typeof window.solarProjectConfig.lng === 'number') {
+    latDeg = window.solarProjectConfig.lat;
+    lonDeg = window.solarProjectConfig.lng;
+  }
   if (latDeg !== null && lonDeg !== null) {
     const latStr = Math.abs(latDeg).toFixed(2) + '°' + (latDeg >= 0 ? 'N' : 'S');
     const lonStr = Math.abs(lonDeg).toFixed(2) + '°' + (lonDeg >= 0 ? 'E' : 'O');
