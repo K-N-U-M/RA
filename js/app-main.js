@@ -3187,6 +3187,42 @@ function raUpdateEnergyHUD() {
 }
 window.raUpdateEnergyHUD = raUpdateEnergyHUD;
 
+(function initEnergyHudInteractions() {
+  if (typeof document === 'undefined') return;
+  const bind = () => {
+    const hud = document.getElementById('ra-hud-energy');
+    const pill = document.getElementById('ra-hud-pill');
+    if (!hud || !pill || pill.dataset.hudBound === '1') return;
+    pill.dataset.hudBound = '1';
+
+    const tooltipWrap = pill.querySelector('.tooltip-container');
+    if (tooltipWrap) {
+      tooltipWrap.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tooltipWrap.classList.toggle('tooltip-open');
+      });
+    }
+
+    pill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (tooltipWrap) tooltipWrap.classList.remove('tooltip-open');
+      hud.classList.toggle('ra-hud-open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!hud.contains(e.target)) {
+        hud.classList.remove('ra-hud-open');
+        if (tooltipWrap) tooltipWrap.classList.remove('tooltip-open');
+      }
+    });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bind);
+  } else {
+    bind();
+  }
+})();
+
 function compute3DPolygonArea(points) {
   let totalArea = 0;
   for (let i = 1; i < points.length - 1; i++) {

@@ -720,9 +720,33 @@
   box-shadow: var(--nm-shadow-out) !important;
 }
 
-#ra-hud-energy:hover #ra-hud-pill {
+#ra-hud-energy:hover #ra-hud-pill,
+#ra-hud-energy.ra-hud-open #ra-hud-pill {
   background: var(--nm-surface-elevated) !important;
   border-color: var(--nm-accent) !important;
+}
+
+#ra-hud-energy:hover #ra-hud-dropdown,
+#ra-hud-energy.ra-hud-open #ra-hud-dropdown {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translateX(-50%) translateY(0) !important;
+}
+
+#ra-hud-energy .tooltip-container:hover .tooltip-content,
+#ra-hud-energy .tooltip-container.tooltip-open .tooltip-content {
+  opacity: 1 !important;
+  visibility: visible !important;
+  top: calc(100% + 12px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) translateY(0) !important;
+}
+
+#ra-hud-energy .tooltip-content {
+  top: calc(100% + 16px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) translateY(4px) !important;
+  z-index: 300 !important;
 }
 
 /* Tarjetas dinámicas de project-config y electrical-ui-bridge */
