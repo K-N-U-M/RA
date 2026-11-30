@@ -1129,7 +1129,7 @@ window.RA_App = window.RA_App || {};
                 </div>
               </div>
 
-              <button class="btn-action-emerald" onclick="wpGoToStep(2)" style="margin-top:8px;">
+              <button class="btn-action-emerald" onclick="wpGoToStep(2)" style="display:none;margin-top:8px;">
                 <span><i data-lucide="sun" class="icon-sm"></i> CONTINUAR A CAMPO SOLAR (PASO 2) <i data-lucide="arrow-right" class="icon-sm"></i></span>
               </button>
             </div>
@@ -1518,13 +1518,13 @@ window.RA_App = window.RA_App || {};
               </div>
 
               <div style="display:flex;gap:4px;margin-top:8px;">
-                <button type="button" class="btn-action-primary" onclick="wpGoToStep(1)" style="flex:1;padding:8px 4px;font-size: 10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-slate-300);">
+                <button type="button" class="btn-action-primary" onclick="wpGoToStep(1)" style="display:none;flex:1;padding:8px 4px;font-size: 10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-slate-300);">
                   <span><i data-lucide="arrow-left" class="icon-sm"></i> VOLVER A EMPLAZ. (1)</span>
                 </button>
-                <button type="button" class="btn-action-primary" onclick="step5RegenerateLayout()" style="flex:0.9;padding:8px 4px;font-size: 10px;">
+                <button type="button" class="btn-action-primary" onclick="step5RegenerateLayout()" style="flex:1;padding:8px 4px;font-size: 10px;">
                   <span><i data-lucide="refresh-cw" class="icon-sm"></i> RECALCULAR</span>
                 </button>
-                <button type="button" class="btn-action-primary" onclick="wpGoToStep(3)" style="flex:1.4;padding:8px 4px;font-size: 10px;background:linear-gradient(135deg, #0284c7, #0369a1);color:#fff;font-weight:900;border:none;">
+                <button type="button" class="btn-action-primary" onclick="wpGoToStep(3)" style="display:none;flex:1.4;padding:8px 4px;font-size: 10px;background:linear-gradient(135deg, #0284c7, #0369a1);color:#fff;font-weight:900;border:none;">
                   <span>CONTINUAR A ANÁLISIS (3) <i data-lucide="arrow-right" class="icon-sm"></i></span>
                 </button>
               </div>
@@ -1892,7 +1892,7 @@ window.RA_App = window.RA_App || {};
             
 
               <!-- BOTONERA DE NAVEGACIÓN PASO 3 -->
-              <div style="display:flex;gap:4px;margin-top:10px;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
+              <div style="display:none;gap:4px;margin-top:10px;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
                 <button type="button" class="btn-action-primary" onclick="wpGoToStep(2)" style="flex:1;padding:8px 6px;font-size: 10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-slate-300);">
                   <span><i data-lucide="arrow-left" class="icon-sm"></i> VOLVER A CAMPO (2)</span>
                 </button>
@@ -2357,7 +2357,7 @@ window.RA_App = window.RA_App || {};
             <div id="wp-step4-wind-panel" style="display:none;"></div>
 
             <!-- BOTONERA DE NAVEGACIÓN PASO 4 -->
-            <div style="display:flex;gap:6px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
+            <div style="display:none;gap:6px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
               <button type="button" class="btn-action-primary" onclick="wpGoToStep(3)" style="flex:1;padding:8px 6px;font-size: 10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-slate-300);">
                 <span><i data-lucide="arrow-left" class="icon-sm"></i> VOLVER A ANÁLISIS (3)</span>
               </button>
@@ -2505,7 +2505,7 @@ window.RA_App = window.RA_App || {};
               </div>
 
               <!-- BOTONERA DE RETORNO AL PASO 4 -->
-              <button type="button" class="btn-action-primary" onclick="wpGoToStep(4)" style="width:100%;padding:8px 6px;font-size:10px;font-weight:700;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);color:var(--text-slate-300);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s ease;">
+              <button type="button" class="btn-action-primary" onclick="wpGoToStep(4)" style="display:none;width:100%;padding:8px 6px;font-size:10px;font-weight:700;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);color:var(--text-slate-300);border-radius:6px;cursor:pointer;align-items:center;justify-content:center;gap:6px;transition:all 0.2s ease;">
                 <i data-lucide="arrow-left" class="icon-sm"></i><span>VOLVER A INGENIERÍA (4)</span>
               </button>
             </div>
