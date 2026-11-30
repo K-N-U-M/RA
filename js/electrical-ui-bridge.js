@@ -151,6 +151,7 @@ function wpPlaceCombinerBoxAtPosition(cartesian) {
 
   // Recalcular cables teniendo en cuenta la Combiner Box sin re-renderizar placas
   if (typeof wpCalculateAndRenderInverterCables === 'function') wpCalculateAndRenderInverterCables();
+  if (typeof setElectricalEquipmentVisibility === 'function') setElectricalEquipmentVisibility(true);
   if (typeof recalculateSolarYield === 'function') recalculateSolarYield();
   if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
 
@@ -450,6 +451,8 @@ function deleteSelectedElectricalEquipment() {
     }
     selectedElectricalId = null;
     wpCalculateAndRenderInverterCables();
+    if (typeof setElectricalEquipmentVisibility === 'function') setElectricalEquipmentVisibility(true);
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
     if (typeof showToast === 'function') {
       showToast('EQUIPO ELIMINADO', 'Combiner Box eliminada. Strings conectados directo a inversor.', 'info', 3000);
     }

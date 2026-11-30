@@ -2142,12 +2142,19 @@ function buildUnifilarSvg(D) {
       <text x="${paramX + 190}" y="${ry}" font-family="Arial, sans-serif" font-size="8.2" font-weight="bold" fill="#0f172a">${row[1]}</text>`;
   });
 
+  const _uCfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
+  const _uSState = (typeof window !== 'undefined' && window.inverterEquipmentState) ? window.inverterEquipmentState : {};
+  const _uIsCgbt = (_uCfg.includeNewCgbt === true);
+  const _uHasCombiner = !isMicro && Boolean(_uSState.combinerBox && _uSState.combinerBox.position && _uSState.combinerBox.isEnabled);
+  const _uIsLvBat = Boolean(batVolt > 0 && batVolt <= 60) || /48\s*v|lv|baja\s*tensi/i.test(String(batName || ''));
+  const _uBatNeedsExtDc = Boolean(hasBat && (_uCfg.includeBatteryDcBox === true || (_uCfg.includeBatteryDcBox !== false && _uIsLvBat)));
+
   // Circuit schedule table (Cuadro de Circuitos)
   const circuitRows = [
     ['C1 · Strings FV', '2×' + S_str + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'gPV ' + fuseStd + 'A'],
-    ['C2 · Troncal DC', '2×' + S_mdc + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'Secc. ' + dcSwitchAmp + 'A + SPD'],
-    ['C3 · Línea AC', acCableSpec + ' RV-K', L_ac + ' m', dVacStr, 'IGA ' + I_iga + 'A + ID ' + difAmp + 'A'],
-    ['C4 · Batería DC', hasBat ? '2×10 mm² ZZ-F' : '—', hasBat ? '3 m' : '—', hasBat ? '≤0.5%' : '—', hasBat ? '-Q_BAT 40A' : 'N/A'],
+    ['C2 · ' + (_uHasCombiner ? 'Combiner → Inv.' : 'Troncal DC'), '2×' + S_mdc + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'Secc. ' + dcSwitchAmp + 'A + SPD'],
+    ['C3 · ' + (_uIsCgbt ? 'Línea AC (CGBT)' : 'Línea AC FV'), acCableSpec + ' RV-K', L_ac + ' m', dVacStr, (_uIsCgbt ? 'IGA ' : 'Mag. ') + I_iga + 'A + ID ' + difAmp + 'A'],
+    ['C4 · Batería DC', hasBat ? '2×10 mm² ZZ-F' : '—', hasBat ? '3 m' : '—', hasBat ? '≤0.5%' : '—', hasBat ? (_uBatNeedsExtDc ? '-Q_BAT 40A' : 'Prot. BMS int.') : 'N/A'],
     ['PE · Tierra', '1×6 mm² H07Z1-K', '—', '—', 'R ≤ ' + R_tierra + ' Ω (ITC-18)']
   ];
   let circRowsXml = '';
@@ -2257,7 +2264,7 @@ function buildUnifilarSvg(D) {
   <g id="cuadro_dc">
     <rect x="${z2X}" y="${z2Y}" width="${z2W}" height="${z2H}" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" stroke-dasharray="6,3" rx="4"/>
     <rect x="${z2X}" y="${z2Y}" width="${z2W}" height="24" fill="#fef3c7" rx="3"/>
-    <text x="${z2X + 10}" y="${z2Y + 16}" font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#92400e">${isMicro ? '2. CAJA DE AGRUPACIÓN AC CUBIERTA (-XAC1)' : '2. CUADRO DE PROTECCIÓN DC (-XDC) · IP65'}</text>
+    <text x="${z2X + 10}" y="${z2Y + 16}" font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#92400e">${isMicro ? '2. CAJA DE AGRUPACIÓN AC CUBIERTA (-XAC1)' : (_uHasCombiner ? '2. CUADRO COMBINER DC CUBIERTA (-XDC) · IP65' : '2. CUADRO DE PROTECCIÓN DC (-XDC) · IP65')}</text>
 
     <!-- Línea unifilar continua entrando desde arriba y saliendo por la derecha -->
     <polyline points="${dcDropX},${z2Y} ${dcDropX},${dcBusY} 134,${dcBusY}" fill="none" stroke="#0f172a" stroke-width="2.2"/>
@@ -2354,8 +2361,8 @@ function buildUnifilarSvg(D) {
     <!-- Protección DC Batería -Q_BAT (IEC 60617 fusible/seccionador) -->
     <rect x="${invX + 132}" y="${invY + invH + 28}" width="36" height="24" fill="#ffffff" stroke="#15803d" stroke-width="1.6" rx="2"/>
     <line x1="${invX + 150}" y1="${invY + invH + 28}" x2="${invX + 150}" y2="${invY + invH + 52}" stroke="#15803d" stroke-width="1.6"/>
-    <text x="${invX + 176}" y="${invY + invH + 38}" font-family="monospace" font-size="8.2" font-weight="bold" fill="#15803d">-Q_BAT</text>
-    <text x="${invX + 176}" y="${invY + invH + 50}" font-family="Arial, sans-serif" font-size="7.2" fill="#475569">Secc. / Fus. gBat 40A</text>
+    <text x="${invX + 176}" y="${invY + invH + 38}" font-family="monospace" font-size="8.2" font-weight="bold" fill="#15803d">${_uBatNeedsExtDc ? '-Q_BAT' : 'BMS INT.'}</text>
+    <text x="${invX + 176}" y="${invY + invH + 50}" font-family="Arial, sans-serif" font-size="7.2" fill="#475569">${_uBatNeedsExtDc ? 'Secc. / Fus. gBat 40A' : 'Prot. CC en BMS'}</text>
 
     <!-- Caja Batería LFP (-BAT1) -->
     <rect x="${batX}" y="${batY}" width="${batW}" height="${batH}" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8" rx="4"/>
@@ -2385,7 +2392,7 @@ function buildUnifilarSvg(D) {
   <g id="cuadro_ac">
     <rect x="${acX}" y="${acY}" width="${acW}" height="${acH}" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6" stroke-dasharray="6,3" rx="4"/>
     <rect x="${acX}" y="${acY}" width="${acW}" height="24" fill="#dcfce7" rx="3"/>
-    <text x="${acX + 10}" y="${acY + 16}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#14532d">4. CUADRO GENERAL DE PROTECCIÓN Y DISTRIBUCIÓN AC (-XAC)</text>
+    <text x="${acX + 10}" y="${acY + 16}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#14532d">${_uIsCgbt ? '4. CUADRO GENERAL DE PROTECCIÓN Y DISTRIBUCIÓN AC (-XAC)' : '4. CUADRO DE PROTECCIONES AC FV (-XFV) → CGBT'}</text>
 
     <!-- Línea de entrada al IGA (-F2) -->
     <line x1="${acX}" y1="${acBusY}" x2="848" y2="${acBusY}" stroke="#0f172a" stroke-width="2.2"/>

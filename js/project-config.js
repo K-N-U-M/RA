@@ -243,6 +243,11 @@ function step3SetTopology(topo) {
   if (typeof wpUpdateStep4Checklist === 'function') wpUpdateStep4Checklist();
   if (typeof wpComputeAutoSizing === 'function') wpComputeAutoSizing();
   if (typeof wpRefreshAutoEngineeringBanner === 'function') wpRefreshAutoEngineeringBanner(topo);
+  if (typeof setElectricalEquipmentVisibility === 'function') {
+    const _curSt = (typeof wpCurrentStep !== 'undefined') ? wpCurrentStep : ((typeof window !== 'undefined' && window.wpCurrentStep) || 1);
+    setElectricalEquipmentVisibility(_curSt >= 4);
+  }
+  if (typeof wpCalculateAndRenderInverterCables === 'function') wpCalculateAndRenderInverterCables();
 }
 
 function wpSyncGridSupplyUI(totalKwp) {

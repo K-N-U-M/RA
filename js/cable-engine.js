@@ -1218,15 +1218,16 @@
           var deltaU = Cesium.Cartesian3.dot(disp, U);
           var deltaV = Cesium.Cartesian3.dot(disp, V);
 
-          // Elegir entre codo U->V y V->U el que permanece más cerca del centro del faldón (nunca sale disparado hacia fuera)
+          // Elegir entre codo U->V y V->U el que permanece más pegado al perímetro exterior (evitando cruzar el centro de los paneles)
           var cUV = Cesium.Cartesian3.add(p0, Cesium.Cartesian3.multiplyByScalar(U, deltaU, new Cesium.Cartesian3()), new Cesium.Cartesian3());
           var cVU = Cesium.Cartesian3.add(p0, Cesium.Cartesian3.multiplyByScalar(V, deltaV, new Cesium.Cartesian3()), new Cesium.Cartesian3());
           var cornerEnd = Cesium.Cartesian3.add(cUV, Cesium.Cartesian3.multiplyByScalar(V, deltaV, new Cesium.Cartesian3()), new Cesium.Cartesian3());
 
           var chosenCorner = cUV;
-          if (srcPolyIdx !== null && WP && WP.polylines && WP.polylines[srcPolyIdx] && WP.polylines[srcPolyIdx].roofInfo && WP.polylines[srcPolyIdx].roofInfo.center) {
-            var polyCen = WP.polylines[srcPolyIdx].roofInfo.center;
-            if (Cesium.Cartesian3.distance(cVU, polyCen) + 0.15 < Cesium.Cartesian3.distance(cUV, polyCen)) {
+          if (srcPolyIdx !== null && WP && WP.polylines && WP.polylines[srcPolyIdx]) {
+            var hitUV = findClosestEdgeOnPoly(WP.polylines[srcPolyIdx], cUV);
+            var hitVU = findClosestEdgeOnPoly(WP.polylines[srcPolyIdx], cVU);
+            if (hitUV && hitVU && (hitVU.dist + 0.15 < hitUV.dist)) {
               chosenCorner = cVU;
             }
           }
@@ -2611,7 +2612,9 @@
         acConduitSpec: 'Tubo rígido curvable en frío M32 libre de halógenos (REBT ITC-BT-20)',
         totalAcCableMeters: Math.round((sState.L_ac_measured || 0) * 10) / 10,
         acMainCableMeters: Math.round((sState.L_ac_measured || 0) * 10) / 10,
-        acBranchCableMeters: (invCountBreakdown > 1) ? (invCountBreakdown * 5) : 0,
+        acBranchCableMeters: (!cfg || cfg.selectedTopology !== 'microinverter') && (invCountBreakdown > 1)
+          ? Math.round(invCountBreakdown * Math.max(2.5, Math.min(8.0, (sState.L_ac_measured || 12) * 0.35)) * 10) / 10
+          : 0,
         acMainSecMm2: sState.S_ac_recommended || 10,
         acBranchSecMm2: sState.S_ac_branch_recommended || sState.S_ac_recommended || 10,
         acCableSpec: 'Manguera RZ1-K (AS) 0,6/1 kV libre de halógenos ' + (sState.S_ac_recommended || 10) + ' mm²',
