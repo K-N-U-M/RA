@@ -403,6 +403,10 @@
       if (_engStats.hasSimulation !== undefined) hasSimulation = _engStats.hasSimulation;
       if (typeof _engStats.avgShadowLossPct === 'number') shadowLossPct = _engStats.avgShadowLossPct;
     }
+    const _isDirty = !!(typeof solarSimState !== 'undefined' && solarSimState && solarSimState.annualHeatmapDirty);
+    if (_isDirty && theoreticalAnnualKWh > 0) {
+      annualKWh = theoreticalAnnualKWh;
+    }
     if (!theoreticalAnnualKWh && kwp > 0) {
       theoreticalAnnualKWh = Math.round(kwp * 1550);
     }

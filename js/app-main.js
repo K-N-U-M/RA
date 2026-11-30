@@ -3012,18 +3012,43 @@ function raUpdateEnergyHUD() {
   }
   const isSimulated = Boolean(window.solarSimState && window.solarSimState.annualHeatmapData && !window.solarSimState.annualHeatmapDirty);
   const prVal = (typeof sStats.pr === 'number' && sStats.pr > 0 && sStats.pr <= 1) ? sStats.pr : 0.786;
-  const solarGrossKWh = numPanels > 0 ? Math.round(sStats.annualGrossKWh || sStats.annualYieldKWh || 0) : 0;
+  let solarGrossKWh = numPanels > 0 ? Math.round(sStats.annualGrossKWh || sStats.annualYieldKWh || 0) : 0;
   let solarNetKWh = numPanels > 0 ? Math.round(sStats.annualYieldKWh || 0) : 0;
   let solarShadowLossKWh = numPanels > 0 ? Math.round(sStats.annualShadowLossKWh || 0) : 0;
   let solarSysLossKWh = numPanels > 0 ? Math.round(sStats.annualSystemLossKWh || 0) : 0;
   let avgShadowPct = numPanels > 0 ? (sStats.avgShadowLossPct || 0) : 0;
 
   // Si no hay mapa de calor 3D vigente (estimación previa), evitar arrastrar pérdidas de sombras obsoletas
-  if (numPanels > 0 && !isSimulated && solarGrossKWh > 0) {
-    solarShadowLossKWh = 0;
-    avgShadowPct = 0;
-    solarNetKWh = Math.round(solarGrossKWh * prVal);
-    solarSysLossKWh = Math.max(0, solarGrossKWh - solarNetKWh);
+  if (numPanels > 0 && !isSimulated) {
+    if (sStats.theoreticalAnnualKWh > 0) {
+      solarShadowLossKWh = 0;
+      avgShadowPct = 0;
+      solarNetKWh = Math.round(sStats.theoreticalAnnualKWh);
+      if (solarGrossKWh <= 0) solarGrossKWh = Math.round(solarNetKWh / prVal);
+      solarSysLossKWh = Math.max(0, solarGrossKWh - solarNetKWh);
+    } else if (solarGrossKWh > 0) {
+      solarShadowLossKWh = 0;
+      avgShadowPct = 0;
+      solarNetKWh = Math.round(solarGrossKWh * prVal);
+      solarSysLossKWh = Math.max(0, solarGrossKWh - solarNetKWh);
+    }
+  }
+
+  // Fallback SSOT: si RA.solarStats aún no está poblado, resolver con getProjectCalcs()
+  let _pcFallback = null;
+  if (numPanels > 0 && solarNetKWh <= 0 && typeof window.getProjectCalcs === 'function') {
+    _pcFallback = window.getProjectCalcs();
+    if (_pcFallback && _pcFallback.annualKWh > 0) {
+      const theoKWh = (_pcFallback.theoreticalAnnualKWh && _pcFallback.theoreticalAnnualKWh > 0)
+        ? Math.round(_pcFallback.theoreticalAnnualKWh)
+        : Math.round(_pcFallback.annualKWh);
+      solarNetKWh = !isSimulated ? theoKWh : Math.round(_pcFallback.annualKWh);
+      if (solarGrossKWh <= 0) {
+        solarGrossKWh = Math.round(theoKWh / prVal);
+      }
+      solarShadowLossKWh = !isSimulated ? 0 : Math.max(0, Math.round(theoKWh - solarNetKWh));
+      solarSysLossKWh = Math.max(0, solarGrossKWh - solarNetKWh - solarShadowLossKWh);
+    }
   }
 
   // Datos eólicos
