@@ -2315,6 +2315,7 @@
 
 .bom-kpi-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   background: rgba(0, 0, 0, 0.35);
   padding: 8px 10px;
@@ -2323,7 +2324,8 @@
 }
 
 .bom-kpi {
-  flex: 1;
+  flex: 1 1 42%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;

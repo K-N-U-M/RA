@@ -4146,7 +4146,7 @@ function renderSolarBarChart(data) {
     const totalExcKWh = monthsData.reduce((s, m) => s + m.exc, 0);
 
     const defaultInfoText = totalAnnualSolar > 0
-      ? ('GEN: ' + totalAnnualSolar.toLocaleString('es-ES') + ' kWh/a · CONS: ' + totalConsKWh.toLocaleString('es-ES') + ' kWh/a<br><span style="color:#10b981;">AUTO: ' + totalAutoKWh.toLocaleString('es-ES') + ' kWh</span> · <span style="color:#38bdf8;">VOLCADO: ' + totalExcKWh.toLocaleString('es-ES') + ' kWh</span>')
+      ? ('GEN: ' + totalAnnualSolar.toLocaleString('es-ES') + ' kWh/a · CONS: ' + totalConsKWh.toLocaleString('es-ES') + ' kWh/a<br><span style="color:#059669;white-space:nowrap;">AUTO: ' + totalAutoKWh.toLocaleString('es-ES') + ' kWh</span> · <span style="color:#382a21;white-space:nowrap;">VOLCADO: ' + totalExcKWh.toLocaleString('es-ES') + ' kWh</span>')
       : 'PASA EL RATÓN<br>POR LAS BARRAS';
 
     const infoEl = document.getElementById(tgt.infoId);
@@ -4186,7 +4186,7 @@ function renderSolarBarChart(data) {
       yMaxLabel.setAttribute('x', '10');
       yMaxLabel.setAttribute('y', '12');
       yMaxLabel.setAttribute('text-anchor', 'start');
-      yMaxLabel.setAttribute('fill', 'rgba(255,255,255,0.7)');
+      yMaxLabel.setAttribute('fill', '#57606a');
       yMaxLabel.setAttribute('font-size', '12px');
       yMaxLabel.setAttribute('font-weight', 'bold');
       yMaxLabel.setAttribute('font-family', 'monospace');
@@ -4305,7 +4305,7 @@ function renderSolarBarChart(data) {
 
       // Leyenda compacta inferior en el SVG
       const legendGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      legendGroup.setAttribute('transform', 'translate(50, 115)');
+      legendGroup.setAttribute('transform', 'translate(50, 128)');
       legendGroup.innerHTML = '<rect x="0" y="-6" width="8" height="8" rx="1" fill="#10b981"/>' +
         '<text x="11" y="1" font-size="8.5" fill="#94a3b8" font-family="sans-serif">Autoconsumo</text>' +
         '<rect x="82" y="-6" width="8" height="8" rx="1" fill="#38bdf8"/>' +

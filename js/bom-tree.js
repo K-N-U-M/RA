@@ -1252,7 +1252,7 @@
       let roofsHtml = tree.roofs.map((r, i) => `
         <div class="bom-node-roof">
           <div class="bom-node-title" onclick="BOMTreeEngine.toggleNode('bom-roof-${i}')">
-            <span>🏠 <b>${r.name}</b> (${r.panelCount} mód. · ${r.kwp} kWp)</span>
+            <span><i data-lucide="home" class="icon-sm"></i> <b>${r.name}</b> (${r.panelCount} mód. · ${r.kwp} kWp)</span>
             <span class="bom-price-badge">${r.subtotalEur} €</span>
           </div>
           <div id="bom-roof-${i}" class="bom-node-children" style="display:none; padding-left:14px;">
@@ -1277,7 +1277,7 @@
 
       let batteriesHtml = (tree.electrical.batteries && tree.electrical.batteries.length > 0)
         ? tree.electrical.batteries.map(bat => `
-            <div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('battery')" style="cursor:pointer;" title="Clic para enfocar y seleccionar Batería en 3D">🔋 ${bat.count}x ${bat.brand} ${bat.model} (${(bat.kwhCapacity * bat.count).toFixed(1)} kWh) · <b>${bat.totalPriceEur.toLocaleString('es-ES')} €</b></div>
+            <div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('battery')" style="cursor:pointer;" title="Clic para enfocar y seleccionar Batería en 3D"><i data-lucide="battery-charging" class="icon-sm"></i> ${bat.count}x ${bat.brand} ${bat.model} (${(bat.kwhCapacity * bat.count).toFixed(1)} kWh) · <b>${bat.totalPriceEur.toLocaleString('es-ES')} €</b></div>
           `).join('')
         : '';
         
