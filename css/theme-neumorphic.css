@@ -1093,7 +1093,7 @@ body :is(
   [style*="color:#7dd3fc"], [style*="color: #7dd3fc"],
   [style*="color:#7DD3FC"], [style*="color: #7DD3FC"]
 ):not(#cesiumContainer):not(#cesiumContainer *):not(button.primary):not(.btn-primary):not(#pss-live-preview-box *) {
-  color: #0284c7 !important;
+  color: var(--nm-text) !important;
 }
 
 body :is(
@@ -1846,7 +1846,7 @@ code {
 /* Normalización de acentos neón heredados de fondo oscuro a tonos nítidos sobre gris azulado */
 #ra-sidebar :is([style*="color:#38bdf8"], [style*="color: #38bdf8"], [style*="color:#38BDF8"], [style*="color: #38BDF8"]):not(button):not(button *),
 [id$="-modal"] :is([style*="color:#38bdf8"], [style*="color: #38bdf8"], [style*="color:#38BDF8"], [style*="color: #38BDF8"]):not(button):not(button *) {
-  color: #0369a1 !important;
+  color: var(--nm-text) !important;
 }
 
 #ra-sidebar :is([style*="color:#fbbf24"], [style*="color: #fbbf24"], [style*="color:#FBBF24"], [style*="color: #FBBF24"], [style*="color:#f59e0b"], [style*="color: #f59e0b"]):not(button):not(button *),
