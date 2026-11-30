@@ -5201,9 +5201,45 @@ function wpPlaceInverterAtPosition(cartesian) {
     const dcPanel = (cat && cat.electricalPanels) ? (cat.electricalPanels.find(p => p.id === cfg.selectedProtectionDcId) || cat.electricalPanels[1]) : null;
     const dcModelName = dcPanel ? (dcPanel.brand + ' ' + dcPanel.model) : 'Cuadro Protección DC 1000V SPD II';
 
-    // Desplazar cota horizontal 45cm para ubicar el cuadro DC a la derecha del inversor
+    // Desplazar 55 cm a lo largo de la fachada del edificio/cubierta (no en diagonal NE ciega) y 25 cm arriba
+    let dcCartesian = null;
+    try {
+      const _upDc = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(cartesian, new Cesium.Cartesian3());
+      const _bldsDc = (typeof buildings !== 'undefined' && Array.isArray(buildings)) ? buildings : [];
+      let _wallDir = null, _bestWD = Infinity;
+      const _scanPts = [];
+      _bldsDc.forEach(b => { if (b && Array.isArray(b.points) && b.points.length >= 2) _scanPts.push(b.points); });
+      if (_scanPts.length === 0 && typeof WP !== 'undefined' && WP && Array.isArray(WP.polylines) && WP.polylines[0] && Array.isArray(WP.polylines[0].points)) {
+        _scanPts.push(WP.polylines[0].points);
+      }
+      _scanPts.forEach(pts => {
+        for (let i = 0; i < pts.length; i++) {
+          const ea = pts[i], eb = pts[(i + 1) % pts.length];
+          if (!ea || !eb) continue;
+          const mid = Cesium.Cartesian3.midpoint(ea, eb, new Cesium.Cartesian3());
+          const dist = Cesium.Cartesian3.distance(cartesian, mid);
+          if (dist < _bestWD) {
+            let eVec = Cesium.Cartesian3.subtract(eb, ea, new Cesium.Cartesian3());
+            eVec = Cesium.Cartesian3.subtract(eVec, Cesium.Cartesian3.multiplyByScalar(_upDc, Cesium.Cartesian3.dot(eVec, _upDc), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+            if (Cesium.Cartesian3.magnitude(eVec) > 0.2) {
+              _bestWD = dist;
+              _wallDir = Cesium.Cartesian3.normalize(eVec, eVec);
+            }
+          }
+        }
+      });
+      if (_wallDir) {
+        dcCartesian = Cesium.Cartesian3.add(cartesian, Cesium.Cartesian3.multiplyByScalar(_wallDir, 0.55, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+        dcCartesian = Cesium.Cartesian3.add(dcCartesian, Cesium.Cartesian3.multiplyByScalar(_upDc, 0.25, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+      }
+    } catch (_) {}
     const dcPosCarto = Cesium.Cartographic.fromCartesian(cartesian);
-    const dcCartesian = Cesium.Cartesian3.fromRadians(dcPosCarto.longitude + 0.00000007, dcPosCarto.latitude + 0.00000005, dcPosCarto.height + 0.23);
+    if (!dcCartesian) {
+      dcCartesian = Cesium.Cartesian3.fromRadians(dcPosCarto.longitude + 0.00000007, dcPosCarto.latitude + 0.00000005, dcPosCarto.height + 0.23);
+    }
+
+    const _hasActiveComb = Boolean(window.inverterEquipmentState.combinerBox && window.inverterEquipmentState.combinerBox.position && window.inverterEquipmentState.combinerBox.isEnabled);
+    const shouldShowDcBox = shouldShow && (cfg.selectedTopology !== 'microinverter') && !_hasActiveComb;
 
     const dcBoxSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="#0F172A" stroke="#F59E0B" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2" fill="#1e293b"/><path d="M12 7v10M8 12h8" stroke="#F59E0B"/></svg>';
     const dcEntity = viewer.entities.add({
@@ -5226,10 +5262,11 @@ function wpPlaceInverterAtPosition(cartesian) {
         shadows: Cesium.ShadowMode.ENABLED
       }
     });
-    dcEntity.show = shouldShow;
+    dcEntity.show = shouldShowDcBox;
     window.inverterEquipmentState.dcProtectionEntity = dcEntity;
     window.inverterEquipmentState.dcProtectionPosition = dcCartesian;
-    window.inverterEquipmentState.dcProtectionCarto = { latitude: Cesium.Math.toDegrees(dcPosCarto.latitude + 0.00000005), longitude: Cesium.Math.toDegrees(dcPosCarto.longitude + 0.00000007), height: dcPosCarto.height };
+    const _dcCartoResolved = Cesium.Cartographic.fromCartesian(dcCartesian) || dcPosCarto;
+    window.inverterEquipmentState.dcProtectionCarto = { latitude: Cesium.Math.toDegrees(_dcCartoResolved.latitude), longitude: Cesium.Math.toDegrees(_dcCartoResolved.longitude), height: _dcCartoResolved.height };
     if (typeof window.inverterEquipmentState.dcProtectionRotation === 'undefined') window.inverterEquipmentState.dcProtectionRotation = 0;
 
     if (window.inverterEquipmentState.dcProtectionLabel2D) {
@@ -5244,7 +5281,7 @@ function wpPlaceInverterAtPosition(cartesian) {
       category: 'electrical',
       equipmentType: 'dcProtection'
     });
-    if (window.inverterEquipmentState.dcProtectionLabel2D) window.inverterEquipmentState.dcProtectionLabel2D.show = shouldShow;
+    if (window.inverterEquipmentState.dcProtectionLabel2D) window.inverterEquipmentState.dcProtectionLabel2D.show = shouldShowDcBox;
     // <i data-lucide=\"battery-charging\" class=\"icon-sm\"></i> GEMELO DIGITAL 3D: SISTEMA DE ALMACENAMIENTO LFP ACOPLADO
     if (typeof wpRenderBattery3D === 'function') {
       wpRenderBattery3D(cartesian);

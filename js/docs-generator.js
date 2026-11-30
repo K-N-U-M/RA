@@ -1127,12 +1127,12 @@ function generateMemoria(skipPricingModal, opt) {
     '<table><tr><th>Tramo<\/th><th>Cable<\/th><th>Sección<\/th><th>Tensión nom.<\/th><th>I diseño<\/th><\/tr>' +
     (d.isMicroinverter ? (
       '<tr><td>Bus AC Troncal Cubierta → Caja IP65<\/td><td>H07RN-F \/ RV-K 0,6\/1 kV<\/td><td>' + (d.S_ac_branch || 4) + ' mm²<\/td><td>' + (d.V_ac || 230) + ' V CA<\/td><td>' + ((d.I_ac_d || 0) / Math.max(1, d.invCount || 1)).toFixed(1) + ' A<\/td><\/tr>' +
-      '<tr><td>AC Caja IP65 → Cuadro General<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
+      '<tr><td>AC Caja IP65 → ' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
     ) : (
       '<tr><td>DC String → Cuadro DC \/ MPPT<\/td><td>H1Z2Z2-K 1,8 kV<\/td><td>' + d.S_str + ' mm²<\/td><td>1.800 V CC<\/td><td>' + (1.56 * d.Isc).toFixed(1) + ' A<\/td><\/tr>' +
       '<tr><td>DC Combiner \/ Troncal → Inversor<\/td><td>H1Z2Z2-K 1,8 kV<\/td><td>' + d.S_mdc + ' mm²<\/td><td>1.800 V CC<\/td><td>' + (1.56 * d.I_total_dc).toFixed(1) + ' A<\/td><\/tr>' +
       ((d.invCount > 1) ? ('<tr><td>AC Inversor → Subcuadro Agrupador<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + (d.S_ac_branch || d.S_ac) + ' mm²<\/td><td>1.000 V CA<\/td><td>' + (d.I_ac_d / Math.max(1, d.invCount)).toFixed(1) + ' A<\/td><\/tr>') : '') +
-      '<tr><td>AC General → Cuadro General<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
+      '<tr><td>AC General → ' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
     )) +
     '<\/table>' +
 
@@ -1140,18 +1140,18 @@ function generateMemoria(skipPricingModal, opt) {
     '<table><tr><th>Protección<\/th><th>Especificación<\/th><th>Ubicación<\/th><\/tr>' +
     (d.isMicroinverter ? (
       '<tr><td>Protección Ramas Bus AC Cubierta<\/td><td>Magnetotérmicos 20 A Curva C + Caja Estanca IP65<\/td><td>Cubierta \/ Ramas Bus AC<\/td><\/tr>' +
-      '<tr><td>Descargador Sobretensiones AC<\/td><td>SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + ' · Up ≤ 2,5 kV · Imax 40 kA<\/td><td>Cuadro AC<\/td><\/tr>'
+      '<tr><td>Descargador Sobretensiones AC<\/td><td>SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + ' · Up ≤ 2,5 kV · Imax 40 kA<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>'
     ) : (
       (d.useFuses ? '<tr><td>Fusibles string gPV<\/td><td>' + d.fuse_std + ' A \/ 1.000 V CC (IEC 60269-6)<\/td><td>Cuadro DC \/ Combiner<\/td><\/tr>' : '<tr><td colspan="3"><em>Sin fusibles de string (≤ 2 strings por entrada MPPT)<\/em><\/td><\/tr>') +
-      '<tr><td>Seccionador DC + SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>Corte en carga \/ Up ≤ 2,5 kV · Imax 40 kA<\/td><td>Cuadro DC \/ Junto al inversor<\/td><\/tr>' +
-      '<tr><td>SPD CA ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>Up ≤ 2,5 kV · Imax 40 kA (ITC-BT-23)<\/td><td>Cuadro AC<\/td><\/tr>'
+      '<tr><td>Seccionador DC + SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>Corte en carga \/ Up ≤ 2,5 kV · Imax 40 kA<\/td><td>' + ((typeof window !== 'undefined' && window.inverterEquipmentState && window.inverterEquipmentState.combinerBox && window.inverterEquipmentState.combinerBox.isEnabled) ? 'Cuadro Combiner DC Cubierta' : 'Cuadro DC \/ Junto al inversor') + '<\/td><\/tr>' +
+      '<tr><td>SPD CA ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>Up ≤ 2,5 kV · Imax 40 kA (ITC-BT-23)<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>'
     )) +
-    '<tr><td>Interruptor Magnetotérmico General AC (IGA)<\/td><td>Curva C ' + d.I_iga + ' A ' + (d.monofasico ? '1P+N' : '3P+N') + ' · 6 kA<\/td><td>Cuadro AC<\/td><\/tr>' +
-    '<tr><td>Interruptor Diferencial AC<\/td><td>' + (d.rcdSensMa || 30) + ' mA ' + (d.rcdType || 'Clase A-SI') + ', ' + d.dif_amp + ' A ' + (d.monofasico ? '2P' : '4P') + '<\/td><td>Cuadro AC<\/td><\/tr>' +
+    '<tr><td>Interruptor Magnetotérmico ' + ((d.cfg && d.cfg.includeNewCgbt) ? 'General AC (IGA)' : 'Protección FV') + '<\/td><td>Curva C ' + d.I_iga + ' A ' + (d.monofasico ? '1P+N' : '3P+N') + ' · 6 kA<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>' +
+    '<tr><td>Interruptor Diferencial AC<\/td><td>' + (d.rcdSensMa || 30) + ' mA ' + (d.rcdType || 'Clase A-SI') + ', ' + d.dif_amp + ' A ' + (d.monofasico ? '2P' : '4P') + '<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>' +
     ((d.invCount > 1 && !d.isMicroinverter) ? ('<tr><td>Subcuadro Agrupador AC FV<\/td><td>' + d.invCount + '× protecciones magnetotérmicas y diferenciales dedicadas + embarrado<\/td><td>Sala inversores \/ Cuadro AC<\/td><\/tr>') : '') +
     '<tr><td>Medida y Control Antivertido (RD 244\/2019)<\/td><td>' + (d.isMicroinverter ? 'Pasarela Gateway \/ DTU + Toroidales CT' : 'Vatímetro Smart Meter Bidireccional + Toroidales CT + Bus RS485') + '<\/td><td>CGBT \/ Punto frontera<\/td><\/tr>' +
     '<tr><td>Toma de tierra<\/td><td>R ≤ ' + d.R_tierra + ' Ω · Cu ' + (d.S_earth || (d.hasExternalLightningRod ? 16 : 6)) + ' mm² equipotencial único por cubierta<\/td><td>Instalación completa<\/td><\/tr>' +
-    (d.hasBattery && d.battery ? ('<tr><td>Protección DC Batería<\/td><td>Seccionador bipolar CC + Fusibles gBat (IEC 60269-7)<\/td><td>Entre acumulador e inversor híbrido<\/td><\/tr>') : '') +
+    (d.hasBattery && d.battery ? ('<tr><td>Protección DC Batería<\/td><td>' + (((d.cfg && d.cfg.includeBatteryDcBox) || /48\s*v|lv|baja\s*tensi/i.test(String((d.battery && d.battery.model) || ''))) ? 'Cofret externo: Seccionador bipolar CC + Fusibles gBat (IEC 60269-7)' : 'Integrada en BMS y seccionador CC propio del módulo de batería HV') + '<\/td><td>Entre acumulador e inversor híbrido<\/td><\/tr>') : '') +
     ((d.hasBattery && d.battery && d.includeBackupBox) ? ('<tr><td>Cuadro Conmutación Backup (ATS)<\/td><td>Conmutador automático de cargas críticas (' + (d.monofasico ? '1F 230 V' : '3F 400 V') + ')<\/td><td>Junto a inversor híbrido \/ CGBT<\/td><\/tr>') : '') +
     '<\/table>' +
 

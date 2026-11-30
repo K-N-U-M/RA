@@ -821,7 +821,9 @@
         }
       }
 
-      // Evaluar también las aristas reales del polígono de ese mismo faldón para bajar por el alero más próximo al destino
+      // Evaluar las aristas reales del polígono de ese mismo faldón para bajar por el alero más próximo al destino
+      var bestEdgePt = null;
+      var bestEdgeDist = Infinity;
       var WP = global.WP || (typeof window !== 'undefined' ? window.WP : null);
       if (targetPolyIdx !== null && WP && Array.isArray(WP.polylines) && WP.polylines[targetPolyIdx] && Array.isArray(WP.polylines[targetPolyIdx].points) && WP.polylines[targetPolyIdx].points.length >= 3) {
         var polyPts = WP.polylines[targetPolyIdx].points;
@@ -843,6 +845,10 @@
             edgeCand = Cesium.Cartesian3.add(edgeCand, Cesium.Cartesian3.multiplyByScalar(refNorm, hOff, new Cesium.Cartesian3()), new Cesium.Cartesian3());
           }
           var dEdge = Cesium.Cartesian3.distance(edgeCand, tPos);
+          if (dEdge < bestEdgeDist) {
+            bestEdgeDist = dEdge;
+            bestEdgePt = edgeCand;
+          }
           if (dEdge < bestDist) {
             bestDist = dEdge;
             bestPt = edgeCand;
@@ -850,6 +856,7 @@
         }
       }
 
+      if (bestEdgePt && bestEdgeDist <= bestDist + 1.2) return bestEdgePt;
       return (bestDist < Infinity) ? bestPt : startPos;
     },
 
@@ -1305,29 +1312,45 @@
       // manteniendo el punto inicial y final anclados exactamente a las cajas/equipos (convergencia limpia).
       if (Math.abs(lateralOffset) > 0.005 && cleanPath.length >= 3) {
         var offsetPath = [cleanPath[0]];
+        var lastGoodSide = Cesium.Cartesian3.clone(latVec);
         for (var k = 1; k < cleanPath.length - 1; k++) {
           var prev = cleanPath[k - 1];
           var curr = cleanPath[k];
           var next = cleanPath[k + 1];
 
-          var dir1 = Cesium.Cartesian3.subtract(curr, prev, new Cesium.Cartesian3());
-          var d1Len = Cesium.Cartesian3.magnitude(dir1);
-          if (d1Len > 1e-4) Cesium.Cartesian3.divideByScalar(dir1, d1Len, dir1);
-
-          var dir2 = Cesium.Cartesian3.subtract(next, curr, new Cesium.Cartesian3());
-          var d2Len = Cesium.Cartesian3.magnitude(dir2);
-          if (d2Len > 1e-4) Cesium.Cartesian3.divideByScalar(dir2, d2Len, dir2);
-
           var upLoc = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(curr, new Cesium.Cartesian3());
-          var side1 = Cesium.Cartesian3.cross(upLoc, dir1, new Cesium.Cartesian3());
-          var side2 = Cesium.Cartesian3.cross(upLoc, dir2, new Cesium.Cartesian3());
-          var s1Mag = Cesium.Cartesian3.magnitude(side1);
-          var s2Mag = Cesium.Cartesian3.magnitude(side2);
 
-          if (s1Mag > 1e-4) Cesium.Cartesian3.divideByScalar(side1, s1Mag, side1);
-          else side1 = Cesium.Cartesian3.clone(latVec);
-          if (s2Mag > 1e-4) Cesium.Cartesian3.divideByScalar(side2, s2Mag, side2);
-          else side2 = Cesium.Cartesian3.clone(side1);
+          var rawD1 = Cesium.Cartesian3.subtract(curr, prev, new Cesium.Cartesian3());
+          var dir1 = Cesium.Cartesian3.subtract(rawD1, Cesium.Cartesian3.multiplyByScalar(upLoc, Cesium.Cartesian3.dot(rawD1, upLoc), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var d1Horiz = Cesium.Cartesian3.magnitude(dir1);
+
+          var rawD2 = Cesium.Cartesian3.subtract(next, curr, new Cesium.Cartesian3());
+          var dir2 = Cesium.Cartesian3.subtract(rawD2, Cesium.Cartesian3.multiplyByScalar(upLoc, Cesium.Cartesian3.dot(rawD2, upLoc), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var d2Horiz = Cesium.Cartesian3.magnitude(dir2);
+
+          var side1 = null;
+          if (d1Horiz > 0.08) {
+            Cesium.Cartesian3.divideByScalar(dir1, d1Horiz, dir1);
+            side1 = Cesium.Cartesian3.cross(upLoc, dir1, new Cesium.Cartesian3());
+            var s1Mag = Cesium.Cartesian3.magnitude(side1);
+            if (s1Mag > 1e-4) {
+              Cesium.Cartesian3.divideByScalar(side1, s1Mag, side1);
+              lastGoodSide = Cesium.Cartesian3.clone(side1);
+            } else side1 = null;
+          }
+          if (!side1) side1 = Cesium.Cartesian3.clone(lastGoodSide);
+
+          var side2 = null;
+          if (d2Horiz > 0.08) {
+            Cesium.Cartesian3.divideByScalar(dir2, d2Horiz, dir2);
+            side2 = Cesium.Cartesian3.cross(upLoc, dir2, new Cesium.Cartesian3());
+            var s2Mag = Cesium.Cartesian3.magnitude(side2);
+            if (s2Mag > 1e-4) {
+              Cesium.Cartesian3.divideByScalar(side2, s2Mag, side2);
+              lastGoodSide = Cesium.Cartesian3.clone(side2);
+            } else side2 = null;
+          }
+          if (!side2) side2 = Cesium.Cartesian3.clone(side1);
 
           var miter = Cesium.Cartesian3.add(side1, side2, new Cesium.Cartesian3());
           var mMag = Cesium.Cartesian3.magnitude(miter);
@@ -2381,10 +2404,14 @@
         });
       }
 
-      // 6. Troncal DC: Si existe Combiner Box y además Cuadro DC, la troncal de cubierta baja al Cuadro DC y de ahí al Inversor
-      var dcBoxPos = (sState.dcProtectionPosition && sState.dcProtectionEntity) ? this.toCartesian3(sState.dcProtectionPosition) : null;
+      // 6. Troncal DC: si hay Combiner Box activo en cubierta, baja directo al Inversor (sin duplicar segundo Cuadro DC)
+      var _cfgComb = global.solarProjectConfig || {};
+      var _isMicroComb = (_cfgComb.selectedTopology === 'microinverter');
+      var dcBoxPos = (!cbPos && !_isMicroComb && sState.dcProtectionPosition && sState.dcProtectionEntity && sState.dcProtectionEntity.show !== false)
+        ? this.toCartesian3(sState.dcProtectionPosition)
+        : null;
       ctx.dcBoxPos = dcBoxPos;
-      var intermediateTarget = (cbPos && dcBoxPos) ? dcBoxPos : invPos;
+      var intermediateTarget = invPos;
 
       if (cbPos && intermediateTarget && Cesium.Cartesian3.distance(cbPos, intermediateTarget) > 0.05) {
         var trunkPath = this.buildOrthogonalManhattanPath3D(cbPos, intermediateTarget, {
@@ -2397,7 +2424,7 @@
         ctx.totalDcSingleCoreM += (2 * lTrunk);
 
         this._renderCablePrimitives(viewer, sState, trunkPath, {
-          name: 'Troncal DC Combiner ➔ Cuadro/Inversor (90° Manhattan 3D)',
+          name: 'Troncal DC Combiner ➔ Inversor (90° Manhattan 3D)',
           colorHex: this.CONFIG.COLOR_COMBINER,
           isTray: true,
           numStrings: allStrings.length
@@ -2419,25 +2446,6 @@
         ctx.totalDcSingleCoreM += bridgeCores;
 
         this._renderCablePrimitives(viewer, sState, dcToInvPath, {
-          name: 'Puente DC Cuadro ➔ Inversor (90° Manhattan 3D)',
-          colorHex: this.CONFIG.COLOR_COMBINER,
-          isTray: true,
-          numStrings: allStrings.length
-        });
-      }
-
-      // 6.b Latiguillo de interconexión directa Cuadro DC ➔ Inversor (cuando ambos están presentes con Combiner Box)
-      if (cbPos && dcBoxPos && invPos && Cesium.Cartesian3.distance(dcBoxPos, invPos) > 0.05) {
-        var bridgePath = this.buildOrthogonalManhattanPath3D(dcBoxPos, invPos, {
-          normalOffset: this.CONFIG.TRAY_OFFSET
-        });
-        var lBridge = this.computePathLength(bridgePath);
-        ctx.maxTrunkLdc += lBridge;
-        ctx.totalTrayM += lBridge;
-        ctx.totalDcTrunkSingleCoreM += (2 * lBridge);
-        ctx.totalDcSingleCoreM += (2 * lBridge);
-
-        this._renderCablePrimitives(viewer, sState, bridgePath, {
           name: 'Puente DC Cuadro ➔ Inversor (90° Manhattan 3D)',
           colorHex: this.CONFIG.COLOR_COMBINER,
           isTray: true,
@@ -3224,12 +3232,16 @@
       : ((typeof global !== 'undefined' && global.inverterEquipmentState) ? global.inverterEquipmentState : null);
     if (!s) return;
 
+    var cfgVis = (typeof global.solarProjectConfig !== 'undefined' && global.solarProjectConfig) ? global.solarProjectConfig : ((typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {});
+    var hasActiveCombinerVis = Boolean(s.combinerBox && s.combinerBox.position && s.combinerBox.isEnabled);
+    var showDcBox = show && (cfgVis.selectedTopology !== 'microinverter') && !hasActiveCombinerVis;
+
     var show = !!visible;
     if (s.entity) s.entity.show = show;
     if (s.label2D) s.label2D.show = show;
 
-    if (s.dcProtectionEntity) s.dcProtectionEntity.show = show;
-    if (s.dcProtectionLabel2D) s.dcProtectionLabel2D.show = show;
+    if (s.dcProtectionEntity) s.dcProtectionEntity.show = showDcBox;
+    if (s.dcProtectionLabel2D) s.dcProtectionLabel2D.show = showDcBox;
 
     if (s.batteryEntity) s.batteryEntity.show = show;
     if (s.batteryLabel2D) s.batteryLabel2D.show = show;
