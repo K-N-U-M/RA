@@ -490,7 +490,7 @@
           const eqSel = eq.isSelected ? 'selected-obs active-node' : '';
           if (eq.isCableMetric) {
             html += `
-              <div class="outliner-obs-item" style="background:rgba(56,189,248,0.08);border-left:2px solid #38BDF8;cursor:default;">
+              <div class="outliner-obs-item" style="background:rgba(56,189,248,0.08);border-left:2px solid #382a21;cursor:default;">
                 <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;">
                   <span class="node-icon">${eq.icon}</span>
                   <span class="node-label obs-name" style="color:#BAE6FD;font-weight:700;" title="${eq.name}">${eq.name}</span>

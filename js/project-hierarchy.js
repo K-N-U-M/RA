@@ -321,7 +321,7 @@
             id: 'inverter',
             type: 'inverter',
             name: invName,
-            icon: '⚡',
+            icon: '<i data-lucide="zap" class="icon-sm"></i>',
             position: elecState.position,
             visible: elecState.entity.show !== false,
             isSelected: global.selectedElectricalId === 'inverter'
@@ -337,7 +337,7 @@
             id: 'dc_protection',
             type: 'dc_protection',
             name: dcModelName,
-            icon: '🛡️',
+            icon: '<i data-lucide="shield" class="icon-sm"></i>',
             position: elecState.dcProtectionPosition,
             visible: elecState.dcProtectionEntity.show !== false,
             isSelected: global.selectedElectricalId === 'dc_protection'
@@ -353,7 +353,7 @@
             id: 'battery',
             type: 'battery',
             name: batName,
-            icon: '🔋',
+            icon: '<i data-lucide="battery-charging" class="icon-sm"></i>',
             position: elecState.batteryPosition,
             visible: elecState.batteryEntity.show !== false,
             isSelected: global.selectedElectricalId === 'battery'
@@ -365,7 +365,7 @@
             id: 'combiner',
             type: 'combiner',
             name: 'Caja de Conexión DC / Combiner Box',
-            icon: '📦',
+            icon: '<i data-lucide="box" class="icon-sm"></i>',
             position: elecState.combinerBox.position,
             visible: elecState.combinerBox.entity ? (elecState.combinerBox.entity.show !== false) : true,
             isSelected: global.selectedElectricalId === 'combiner'
@@ -377,7 +377,7 @@
             id: 'meter',
             type: 'meter',
             name: 'Contador de Red & Cuadro General AC',
-            icon: '🔌',
+            icon: '<i data-lucide="plug" class="icon-sm"></i>',
             position: elecState.gridMeter.position,
             visible: elecState.gridMeter.entity ? (elecState.gridMeter.entity.show !== false) : true,
             isSelected: global.selectedElectricalId === 'meter'
@@ -391,7 +391,7 @@
             id: 'cables_run',
             type: 'cables_run',
             name: `Cableado: DC ${lDc}m · AC ${lAc}m`,
-            icon: '📏',
+            icon: '<i data-lucide="ruler" class="icon-sm"></i>',
             position: elecState.position || (elecState.gridMeter ? elecState.gridMeter.position : null),
             visible: true,
             isSelected: false,
