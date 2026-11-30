@@ -854,7 +854,7 @@ function renderUniversalGizmo2D() {
     );
     zVec = Cesium.Cartesian3.clone(target.wp.normal, sc.zVec);
   } else {
-    const enuMat = Cesium.Transforms.eastNorthUpToFixedFrame(target.pos, sc.enuMat);
+    const enuMat = Cesium.Transforms.eastNorthUpToFixedFrame(target.pos, Cesium.Ellipsoid.WGS84, sc.enuMat);
     const rotRad = Cesium.Math.toRadians(target.rot || 0);
     const cosR = Math.cos(rotRad);
     const sinR = Math.sin(rotRad);
