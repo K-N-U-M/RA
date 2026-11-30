@@ -552,16 +552,25 @@ REGLAS DE RIGOR TÉCNICO:
                 <i data-lucide="search" style="position:absolute;left:11px;top:10px;width:16px;height:16px;color:var(--text-slate-400);"></i>
               </div>
 
-              <!-- Filtro de Categoría -->
-              <div style="min-width:160px;">
-                <select id="ai-web-search-cat" style="width:100%;background:#030712;border:1px solid #475569;border-radius:6px;padding:10px 12px;color:#fff;font-size:11.5px;outline:none;box-sizing:border-box;cursor:pointer;">
-                  <option value="all">🔍 Todas las categorías</option>
-                  <option value="modules">☀️ Módulos FV</option>
-                  <option value="inverters">⚡ Inversores</option>
-                  <option value="batteries">🔋 Baterías LFP</option>
-                  <option value="microinverters">🎛️ Microinversores</option>
-                  <option value="wind_turbines">💨 Aerogeneradores</option>
-                </select>
+              <!-- Filtro de Categoría (Dropdown custom con iconos SVG monocromáticos) -->
+              <div id="ai-web-search-cat-wrap" style="position:relative;min-width:185px;">
+                <input type="hidden" id="ai-web-search-cat" value="all">
+                <button type="button" id="ai-web-search-cat-btn" aria-haspopup="listbox" aria-expanded="false"
+                  style="width:100%;background:#030712;border:1px solid #475569;border-radius:6px;padding:9px 12px;color:#fff;font-size:11.5px;outline:none;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;">
+                  <span id="ai-web-search-cat-label" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">
+                    <i data-lucide="search" class="icon-sm"></i> Todas las categorías
+                  </span>
+                  <i data-lucide="chevron-down" style="width:14px;height:14px;opacity:0.75;flex-shrink:0;"></i>
+                </button>
+                <div id="ai-web-search-cat-menu" role="listbox"
+                  style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;background:#0f172a;border:1px solid #475569;border-radius:6px;padding:4px;box-shadow:0 10px 25px rgba(0,0,0,0.45);flex-direction:column;gap:2px;">
+                  <button type="button" class="ai-cat-opt" data-value="all" data-icon="search" data-label="Todas las categorías" style="width:100%;background:transparent;border:none;border-radius:4px;padding:7px 10px;color:#f1f5f9;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px;text-align:left;"><i data-lucide="search" class="icon-sm"></i> Todas las categorías</button>
+                  <button type="button" class="ai-cat-opt" data-value="modules" data-icon="sun" data-label="Módulos FV" style="width:100%;background:transparent;border:none;border-radius:4px;padding:7px 10px;color:#f1f5f9;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px;text-align:left;"><i data-lucide="sun" class="icon-sm"></i> Módulos FV</button>
+                  <button type="button" class="ai-cat-opt" data-value="inverters" data-icon="zap" data-label="Inversores" style="width:100%;background:transparent;border:none;border-radius:4px;padding:7px 10px;color:#f1f5f9;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px;text-align:left;"><i data-lucide="zap" class="icon-sm"></i> Inversores</button>
+                  <button type="button" class="ai-cat-opt" data-value="batteries" data-icon="battery-charging" data-label="Baterías LFP" style="width:100%;background:transparent;border:none;border-radius:4px;padding:7px 10px;color:#f1f5f9;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px;text-align:left;"><i data-lucide="battery-charging" class="icon-sm"></i> Baterías LFP</button>
+                  <button type="button" class="ai-cat-opt" data-value="microinverters" data-icon="cpu" data-label="Microinversores" style="width:100%;background:transparent;border:none;border-radius:4px;padding:7px 10px;color:#f1f5f9;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px;text-align:left;"><i data-lucide="cpu" class="icon-sm"></i> Microinversores</button>
+                  <button type="button" class="ai-cat-opt" data-value="wind_turbines" data-icon="wind" data-label="Aerogeneradores" style="width:100%;background:transparent;border:none;border-radius:4px;padding:7px 10px;color:#f1f5f9;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:7px;text-align:left;"><i data-lucide="wind" class="icon-sm"></i> Aerogeneradores</button>
+                </div>
               </div>
 
               <!-- Botón de Acción -->
@@ -759,8 +768,42 @@ REGLAS DE RIGOR TÉCNICO:
     bindEvents: function (containerEl) {
       const input = containerEl.querySelector('#ai-web-search-input');
       const catSelect = containerEl.querySelector('#ai-web-search-cat');
+      const catWrap = containerEl.querySelector('#ai-web-search-cat-wrap');
+      const catBtn = containerEl.querySelector('#ai-web-search-cat-btn');
+      const catMenu = containerEl.querySelector('#ai-web-search-cat-menu');
+      const catLabel = containerEl.querySelector('#ai-web-search-cat-label');
       const btnSearch = containerEl.querySelector('#ai-web-search-btn');
       const resultsArea = containerEl.querySelector('#ai-web-search-results-area');
+
+      if (catBtn && catMenu) {
+        catBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = catMenu.style.display === 'flex';
+          catMenu.style.display = isOpen ? 'none' : 'flex';
+          catBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        });
+        containerEl.querySelectorAll('.ai-cat-opt').forEach(opt => {
+          opt.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const val = opt.getAttribute('data-value') || 'all';
+            const icon = opt.getAttribute('data-icon') || 'search';
+            const lbl = opt.getAttribute('data-label') || 'Todas las categorías';
+            if (catSelect) catSelect.value = val;
+            if (catLabel) {
+              catLabel.innerHTML = '<i data-lucide="' + icon + '" class="icon-sm"></i> ' + lbl;
+              if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            }
+            catMenu.style.display = 'none';
+            catBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+        document.addEventListener('click', (e) => {
+          if (catWrap && !catWrap.contains(e.target)) {
+            catMenu.style.display = 'none';
+            catBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
 
       const doSearch = async (term) => {
         const q = (term || (input ? input.value : '')).trim();

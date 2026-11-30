@@ -774,6 +774,28 @@
   background: rgba(232, 162, 4, 0.06) !important;
 }
 
+#ai-web-search-cat-btn {
+  background: var(--nm-surface) !important;
+  color: var(--nm-text) !important;
+  border: 1px solid rgba(163, 177, 198, 0.45) !important;
+  box-shadow: var(--nm-shadow-out-sm) !important;
+}
+
+#ai-web-search-cat-menu {
+  background: var(--nm-surface-elevated) !important;
+  border: 1px solid rgba(163, 177, 198, 0.45) !important;
+  box-shadow: var(--nm-shadow-out) !important;
+}
+
+#ai-web-search-cat-menu .ai-cat-opt {
+  color: var(--nm-text) !important;
+}
+
+#ai-web-search-cat-menu .ai-cat-opt:hover {
+  background: rgba(56, 189, 248, 0.14) !important;
+  color: #0284c7 !important;
+}
+
 .dock-popover-title,
 .dock-popover-subtitle {
   color: var(--nm-text) !important;
