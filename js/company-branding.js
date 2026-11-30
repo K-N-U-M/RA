@@ -47,6 +47,10 @@
       if (global.RA && global.RA.geminiApiKey) return global.RA.geminiApiKey;
       const raw = global.localStorage ? global.localStorage.getItem(STORAGE_KEY_GEMINI) : '';
       let key = raw ? _deobfuscateKey(raw) : '';
+      if (!key && global.RA_ENV) {
+        const envKey = (global.RA_ENV.geminiApiKey || global.RA_ENV.gemini || '').trim();
+        if (envKey) key = envKey;
+      }
       if (!key && DEFAULT_GEMINI_API_KEY) {
         key = DEFAULT_GEMINI_API_KEY;
         if (global.localStorage) {

@@ -17,6 +17,7 @@
 window.RA_ENV = {
   googleMaps: 'PEGA_AQUI_TU_CLAVE_RESTRINGIDA',
   cesiumIon: 'PEGA_AQUI_TU_TOKEN_CESIUM',
+  geminiApiKey: 'PEGA_AQUI_TU_CLAVE_GEMINI_RESTRINGIDA',
   firebase: {
     apiKey: 'PEGA_AQUI_TU_FIREBASE_API_KEY',
     authDomain: 'tu-proyecto.firebaseapp.com',
