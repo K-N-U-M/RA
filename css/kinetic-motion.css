@@ -764,11 +764,6 @@ body.ra-app-entering #ra-benchmark-pill {
   border-color: rgba(232, 162, 4, 0.5) !important;
 }
 
-.wp-step-btn.active::after {
-  transform: scaleX(1);
-  opacity: 1;
-}
-
 .wp-step-btn.active .wp-step-num {
   transform: scale(1.14);
   box-shadow: 0 0 12px rgba(232, 162, 4, 0.55) !important;
