@@ -19,7 +19,9 @@ window.solarProjectConfig = {
   },
   stringWiringTopology: 'leapfrog', // 'leapfrog' (Salto de rana anti-bucle UNE-EN 62305) | 'daisy_chain' (Guirnalda continua + retorno compensado)
   hasExternalLightningRod: false,
-  includeBackupBox: true,
+  includeBackupBox: false,
+  includeBatteryDcBox: false,
+  includeNewCgbt: false,
   calculatedLimits: { nMinString: 5, nMaxString: 13, nMaxTotalModules: 22 }
 };
 // ── window.RA alias (Arquitectura v2) ────────────────────────────────────
@@ -457,8 +459,12 @@ function wpSyncProtectionOptionsUI() {
   const cfg = window.solarProjectConfig || {};
   const rodEl = document.getElementById('step4-chk-lightning-rod');
   const bkpEl = document.getElementById('step4-chk-backup-box');
+  const batDcEl = document.getElementById('step4-chk-bat-dc-box');
+  const cgbtEl = document.getElementById('step4-chk-new-cgbt');
   if (rodEl) rodEl.checked = !!cfg.hasExternalLightningRod;
-  if (bkpEl) bkpEl.checked = (cfg.includeBackupBox !== false);
+  if (bkpEl) bkpEl.checked = (cfg.includeBackupBox === true);
+  if (batDcEl) batDcEl.checked = (cfg.includeBatteryDcBox === true);
+  if (cgbtEl) cgbtEl.checked = (cfg.includeNewCgbt === true);
 }
 window.wpSyncProtectionOptionsUI = wpSyncProtectionOptionsUI;
 

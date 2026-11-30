@@ -2815,7 +2815,7 @@
   const I_iga = STD_IGA.find(i => i >= I_ac_design) || (I_ac_design > 125 ? Math.ceil(I_ac_design / 10) * 10 : 63);
   const hasExternalLightningRod = !!(_cfgAc && _cfgAc.hasExternalLightningRod);
   const hasBatCfg = !!(_cfgAc && _cfgAc.selectedBatteryId && _cfgAc.selectedBatteryId !== 'bat_none');
-  const includeBackupBox = !!(_cfgAc && _cfgAc.includeBackupBox !== false && hasBatCfg);
+  const includeBackupBox = !!(_cfgAc && _cfgAc.includeBackupBox === true && hasBatCfg);
   const spdClaseLabel = hasExternalLightningRod ? "Clase I+II (Tipo 1+2 · CTE SUA 8)" : "Clase II (Tipo 2)";
   const spdType = hasExternalLightningRod
     ? "Tipo 1+2 / Clase I+II (1000 V CC / 400 V AC - Iimp 12,5 kA / Imax 40 kA)"

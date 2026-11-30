@@ -823,23 +823,26 @@
             })
           : { inA: Math.max(reqIgaA, 25), rcdType: 'Clase A-SI', sensibilidadMa: reqIgaA >= 63 ? 300 : 30 };
 
-        // 5.1 Cuadros DC (0 en microinversores; repartidos por inversor sin compartir cuadro entre inversores distintos)
+        // 5.1 Cuadros DC (0 en microinversores; sin duplicar Combiner Box + Cuadro DC redundante)
+        const hasActiveCombinerBom = !isMicroBom && Boolean(sState && sState.combinerBox && sState.combinerBox.position && sState.combinerBox.isEnabled);
         let dcPanelCount = 0;
         let dcPanelCost = 0;
         if (!isMicroBom) {
           const dcWays = Math.max(1, estStringsPre);
           const waysPerBox = Math.max(1, dcPanelSpec.mppt || (needsCombinerFuses ? 4 : 2));
-          dcPanelCount = Math.max(invCountBom, Math.ceil(dcWays / waysPerBox));
-          const compactOnlySpd = Boolean(engCanonical && engCanonical.needsExternalDcPanel === false && !projectConfig.userManuallySelectedProtectionDc);
+          dcPanelCount = hasActiveCombinerBom ? 1 : Math.max(invCountBom, Math.ceil(dcWays / waysPerBox));
+          const compactOnlySpd = Boolean(!hasActiveCombinerBom && engCanonical && engCanonical.needsExternalDcPanel === false && !projectConfig.userManuallySelectedProtectionDc);
           const lightningDcSurcharge = hasLightningRod ? 135.0 : 0;
           const baseDcPrice = compactOnlySpd ? Math.round((dcPanelSpec.price || 245) * 0.65) : (dcPanelSpec.price || 245);
           const dcUnitPrice = baseDcPrice + lightningDcSurcharge;
           dcPanelCost = parseFloat((dcPanelCount * dcUnitPrice).toFixed(2));
-          const dcLabel = needsCombinerFuses
-            ? `Cuadro DC ${dcWays} Strings (${spdTag} por MPPT + Secc. + Fusibles gPV ${fuseAmpBom}A)`
-            : (compactOnlySpd
-              ? `Cofret DC Compacto (${spdTag} por MPPT · Seccionador integrado en inversor)`
-              : `${dcPanelSpec.model.replace('SPD II', spdTag + ' por MPPT')}`);
+          const dcLabel = hasActiveCombinerBom
+            ? `Cuadro Combiner DC Cubierta ${dcWays} Strings (${spdTag} + Secc. en carga${needsCombinerFuses ? ' + Fusibles gPV ' + fuseAmpBom + 'A' : ''})`
+            : (needsCombinerFuses
+              ? `Cuadro DC ${dcWays} Strings (${spdTag} por MPPT + Secc. + Fusibles gPV ${fuseAmpBom}A)`
+              : (compactOnlySpd
+                ? `Cofret DC Compacto (${spdTag} por MPPT · Seccionador integrado en inversor)`
+                : `${dcPanelSpec.model.replace('SPD II', spdTag + ' por MPPT')}`));
           tree.electrical.dcPanels.push({ model: dcLabel, count: dcPanelCount, price: dcPanelCost });
         } else {
           // Microinversores: Cajas de derivación AC IP65 en cubierta por faldón/ramal
@@ -853,8 +856,14 @@
           });
         }
 
-        // Protección DC Batería (Seccionador bipolar CC + Fusibles gBat IEC 60269-7) cuando hay batería
-        if (tree.summary.totalStorageKwh > 0) {
+        // Protección DC Batería externa solo cuando es necesaria (batería 48V / sin BMS con disyuntor o activado explícitamente)
+        const _batSpecBom = (tree.electrical.batteries && tree.electrical.batteries[0] && catalog.batteries)
+          ? catalog.batteries.find(b => b && b.id === tree.electrical.batteries[0].id)
+          : null;
+        const _batVoltBom = _batSpecBom ? Number(_batSpecBom.voltage || _batSpecBom.nominalVoltage || 0) : 0;
+        const _isLvBatBom = Boolean(_batVoltBom > 0 && _batVoltBom <= 60) || Boolean(_batSpecBom && /48\s*v|lv|baja\s*tensi/i.test(String(_batSpecBom.model || '') + ' ' + String(_batSpecBom.type || '')));
+        const needsBatDcBox = Boolean(tree.summary.totalStorageKwh > 0 && (projectConfig.includeBatteryDcBox === true || (projectConfig.includeBatteryDcBox !== false && _isLvBatBom)));
+        if (needsBatDcBox) {
           const batProtCost = 145.0;
           dcPanelCost = parseFloat((dcPanelCost + batProtCost).toFixed(2));
           tree.electrical.dcPanels.push({
@@ -864,14 +873,17 @@
           });
         }
 
-        // 5.2 Cuadro General AC (+ Subcuadro Agrupador Multi-Inversor o Protecciones por Rama en Microinversores)
+        // 5.2 Cuadro Protecciones AC FV (+ Subcuadro Agrupador Multi-Inversor o CGBT completo si Obra Nueva)
+        const isNewCgbt = (projectConfig.includeNewCgbt === true);
         const acScaleFactor = iAcDesignBom > 40 ? Math.min(2.8, 1 + ((iAcDesignBom - 40) / 80)) : 1.0;
         const lightningAcSurcharge = hasLightningRod ? (invPhases === 1 ? 115.0 : 175.0) : 0;
         const microBranches = isMicroBom ? Math.max(1, Math.ceil(totalAcKwBom / (invPhases === 1 ? 3.68 : 11.0))) : 0;
+        const acPanelTitle = isNewCgbt ? `Cuadro General AC (CGBT)` : `Cuadro Protecciones AC FV`;
         const acPanelModel = isMicroBom
-          ? `Cuadro General AC ${invPhases === 1 ? '1F' : '3F'} (${microBranches}× Mag. Rama 20A + IGA ${reqIgaA}A + Dif ${rcdSpecBom.sensibilidadMa}mA ${rcdSpecBom.rcdType} + ${spdTag} + POP)`
-          : `Cuadro General AC ${invPhases === 1 ? '1F' : '3F'} (IGA ${reqIgaA}A + Dif ${rcdSpecBom.inA}A/${rcdSpecBom.sensibilidadMa}mA ${rcdSpecBom.rcdType} + ${spdTag} + POP)`;
-        const acPanelCost = parseFloat((((acPanelSpecBase.price || 295) * acScaleFactor) + lightningAcSurcharge + (isMicroBom ? microBranches * 28.0 : 0)).toFixed(2));
+          ? `${acPanelTitle} ${invPhases === 1 ? '1F' : '3F'} (${microBranches}× Mag. Rama 20A + IGA ${reqIgaA}A + Dif ${rcdSpecBom.sensibilidadMa}mA ${rcdSpecBom.rcdType} + ${spdTag}${isNewCgbt ? ' + POP' : ''})`
+          : `${acPanelTitle} ${invPhases === 1 ? '1F' : '3F'} (Magnetotérmico ${reqIgaA}A + Dif ${rcdSpecBom.inA}A/${rcdSpecBom.sensibilidadMa}mA ${rcdSpecBom.rcdType} + ${spdTag}${isNewCgbt ? ' + POP' : ''})`;
+        const acBaseUnitPrice = (acPanelSpecBase.price || 295) * (isNewCgbt ? 1.0 : 0.72);
+        const acPanelCost = parseFloat(((acBaseUnitPrice * acScaleFactor) + lightningAcSurcharge + (isMicroBom ? microBranches * 28.0 : 0)).toFixed(2));
         tree.electrical.acPanels.push({ model: acPanelModel, count: 1, price: acPanelCost });
 
         let subPanelCost = 0;
@@ -895,9 +907,9 @@
           price: meterTotalCost
         };
 
-        // 5.4 Cuadro de Respaldo / Backup ATS cuando hay batería y está habilitado
+        // 5.4 Cuadro de Respaldo / Backup ATS solo si el usuario solicita respaldo de cargas críticas
         let backupCost = 0;
-        if (tree.summary.totalStorageKwh > 0 && projectConfig.includeBackupBox !== false) {
+        if (tree.summary.totalStorageKwh > 0 && projectConfig.includeBackupBox === true) {
           backupCost = invPhases === 1 ? 420.0 : 680.0;
           tree.electrical.backupBox = {
             model: `Cuadro Conmutación Backup / Emergencia ATS ${invPhases === 1 ? '1F' : '3F'} (Cargas Críticas)`,

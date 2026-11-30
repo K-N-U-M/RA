@@ -35,7 +35,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/ui-viewport-controls.js?v=20261127_aaa1"></script>
   <script defer src="js/error-handler.js"></script>
 <script defer src="js/sanitizer.js?v=20261127_aaa1"></script>
-  <script defer src="js/project-config.js?v=20261127_aaa1"></script>
+  <script defer src="js/project-config.js?v=20261130_cad1"></script>
   <script defer src="js/polygon-shadow-math.js?v=20261127_aaa1"></script>
   <script defer src="js/building-footprint-cad.js?v=20261127_aaa1"></script>
   <script defer src="js/cable-routing-ui.js?v=20261127_aaa1"></script>
@@ -82,7 +82,7 @@ window.RA_App = window.RA_App || {};
 
 
   <script defer src="js/solar-materials.js?v=20261127_aaa1"></script>
-  <script defer src="js/electrical-engine.js?v=20261127_aaa1"></script>
+  <script defer src="js/electrical-engine.js?v=20261130_cad1"></script>
   <script defer src="js/mppt-matrix-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/project-calcs.js?v=20261127_aaa1"></script>
   <script defer src="js/undo-manager.js?v=20261127_aaa1"></script>
@@ -95,7 +95,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
   <script defer src="js/cad-events-controller.js?v=20261128_gizmo1"></script>
   <script defer src="js/cad-selection-suite.js?v=20261127_aaa1"></script>
-  <script defer src="js/cable-engine.js?v=20261127_aaa2"></script>
+  <script defer src="js/cable-engine.js?v=20261130_cad1"></script>
   <script defer src="js/capture-mode.js?v=20261127_aaa1"></script>
   <script defer src="js/measure-tool.js?v=20261127_aaa1"></script>
   <script defer src="js/project-hierarchy.js?v=20261130_out2"></script>
@@ -104,7 +104,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/ui-outliner.js?v=20261130_out2"></script>
   <script defer src="js/bill-auditor.js?v=20261127_aaa1"></script>
   <script defer src="js/structure-catalog.js?v=20261127_aaa1"></script>
-  <script defer src="js/bom-tree.js?v=20261130_bom2"></script>
+  <script defer src="js/bom-tree.js?v=20261130_cad1"></script>
   <script defer src="js/engineering-explainer.js?v=20261127_aaa1"></script>
   <script defer src="js/project-status-hud.js?v=20261130_hud1"></script>
   <script defer src="js/firebase-service.js?v=20261127_aaa1"></script>
@@ -1979,9 +1979,17 @@ window.RA_App = window.RA_App || {};
                     <input type="checkbox" id="step4-chk-lightning-rod" onchange="if(typeof wpSetProtectionOption==='function') wpSetProtectionOption('hasExternalLightningRod', this.checked)" style="accent-color:#f59e0b;cursor:pointer;">
                     <span><i data-lucide="zap" class="icon-sm"></i> Edificio con pararrayos exterior (SPD Tipo 1+2)</span>
                   </label>
-                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" title="Incluye cuadro conmutador ATS de respaldo para cargas críticas cuando hay batería instalada">
-                    <input type="checkbox" id="step4-chk-backup-box" checked onchange="if(typeof wpSetProtectionOption==='function') wpSetProtectionOption('includeBackupBox', this.checked)" style="accent-color:#10b981;cursor:pointer;">
-                    <span><i data-lucide="battery-charging" class="icon-sm"></i> Incluir cuadro Backup / Respaldo (si lleva batería)</span>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" title="Incluye cuadro conmutador ATS externo de respaldo para cargas críticas cuando hay batería instalada">
+                    <input type="checkbox" id="step4-chk-backup-box" onchange="if(typeof wpSetProtectionOption==='function') wpSetProtectionOption('includeBackupBox', this.checked)" style="accent-color:#10b981;cursor:pointer;">
+                    <span><i data-lucide="battery-charging" class="icon-sm"></i> Incluir cuadro Backup / Respaldo ATS (cargas críticas)</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" title="Añade cofre de fusibles gBat y seccionador DC externo de batería (necesario en baterías 48V sin disyuntor integrado)">
+                    <input type="checkbox" id="step4-chk-bat-dc-box" onchange="if(typeof wpSetProtectionOption==='function') wpSetProtectionOption('includeBatteryDcBox', this.checked)" style="accent-color:#10b981;cursor:pointer;">
+                    <span><i data-lucide="shield" class="icon-sm"></i> Incluir cofre DC batería externo (48V / sin BMS)</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" title="Presupuesta cuadro general CGBT completo en vez de solo cuadro dedicado de protecciones AC fotovoltaicas">
+                    <input type="checkbox" id="step4-chk-new-cgbt" onchange="if(typeof wpSetProtectionOption==='function') wpSetProtectionOption('includeNewCgbt', this.checked)" style="accent-color:#10b981;cursor:pointer;">
+                    <span><i data-lucide="plug" class="icon-sm"></i> Obra nueva: renovar Cuadro General AC (CGBT)</span>
                   </label>
                 </div>
               </div>
