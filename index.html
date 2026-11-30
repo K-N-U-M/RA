@@ -1465,6 +1465,10 @@ window.RA_App = window.RA_App || {};
                           <span><i data-lucide="shield-check" class="icon-sm"></i> Ignorar sombras de malla 3D (Tiles)</span>
                         </label>
                       </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:3px;border-top:1px solid rgba(255,255,255,0.06);">
+                        <span style="font-size:10px;color:#CBD5E1;">Margen Retranqueo Obstáculos (m):</span>
+                        <input type="number" id="cfg-obstacle-setback" value="0.50" step="0.10" min="0.1" max="2.0" class="field-input" style="width:58px;font-size:10px;" oninput="if(typeof recalculateLayoutAndObstacles==='function') recalculateLayoutAndObstacles();">
+                      </div>
                     </div>
                   <!-- DESPLAZAMIENTO Y AJUSTE MILIMÉTRICO DE PLACAS FV (Ejes Longitudinal y Transversal) -->
                   <div id="faldon-panel-nudge-box" style="background:rgba(0,0,0,0.30);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:5px;">
@@ -1748,31 +1752,6 @@ window.RA_App = window.RA_App || {};
                   </label>
                 </div>
 
-                <!-- Estrategia Financiera y Gestión de Sombras -->
-                <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
-                  <div class="field-row" style="margin-bottom:2px;">
-                    <span style="font-size: 10px;">Estrategia Financiera:</span>
-                    <select id="cfg-financial-strategy" onchange="step4ApplyFinancialProfile(this.value)" style="width:160px;background:#000;border:1px solid var(--border-subtle);color:#fff;font-size: 10px;padding:3px 6px;border-radius:5px;outline:none;">
-                      <option value="max_prod" selected>Máxima Producción (Alta eficiencia)</option>
-                      <option value="min_payback">Rápida Amortización (&lt; 4.5 años)</option>
-                      <option value="min_capex">Mínima Inversión Inicial (Low CAPEX)</option>
-                      <option value="max_tir">Máxima Rentabilidad (TIR &gt; 22%)</option>
-                    </select>
-                  </div>
-
-                  <div class="field-row" style="margin-bottom:2px;">
-                    <span style="font-size: 10px;">Gestión de Sombras:</span>
-                    <select id="cfg-shading-strategy" onchange="updateShadingStrategy()" style="width:160px;background:#000;border:1px solid var(--border-subtle);color:#fff;font-size: 10px;padding:3px 6px;border-radius:5px;outline:none;">
-                      <option value="mlpe" selected>Mitigar con Optimizadores / Microinversores</option>
-                      <option value="exclude">Exclusión Estricta (Omitir panel)</option>
-                    </select>
-                  </div>
-
-                  <div class="field-row" style="margin-bottom:2px;">
-                    <span style="font-size: 10px;">Margen Retranqueo Obstáculos:</span>
-                    <input type="number" id="cfg-obstacle-setback" value="0.50" step="0.10" min="0.1" max="2.0" class="field-input" style="width:55px;font-size: 10px;" oninput="if(typeof recalculateLayoutAndObstacles==='function') recalculateLayoutAndObstacles();">
-                  </div>
-                </div>
               </div>
 
               <!-- 3.2 SIMULACIÓN ANUAL Y HEATMAP DE SOMBRAS -->
@@ -1833,6 +1812,13 @@ window.RA_App = window.RA_App || {};
                     <span><i data-lucide="leaf" class="icon-sm"></i> PRODUCCI&Oacute;N NETA ANUAL:</span>
                     <b id="yb-neta" style="font-family:monospace;font-size:11px;">-- kWh/a&ntilde;o</b>
                   </div>
+                </div>
+                <div class="field-row" style="margin-top:4px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);">
+                  <span style="font-size:10px;">Gestión de Sombras:</span>
+                  <select id="cfg-shading-strategy" onchange="updateShadingStrategy()" style="width:170px;background:#000;border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:3px 6px;border-radius:5px;outline:none;">
+                    <option value="mlpe" selected>Mitigar con Optimizadores / Microinversores</option>
+                    <option value="exclude">Exclusión Estricta (Omitir panel)</option>
+                  </select>
                 </div>
               </div>
 
