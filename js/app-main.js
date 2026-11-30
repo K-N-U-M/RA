@@ -5174,7 +5174,8 @@ function wpPlaceInverterAtPosition(cartesian) {
       }
     });
     const curStep = (typeof wpCurrentStep !== 'undefined') ? wpCurrentStep : ((typeof window !== 'undefined' && window.wpCurrentStep) || 1);
-    const shouldShow = (curStep >= 4);
+    const _cfgPlacement = window.solarProjectConfig || {};
+    const shouldShow = (curStep >= 4) && (_cfgPlacement.selectedTopology !== 'microinverter');
     invEntity.show = shouldShow;
     window.inverterEquipmentState.entity = invEntity;
 

@@ -535,7 +535,7 @@ function getProjectCalcs() {
     S_earth: eng.S_earth || (eng.hasExternalLightningRod ? 16 : 6),
     isMicroinverter: _resolvedIsMicro,
     hasExternalLightningRod: !!eng.hasExternalLightningRod,
-    includeBackupBox: !!(hasBat && _scCfg && _scCfg.includeBackupBox !== false),
+    includeBackupBox: !!(hasBat && _scCfg && _scCfg.includeBackupBox === true),
     needsExternalDcPanel: eng.needsExternalDcPanel !== false,
     microBranches: eng.microBranches || 0,
     fuseExceedsModRating: !!eng.fuseExceedsModRating,

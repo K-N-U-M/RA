@@ -1123,37 +1123,52 @@ function generateMemoria(skipPricingModal, opt) {
     '<tr><td>Potencia AC nominal<\/td><td>' + d.P_ac_kW.toFixed(3) + ' kW<\/td><td>' + (((d.inverter && d.inverter.count) || d.invCount || 1) > 1 || d.isMicroinverter ? (((d.inverter && d.inverter.count) || d.invCount || 1) + ' × ' + Number((d.inverter && d.inverter.kw) || d.inv_kW || d.P_ac_kW).toFixed(d.isMicroinverter ? 3 : 2) + ' kW AC (' + (d.isMicroinverter ? 'Microinversores' : 'Inversores') + ')') : ('1 × ' + Number((d.inverter && d.inverter.kw) || d.inv_kW || d.P_ac_kW).toFixed(2) + ' kW AC (Pn nominal inversor)')) + '<\/td><\/tr>' +
     '<\/table>' +
 
-    '<h3>' + (d.hasBattery && d.battery ? '4.5' : '4.4') + ' Conductores (ITC-BT-40)<\/h3>' +
-    '<table><tr><th>Tramo<\/th><th>Cable<\/th><th>Sección<\/th><th>Tensión nom.<\/th><th>I diseño<\/th><\/tr>' +
-    (d.isMicroinverter ? (
-      '<tr><td>Bus AC Troncal Cubierta → Caja IP65<\/td><td>H07RN-F \/ RV-K 0,6\/1 kV<\/td><td>' + (d.S_ac_branch || 4) + ' mm²<\/td><td>' + (d.V_ac || 230) + ' V CA<\/td><td>' + ((d.I_ac_d || 0) / Math.max(1, d.invCount || 1)).toFixed(1) + ' A<\/td><\/tr>' +
-      '<tr><td>AC Caja IP65 → ' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
-    ) : (
-      '<tr><td>DC String → Cuadro DC \/ MPPT<\/td><td>H1Z2Z2-K 1,8 kV<\/td><td>' + d.S_str + ' mm²<\/td><td>1.800 V CC<\/td><td>' + (1.56 * d.Isc).toFixed(1) + ' A<\/td><\/tr>' +
-      '<tr><td>DC Combiner \/ Troncal → Inversor<\/td><td>H1Z2Z2-K 1,8 kV<\/td><td>' + d.S_mdc + ' mm²<\/td><td>1.800 V CC<\/td><td>' + (1.56 * d.I_total_dc).toFixed(1) + ' A<\/td><\/tr>' +
-      ((d.invCount > 1) ? ('<tr><td>AC Inversor → Subcuadro Agrupador<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + (d.S_ac_branch || d.S_ac) + ' mm²<\/td><td>1.000 V CA<\/td><td>' + (d.I_ac_d / Math.max(1, d.invCount)).toFixed(1) + ' A<\/td><\/tr>') : '') +
-      '<tr><td>AC General → ' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
-    )) +
-    '<\/table>' +
+    (function() {
+      const _pCfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
+      const _isNewCgbtDoc = (_pCfg.includeNewCgbt === true);
+      const _acPanelDocName = _isNewCgbtDoc ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV';
+      const _hasCombDoc = !!(typeof window !== 'undefined' && window.inverterEquipmentState && window.inverterEquipmentState.combinerBox && window.inverterEquipmentState.combinerBox.position && window.inverterEquipmentState.combinerBox.isEnabled);
+      const _dcBoxDocLoc = _hasCombDoc
+        ? 'Cuadro Combiner DC Cubierta'
+        : ((d.needsExternalDcPanel === false && !_pCfg.userManuallySelectedProtectionDc) ? 'Cofret DC Compacto (Inversor)' : 'Cuadro DC \/ Junto al inversor');
+      const _batModelDoc = String((d.battery && (d.battery.model || d.battery.fullName)) || '');
+      const _batVoltDoc = Number((d.battery && (d.battery.voltage || d.battery.nominalVoltage)) || 0);
+      const _isLvBatDoc = (_batVoltDoc > 0 && _batVoltDoc <= 60) || /48\s*v|lv|baja\s*tensi/i.test(_batModelDoc);
+      const _needsBatDcBoxDoc = Boolean(d.hasBattery && d.battery && (_pCfg.includeBatteryDcBox === true || (_pCfg.includeBatteryDcBox !== false && _isLvBatDoc)));
+      const _hasBackupDoc = Boolean(d.hasBattery && d.battery && (_pCfg.includeBackupBox === true));
 
-    '<h3>' + (d.hasBattery && d.battery ? '4.6' : '4.5') + ' Protecciones Eléctricas<\/h3>' +
-    '<table><tr><th>Protección<\/th><th>Especificación<\/th><th>Ubicación<\/th><\/tr>' +
-    (d.isMicroinverter ? (
-      '<tr><td>Protección Ramas Bus AC Cubierta<\/td><td>Magnetotérmicos 20 A Curva C + Caja Estanca IP65<\/td><td>Cubierta \/ Ramas Bus AC<\/td><\/tr>' +
-      '<tr><td>Descargador Sobretensiones AC<\/td><td>SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + ' · Up ≤ 2,5 kV · Imax 40 kA<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>'
-    ) : (
-      (d.useFuses ? '<tr><td>Fusibles string gPV<\/td><td>' + d.fuse_std + ' A \/ 1.000 V CC (IEC 60269-6)<\/td><td>Cuadro DC \/ Combiner<\/td><\/tr>' : '<tr><td colspan="3"><em>Sin fusibles de string (≤ 2 strings por entrada MPPT)<\/em><\/td><\/tr>') +
-      '<tr><td>Seccionador DC + SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>Corte en carga \/ Up ≤ 2,5 kV · Imax 40 kA<\/td><td>' + ((typeof window !== 'undefined' && window.inverterEquipmentState && window.inverterEquipmentState.combinerBox && window.inverterEquipmentState.combinerBox.isEnabled) ? 'Cuadro Combiner DC Cubierta' : 'Cuadro DC \/ Junto al inversor') + '<\/td><\/tr>' +
-      '<tr><td>SPD CA ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>Up ≤ 2,5 kV · Imax 40 kA (ITC-BT-23)<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>'
-    )) +
-    '<tr><td>Interruptor Magnetotérmico ' + ((d.cfg && d.cfg.includeNewCgbt) ? 'General AC (IGA)' : 'Protección FV') + '<\/td><td>Curva C ' + d.I_iga + ' A ' + (d.monofasico ? '1P+N' : '3P+N') + ' · 6 kA<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>' +
-    '<tr><td>Interruptor Diferencial AC<\/td><td>' + (d.rcdSensMa || 30) + ' mA ' + (d.rcdType || 'Clase A-SI') + ', ' + d.dif_amp + ' A ' + (d.monofasico ? '2P' : '4P') + '<\/td><td>' + ((d.cfg && d.cfg.includeNewCgbt) ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV') + '<\/td><\/tr>' +
-    ((d.invCount > 1 && !d.isMicroinverter) ? ('<tr><td>Subcuadro Agrupador AC FV<\/td><td>' + d.invCount + '× protecciones magnetotérmicas y diferenciales dedicadas + embarrado<\/td><td>Sala inversores \/ Cuadro AC<\/td><\/tr>') : '') +
-    '<tr><td>Medida y Control Antivertido (RD 244\/2019)<\/td><td>' + (d.isMicroinverter ? 'Pasarela Gateway \/ DTU + Toroidales CT' : 'Vatímetro Smart Meter Bidireccional + Toroidales CT + Bus RS485') + '<\/td><td>CGBT \/ Punto frontera<\/td><\/tr>' +
-    '<tr><td>Toma de tierra<\/td><td>R ≤ ' + d.R_tierra + ' Ω · Cu ' + (d.S_earth || (d.hasExternalLightningRod ? 16 : 6)) + ' mm² equipotencial único por cubierta<\/td><td>Instalación completa<\/td><\/tr>' +
-    (d.hasBattery && d.battery ? ('<tr><td>Protección DC Batería<\/td><td>' + (((d.cfg && d.cfg.includeBatteryDcBox) || /48\s*v|lv|baja\s*tensi/i.test(String((d.battery && d.battery.model) || ''))) ? 'Cofret externo: Seccionador bipolar CC + Fusibles gBat (IEC 60269-7)' : 'Integrada en BMS y seccionador CC propio del módulo de batería HV') + '<\/td><td>Entre acumulador e inversor híbrido<\/td><\/tr>') : '') +
-    ((d.hasBattery && d.battery && d.includeBackupBox) ? ('<tr><td>Cuadro Conmutación Backup (ATS)<\/td><td>Conmutador automático de cargas críticas (' + (d.monofasico ? '1F 230 V' : '3F 400 V') + ')<\/td><td>Junto a inversor híbrido \/ CGBT<\/td><\/tr>') : '') +
-    '<\/table>' +
+      return '<h3>' + (d.hasBattery && d.battery ? '4.5' : '4.4') + ' Conductores (ITC-BT-40)<\/h3>' +
+        '<table><tr><th>Tramo<\/th><th>Cable<\/th><th>Sección<\/th><th>Tensión nom.<\/th><th>I diseño<\/th><\/tr>' +
+        (d.isMicroinverter ? (
+          '<tr><td>Bus AC Troncal Cubierta → Caja IP65<\/td><td>H07RN-F \/ RV-K 0,6\/1 kV<\/td><td>' + (d.S_ac_branch || 4) + ' mm²<\/td><td>' + (d.V_ac || 230) + ' V CA<\/td><td>' + ((d.I_ac_d || 0) / Math.max(1, d.invCount || 1)).toFixed(1) + ' A<\/td><\/tr>' +
+          '<tr><td>AC Caja IP65 → ' + _acPanelDocName + '<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
+        ) : (
+          '<tr><td>DC String → Cuadro DC \/ MPPT<\/td><td>H1Z2Z2-K 1,8 kV<\/td><td>' + d.S_str + ' mm²<\/td><td>1.800 V CC<\/td><td>' + (1.56 * d.Isc).toFixed(1) + ' A<\/td><\/tr>' +
+          '<tr><td>DC Combiner \/ Troncal → Inversor<\/td><td>H1Z2Z2-K 1,8 kV<\/td><td>' + d.S_mdc + ' mm²<\/td><td>1.800 V CC<\/td><td>' + (1.56 * d.I_total_dc).toFixed(1) + ' A<\/td><\/tr>' +
+          ((d.invCount > 1) ? ('<tr><td>AC Inversor → Subcuadro Agrupador<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + (d.S_ac_branch || d.S_ac) + ' mm²<\/td><td>1.000 V CA<\/td><td>' + (d.I_ac_d / Math.max(1, d.invCount)).toFixed(1) + ' A<\/td><\/tr>') : '') +
+          '<tr><td>AC General → ' + _acPanelDocName + '<\/td><td>RZ1-K (AS) 0,6\/1 kV<\/td><td>' + d.S_ac + ' mm²<\/td><td>1.000 V CA<\/td><td>' + d.I_ac_d.toFixed(1) + ' A<\/td><\/tr>'
+        )) +
+        '<\/table>' +
+
+        '<h3>' + (d.hasBattery && d.battery ? '4.6' : '4.5') + ' Protecciones Eléctricas<\/h3>' +
+        '<table><tr><th>Protección<\/th><th>Especificación<\/th><th>Ubicación<\/th><\/tr>' +
+        (d.isMicroinverter ? (
+          '<tr><td>Protección Ramas Bus AC Cubierta<\/td><td>Magnetotérmicos 20 A Curva C + Caja Estanca IP65<\/td><td>Cubierta \/ Ramas Bus AC<\/td><\/tr>' +
+          '<tr><td>Descargador Sobretensiones AC<\/td><td>SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + ' · Up ≤ 2,5 kV · Imax 40 kA<\/td><td>' + _acPanelDocName + '<\/td><\/tr>'
+        ) : (
+          (d.useFuses ? '<tr><td>Fusibles string gPV<\/td><td>' + d.fuse_std + ' A \/ 1.000 V CC (IEC 60269-6)<\/td><td>Cuadro DC \/ Combiner<\/td><\/tr>' : '<tr><td colspan="3"><em>Sin fusibles de string (≤ 2 strings por entrada MPPT)<\/em><\/td><\/tr>') +
+          '<tr><td>Seccionador DC + SPD ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>' + ((d.needsExternalDcPanel === false && !_hasCombDoc && !_pCfg.userManuallySelectedProtectionDc) ? 'SPD por MPPT (Seccionador integrado en inversor)' : 'Corte en carga') + ' \/ Up ≤ 2,5 kV · Imax 40 kA<\/td><td>' + _dcBoxDocLoc + '<\/td><\/tr>' +
+          '<tr><td>SPD CA ' + (d.spdClaseLabel || 'Clase II (Tipo 2)') + '<\/td><td>Up ≤ 2,5 kV · Imax 40 kA (ITC-BT-23)<\/td><td>' + _acPanelDocName + '<\/td><\/tr>'
+        )) +
+        '<tr><td>Interruptor Magnetotérmico ' + (_isNewCgbtDoc ? 'General AC (IGA)' : 'Protección FV') + '<\/td><td>Curva C ' + d.I_iga + ' A ' + (d.monofasico ? '1P+N' : '3P+N') + ' · 6 kA<\/td><td>' + _acPanelDocName + '<\/td><\/tr>' +
+        '<tr><td>Interruptor Diferencial AC<\/td><td>' + (d.rcdSensMa || 30) + ' mA ' + (d.rcdType || 'Clase A-SI') + ', ' + d.dif_amp + ' A ' + (d.monofasico ? '2P' : '4P') + '<\/td><td>' + _acPanelDocName + '<\/td><\/tr>' +
+        ((d.invCount > 1 && !d.isMicroinverter) ? ('<tr><td>Subcuadro Agrupador AC FV<\/td><td>' + d.invCount + '× protecciones magnetotérmicas y diferenciales dedicadas + embarrado<\/td><td>Sala inversores \/ Cuadro AC<\/td><\/tr>') : '') +
+        '<tr><td>Medida y Control Antivertido (RD 244\/2019)<\/td><td>' + (d.isMicroinverter ? 'Pasarela Gateway \/ DTU + Toroidales CT' : 'Vatímetro Smart Meter Bidireccional + Toroidales CT + Bus RS485') + '<\/td><td>CGBT \/ Punto frontera<\/td><\/tr>' +
+        '<tr><td>Toma de tierra<\/td><td>R ≤ ' + d.R_tierra + ' Ω · Cu ' + (d.S_earth || (d.hasExternalLightningRod ? 16 : 6)) + ' mm² equipotencial único por cubierta<\/td><td>Instalación completa<\/td><\/tr>' +
+        (d.hasBattery && d.battery ? ('<tr><td>Protección DC Batería<\/td><td>' + (_needsBatDcBoxDoc ? 'Cofret externo: Seccionador bipolar CC + Fusibles gBat (IEC 60269-7)' : 'Integrada en BMS y seccionador CC propio del módulo de batería HV') + '<\/td><td>Entre acumulador e inversor híbrido<\/td><\/tr>') : '') +
+        (_hasBackupDoc ? ('<tr><td>Cuadro Conmutación Backup (ATS)<\/td><td>Conmutador automático de cargas críticas (' + (d.monofasico ? '1F 230 V' : '3F 400 V') + ')<\/td><td>Junto a inversor híbrido \/ CGBT<\/td><\/tr>') : '') +
+        '<\/table>';
+    })() +
 
     (function() {
       var wList = (typeof window !== 'undefined' && Array.isArray(window.windTurbines)) ? window.windTurbines.filter(function(t){return t && (!t.operationalState || t.operationalState.enabled !== false);}) : [];
@@ -1418,7 +1433,12 @@ function generatePresupuesto(skipPricingModal, opt) {
   } else if (sStateDoc && Array.isArray(sStateDoc.stringTelemetry) && sStateDoc.stringTelemetry.length > 0) {
     totalMetrosDC = Math.round(sStateDoc.stringTelemetry.reduce((acc, st) => acc + ((st.posHomerunLength || st.homerunLength || lDcReal) + (st.negHomerunLength || st.homerunLength || lDcReal) + (st.returnConductorLength || 0)), 0));
   }
-  const totalMetrosAC = Math.round(lAcReal); // Metros lineales de manguera multipolar RV-K (ITC-BT-40)
+  const acBranchMetros = (sStateDoc && sStateDoc.cableBreakdown)
+    ? (d.isMicroinverter
+        ? Math.round(sStateDoc.cableBreakdown.microTrunkCableMeters || sStateDoc.cableBreakdown.acBranchCableMeters || 0)
+        : ((d.invCount > 1) ? Math.round(sStateDoc.cableBreakdown.acBranchCableMeters || 0) : 0))
+    : 0;
+  const totalMetrosAC = Math.round(lAcReal + acBranchMetros); // Evacuación general + ramales/bus AC (ITC-BT-40)
 
   // Sincronización estricta con el Modelo Financiero SSOT
   const estCostTotal = (m && m.estCost > 0) ? m.estCost : (d.pres_est || (d.numPanels * 45.0));
@@ -1507,14 +1527,31 @@ function generatePresupuesto(skipPricingModal, opt) {
   const protOnlyPu = hasBomCableSplit ? (cabCostReal - cablesOnlyPu) : (cabCostReal * 0.60);
   const rcdLabelDoc = (d.rcdType === 'Clase B') ? 'Clase B' : 'Clase A superinmunizado';
 
+  const _pCfgPres = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
+  const _isNewCgbtPres = (_pCfgPres.includeNewCgbt === true);
+  const _acPanelPresName = _isNewCgbtPres ? 'Cuadro General AC (CGBT)' : 'Cuadro Protecciones AC FV';
+  const _hasCombPres = !!(sStateDoc && sStateDoc.combinerBox && sStateDoc.combinerBox.position && sStateDoc.combinerBox.isEnabled);
+  const _dcPanelPresDesc = _hasCombPres
+    ? 'Cuadro Combiner DC en cubierta (SPD ' + (d.spdClaseLabel || 'Clase II') + ' + seccionador en carga)'
+    : ((d.needsExternalDcPanel === false && !_pCfgPres.userManuallySelectedProtectionDc)
+        ? 'Cofret DC compacto (SPD ' + (d.spdClaseLabel || 'Clase II') + ' por MPPT)'
+        : 'Cuadro de protección DC (SPD ' + (d.spdClaseLabel || 'Clase II') + ' + seccionador)');
+  const _subPanelPresTxt = (!d.isMicroinverter && (d.invCount || 1) > 1) ? (', Subcuadro Agrupador AC (' + d.invCount + ' inversores)') : '';
+  const _batMetersPres = (d.hasBattery && d.battery && sStateDoc && sStateDoc.cableBreakdown && sStateDoc.cableBreakdown.batteryCableMeters > 0)
+    ? (', más bus DC batería ' + (sStateDoc.cableBreakdown.batteryCableSecMm2 || 25) + ' mm² (' + Math.round(sStateDoc.cableBreakdown.batteryCableMeters) + ' m)')
+    : '';
+  const _acBranchesPresTxt = (acBranchMetros > 0 && (d.invCount || 1) > 1)
+    ? (' + ramales inversor→subcuadro ' + (d.S_ac_branch || sAcReal) + ' mm²: ' + acBranchMetros + ' m')
+    : '';
+
   caps.push(
     { titulo: numCap(4) + ' — CABLEADO, CANALIZACIONES Y PROTECCIONES (REBT ITC-BT-40)',
       items: d.isMicroinverter ? [
-        { ref:'4.1', desc:'Bus AC troncal de microinversores en cubierta H07RN-F / RV-K 0,6/1 kV de ' + (d.S_ac_branch || sAcReal) + ' mm² y línea general de evacuación AC RZ1-K 0,6/1 kV de ' + sAcReal + ' mm² (' + origenAc + ': ' + totalMetrosAC + ' m). Incluso conectores estancos AC, tapas terminales y canalizaciones.', ud:'partida', q: 1, pu: cablesOnlyPu },
-        { ref:'4.2', desc:'Caja de agrupación estanca IP65 en cubierta para ramas de bus AC de microinversores (magnetotérmicos curva C), Cuadro General de Protección AC (IGA ' + d.I_iga + ' A + diferencial ' + rcdLabelDoc + ' + descargador sobretensiones AC ' + (d.spdClaseLabel || 'Clase II') + ' + pasarela Gateway/DTU con toroidales) y puesta a tierra equipotencial.', ud:'partida', q: 1, pu: protOnlyPu }
+        { ref:'4.1', desc:'Bus AC troncal de microinversores en cubierta H07RN-F / RV-K 0,6/1 kV de ' + (d.S_ac_branch || sAcReal) + ' mm² (' + acBranchMetros + ' m) y línea general de evacuación AC RZ1-K 0,6/1 kV de ' + sAcReal + ' mm² (' + origenAc + ': ' + Math.round(lAcReal) + ' m · total ' + totalMetrosAC + ' m). Incluso conectores estancos AC, tapas terminales y canalizaciones.', ud:'partida', q: 1, pu: cablesOnlyPu },
+        { ref:'4.2', desc:'Caja de agrupación estanca IP65 en cubierta para ramas de bus AC de microinversores (magnetotérmicos curva C), ' + _acPanelPresName + ' (IGA ' + d.I_iga + ' A + diferencial ' + rcdLabelDoc + ' + descargador sobretensiones AC ' + (d.spdClaseLabel || 'Clase II') + ' + pasarela Gateway/DTU con toroidales) y puesta a tierra equipotencial.', ud:'partida', q: 1, pu: protOnlyPu }
       ] : [
-        { ref:'4.1', desc:'Líneas solares DC tipo ZZ-F 1.500 V CC de ' + sDcReal + ' mm² (' + origenDc + ': ' + totalMetrosDC + ' m acumulados) y evacuación RV-K 0,6/1 kV (' + origenAc + ': ' + totalMetrosAC + ' m). Incluso conectores MC4 y canalizaciones.', ud:'partida', q: 1, pu: cablesOnlyPu },
-        { ref:'4.2', desc:'Cuadros de protección normalizados DC (SPD Clase II + seccionador) y AC (IGA ' + d.I_iga + ' A + diferencial ' + rcdLabelDoc + ' + sobretensiones permanentes/transitorias) y puesta a tierra.', ud:'partida', q: 1, pu: protOnlyPu }
+        { ref:'4.1', desc:'Líneas solares DC tipo ZZ-F 1.500 V CC de ' + sDcReal + ' mm² (' + origenDc + ': ' + totalMetrosDC + ' m acumulados) y evacuación AC RZ1-K 0,6/1 kV de ' + sAcReal + ' mm² (' + origenAc + ': ' + Math.round(lAcReal) + ' m' + _acBranchesPresTxt + ')' + _batMetersPres + '. Incluso conectores MC4 y canalizaciones.', ud:'partida', q: 1, pu: cablesOnlyPu },
+        { ref:'4.2', desc:_dcPanelPresDesc + ', ' + _acPanelPresName + ' (magnetotérmico ' + d.I_iga + ' A + diferencial ' + rcdLabelDoc + ' + sobretensiones permanentes/transitorias)' + _subPanelPresTxt + ' y puesta a tierra.', ud:'partida', q: 1, pu: protOnlyPu }
       ]
     },
     { titulo: numCap(5) + ' — MANO DE OBRA ESPECIALIZADA, MONTAJE Y CERTIFICACIÓN',
@@ -1795,6 +1832,8 @@ function generateUnifilar() {
     S_str: d.S_str,
     S_mdc: d.S_mdc,
     S_ac: d.S_ac,
+    S_ac_branch: d.S_ac_branch || d.S_ac,
+    microBranches: d.microBranches || 0,
     useFuses: d.useFuses,
     mlpeCount: d.mlpeCount,
     obstacles: d.obstacles,
@@ -1964,6 +2003,8 @@ function buildUnifilarSvg(D) {
   const S_str = Number(D.S_str) || 4;
   const S_mdc = Number(D.S_mdc) || S_str;
   const S_ac = Number(D.S_ac) || 6;
+  const S_ac_branch = Number(D.S_ac_branch) || (isMicro ? 4 : S_ac);
+  const microBranches = Number(D.microBranches) || Math.max(1, numStrings);
   const L_dc = Number(D.L_dc) || 15;
   const L_ac = Number(D.L_ac) || 15;
   const dVdcStr = (D.dVdc_p != null && isFinite(parseFloat(D.dVdc_p))) ? parseFloat(D.dVdc_p).toFixed(2) + '%' : '≤1.50%';
@@ -2128,8 +2169,8 @@ function buildUnifilarSvg(D) {
     ['Generación Eólica Híbrida:', windStr],
     ['Corriente Nominal AC:', iAcStr + ' A · Protección IGA: ' + I_iga + ' A (' + acPoles + ' Curva C)'],
     ['Diferencial / Sobretens.:', 'ID ' + difAmp + ' A · 30 mA (' + rcdLabel + ') · SPD ' + spdLabel],
-    ['Línea DC / Línea AC:', 'ZZ-F ' + S_str + '/' + S_mdc + ' mm² | RV-K ' + acCableSpec],
-    ['Caída de Tensión (REBT):', 'DC: ' + dVdcStr + ' | AC: ' + dVacStr + ' (Lím. ≤1.5% tramo / ≤2.5% tot.)']
+    ['Línea ' + (isMicro ? 'Bus AC / Evac.:' : 'DC / Línea AC:'), isMicro ? ('Bus H07RN-F ' + S_ac_branch + ' mm² | Evac. RV-K ' + acCableSpec) : ('ZZ-F ' + S_str + '/' + S_mdc + ' mm² | RV-K ' + acCableSpec)],
+    ['Caída de Tensión (REBT):', isMicro ? ('Bus+Evac AC: ' + dVacStr + ' (Lím. ≤1.5% tramo / ≤2.5% tot.)') : ('DC: ' + dVdcStr + ' | AC: ' + dVacStr + ' (Lím. ≤1.5% tramo / ≤2.5% tot.)')]
   ];
   let paramRowsXml = '';
   tableData.forEach((row, idx) => {
@@ -2144,17 +2185,26 @@ function buildUnifilarSvg(D) {
 
   const _uCfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
   const _uSState = (typeof window !== 'undefined' && window.inverterEquipmentState) ? window.inverterEquipmentState : {};
+  const _uCb = (_uSState && _uSState.cableBreakdown) ? _uSState.cableBreakdown : {};
   const _uIsCgbt = (_uCfg.includeNewCgbt === true);
   const _uHasCombiner = !isMicro && Boolean(_uSState.combinerBox && _uSState.combinerBox.position && _uSState.combinerBox.isEnabled);
   const _uIsLvBat = Boolean(batVolt > 0 && batVolt <= 60) || /48\s*v|lv|baja\s*tensi/i.test(String(batName || ''));
   const _uBatNeedsExtDc = Boolean(hasBat && (_uCfg.includeBatteryDcBox === true || (_uCfg.includeBatteryDcBox !== false && _uIsLvBat)));
+  const _uBatSec = Number(D.batteryCableSecMm2 || _uCb.batteryCableSecMm2) || 25;
+  const _uBatMetersRaw = Number(D.batteryCableMeters || _uCb.batteryCableMeters) || 0;
+  const _uBatMetersOneWay = _uBatMetersRaw > 0 ? Math.max(1, Math.round((_uBatMetersRaw / 2) * 10) / 10) : 3;
+  const _uMicroBusMeters = Number(_uCb.microTrunkCableMeters || _uCb.acBranchCableMeters) || 0;
 
   // Circuit schedule table (Cuadro de Circuitos)
   const circuitRows = [
-    ['C1 · Strings FV', '2×' + S_str + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'gPV ' + fuseStd + 'A'],
-    ['C2 · ' + (_uHasCombiner ? 'Combiner → Inv.' : 'Troncal DC'), '2×' + S_mdc + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'Secc. ' + dcSwitchAmp + 'A + SPD'],
+    isMicro
+      ? ['C1 · Bus AC Cubierta', (monofasico ? '3G' : '5G') + S_ac_branch + ' mm² H07RN-F', (_uMicroBusMeters > 0 ? _uMicroBusMeters : L_ac) + ' m', dVacStr, 'PIA 20A C']
+      : ['C1 · Strings FV', '2×' + S_str + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'gPV ' + fuseStd + 'A'],
+    isMicro
+      ? ['C2 · Derivación AC', acCableSpec + ' RZ1-K', L_ac + ' m', dVacStr, 'Secc. AC + SPD']
+      : ['C2 · ' + (_uHasCombiner ? 'Combiner → Inv.' : 'Troncal DC'), '2×' + S_mdc + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'Secc. ' + dcSwitchAmp + 'A + SPD'],
     ['C3 · ' + (_uIsCgbt ? 'Línea AC (CGBT)' : 'Línea AC FV'), acCableSpec + ' RV-K', L_ac + ' m', dVacStr, (_uIsCgbt ? 'IGA ' : 'Mag. ') + I_iga + 'A + ID ' + difAmp + 'A'],
-    ['C4 · Batería DC', hasBat ? '2×10 mm² ZZ-F' : '—', hasBat ? '3 m' : '—', hasBat ? '≤0.5%' : '—', hasBat ? (_uBatNeedsExtDc ? '-Q_BAT 40A' : 'Prot. BMS int.') : 'N/A'],
+    ['C4 · Batería DC', hasBat ? ('2×' + _uBatSec + ' mm² ZZ-F') : '—', hasBat ? (_uBatMetersOneWay + ' m') : '—', hasBat ? '≤0.5%' : '—', hasBat ? (_uBatNeedsExtDc ? '-Q_BAT 40A' : 'Prot. BMS int.') : 'N/A'],
     ['PE · Tierra', '1×6 mm² H07Z1-K', '—', '—', 'R ≤ ' + R_tierra + ' Ω (ITC-18)']
   ];
   let circRowsXml = '';
@@ -2249,9 +2299,9 @@ function buildUnifilarSvg(D) {
     <!-- Bajada DC hacia Zona 2 (-XDC) -->
     <line x1="${dcDropX}" y1="${busY}" x2="${dcDropX}" y2="${z2Y}" stroke="#0f172a" stroke-width="2.2"/>
     <circle cx="${dcDropX}" cy="${busY}" r="3" fill="#0f172a"/>
-    ${drawSlashes(dcDropX, 418, 2, true)}
-    <text x="${dcDropX + 14}" y="415" font-family="monospace" font-size="8.2" font-weight="bold" fill="#0369a1">2×${S_str} mm² ZZ-F 1,8/3 kV</text>
-    <text x="${dcDropX + 14}" y="428" font-family="monospace" font-size="7.5" fill="#475569">L=${L_dc} m · ΔV=${dVdcStr} · Idc=${I_total_dc.toFixed(1)} A</text>
+    ${drawSlashes(dcDropX, 418, isMicro ? (monofasico ? 3 : 5) : 2, true)}
+    <text x="${dcDropX + 14}" y="415" font-family="monospace" font-size="8.2" font-weight="bold" fill="${isMicro ? '#15803d' : '#0369a1'}">${isMicro ? ('Bus AC ' + (monofasico ? '3G' : '5G') + S_ac_branch + ' mm² H07RN-F') : ('2×' + S_str + ' mm² ZZ-F 1,8/3 kV')}</text>
+    <text x="${dcDropX + 14}" y="428" font-family="monospace" font-size="7.5" fill="#475569">${isMicro ? (microBranches + ' Ramal(es) ≤20A · ' + acVoltStr) : ('L=' + L_dc + ' m · ΔV=' + dVdcStr + ' · Idc=' + I_total_dc.toFixed(1) + ' A')}</text>
 
     <!-- Toma equipotencial estructura metálica FV a Tierra PE -->
     <line x1="${z1X + 14}" y1="${z1Y + z1H}" x2="${z1X + 14}" y2="${peRailY}" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="6,3"/>
@@ -2259,7 +2309,7 @@ function buildUnifilarSvg(D) {
   </g>
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
-  <!-- ZONA 2: CUADRO DE PROTECCIÓN DC (-XDC · IP65)                           -->
+  <!-- ZONA 2: CUADRO DE PROTECCIÓN DC (-XDC · IP65) / CAJA AC CUBIERTA       -->
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   <g id="cuadro_dc">
     <rect x="${z2X}" y="${z2Y}" width="${z2W}" height="${z2H}" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" stroke-dasharray="6,3" rx="4"/>
@@ -2269,18 +2319,18 @@ function buildUnifilarSvg(D) {
     <!-- Línea unifilar continua entrando desde arriba y saliendo por la derecha -->
     <polyline points="${dcDropX},${z2Y} ${dcDropX},${dcBusY} 134,${dcBusY}" fill="none" stroke="#0f172a" stroke-width="2.2"/>
 
-    <!-- -F1 FUSIBLE gPV (Símbolo IEC 60617: rectángulo atravesado por conductor) -->
+    <!-- -F1 FUSIBLE gPV (DC) o PIA RAMA BUS AC 20A (Microinversores) -->
     <rect x="134" y="${dcBusY - 10}" width="38" height="20" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
     <line x1="134" y1="${dcBusY}" x2="172" y2="${dcBusY}" stroke="#0f172a" stroke-width="1.6"/>
     <text x="153" y="${dcBusY - 17}" font-family="monospace" font-size="8.5" font-weight="bold" fill="#0f172a" text-anchor="middle">-F1</text>
-    <text x="153" y="${dcBusY + 24}" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" fill="#334155" text-anchor="middle">Fusible gPV</text>
-    <text x="153" y="${dcBusY + 35}" font-family="monospace" font-size="7.5" fill="#475569" text-anchor="middle">${fuseStd}A · ${V_max_inv}V</text>
+    <text x="153" y="${dcBusY + 24}" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" fill="#334155" text-anchor="middle">${isMicro ? 'PIA Rama AC' : 'Fusible gPV'}</text>
+    <text x="153" y="${dcBusY + 35}" font-family="monospace" font-size="7.5" fill="#475569" text-anchor="middle">${isMicro ? (microBranches + '× 20A C') : (fuseStd + 'A · ' + V_max_inv + 'V')}</text>
 
     <!-- Tramo entre -F1 y nodo SPD -->
     <line x1="172" y1="${dcBusY}" x2="266" y2="${dcBusY}" stroke="#0f172a" stroke-width="2.2"/>
     <circle cx="216" cy="${dcBusY}" r="3" fill="#0f172a"/>
 
-    <!-- -F01 SPD DC (Símbolo IEC 60617 en derivación a Tierra PE) -->
+    <!-- -F01 SPD DC/AC (Símbolo IEC 60617 en derivación a Tierra PE) -->
     <line x1="216" y1="${dcBusY}" x2="216" y2="${dcBusY + 26}" stroke="#0f172a" stroke-width="1.6"/>
     <rect x="200" y="${dcBusY + 26}" width="32" height="44" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
     <!-- Varistor / Descargador interior -->
@@ -2289,13 +2339,13 @@ function buildUnifilarSvg(D) {
     <line x1="208" y1="${dcBusY + 55}" x2="224" y2="${dcBusY + 55}" stroke="#0f172a" stroke-width="1.6"/>
     <line x1="216" y1="${dcBusY + 55}" x2="216" y2="${dcBusY + 70}" stroke="#0f172a" stroke-width="1.4"/>
     <text x="239" y="${dcBusY + 40}" font-family="monospace" font-size="8.2" font-weight="bold" fill="#0f172a">-F01 (SPD)</text>
-    <text x="239" y="${dcBusY + 52}" font-family="Arial, sans-serif" font-size="7.3" fill="#334155">${spdLabel} DC</text>
+    <text x="239" y="${dcBusY + 52}" font-family="Arial, sans-serif" font-size="7.3" fill="#334155">${spdLabel} ${isMicro ? 'AC' : 'DC'}</text>
     <text x="239" y="${dcBusY + 63}" font-family="monospace" font-size="7.2" fill="#475569">Up≤2.5kV</text>
-    <!-- Bajada PE desde SPD DC hasta colector PE -->
+    <!-- Bajada PE desde SPD hasta colector PE -->
     <line x1="216" y1="${dcBusY + 70}" x2="216" y2="${peRailY}" stroke="#16a34a" stroke-width="1.8" stroke-dasharray="6,3"/>
     <circle cx="216" cy="${peRailY}" r="3" fill="#16a34a"/>
 
-    <!-- -Q1 INTERRUPTOR-SECCIONADOR DC (Símbolo IEC 60617 con contacto y barra seccionamiento) -->
+    <!-- -Q1 INTERRUPTOR-SECCIONADOR DC/AC (Símbolo IEC 60617) -->
     <circle cx="266" cy="${dcBusY}" r="2.6" fill="#0f172a"/>
     <line x1="266" y1="${dcBusY}" x2="306" y2="${dcBusY - 16}" stroke="#0f172a" stroke-width="2"/>
     <line x1="308" y1="${dcBusY - 7}" x2="308" y2="${dcBusY + 7}" stroke="#0f172a" stroke-width="2"/>
@@ -2304,14 +2354,14 @@ function buildUnifilarSvg(D) {
     <line x1="286" y1="${dcBusY - 8}" x2="286" y2="${dcBusY - 22}" stroke="#0f172a" stroke-width="1.1" stroke-dasharray="2,2"/>
     <line x1="280" y1="${dcBusY - 22}" x2="292" y2="${dcBusY - 22}" stroke="#0f172a" stroke-width="1.8"/>
     <text x="290" y="${dcBusY - 29}" font-family="monospace" font-size="8.5" font-weight="bold" fill="#0f172a" text-anchor="middle">-Q1</text>
-    <text x="322" y="${dcBusY + 24}" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" fill="#334155" text-anchor="middle">Seccionador DC</text>
-    <text x="322" y="${dcBusY + 35}" font-family="monospace" font-size="7.4" fill="#475569" text-anchor="middle">${V_max_inv}V / ${dcSwitchAmp}A</text>
+    <text x="322" y="${dcBusY + 24}" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" fill="#334155" text-anchor="middle">${isMicro ? 'Seccionador AC' : 'Seccionador DC'}</text>
+    <text x="322" y="${dcBusY + 35}" font-family="monospace" font-size="7.4" fill="#475569" text-anchor="middle">${isMicro ? ((monofasico ? '230V' : '400V') + ' / ' + I_iga + 'A') : (V_max_inv + 'V / ' + dcSwitchAmp + 'A')}</text>
 
-    <!-- Salida DC Principal hacia Inversor (-T1) -->
+    <!-- Salida Principal hacia Zona 3 (-T1) -->
     <polyline points="312,${dcBusY} 416,${dcBusY} 416,${invMidY} ${invX},${invMidY}" fill="none" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arr-dark)"/>
-    ${drawSlashes(416, 408, 2, true)}
-    <text x="410" y="395" font-family="monospace" font-size="7.5" font-weight="bold" fill="#0369a1" text-anchor="end">ZZ-F 2×${S_mdc}mm²</text>
-    <text x="410" y="407" font-family="monospace" font-size="7.2" fill="#475569" text-anchor="end">Idc=${I_total_dc.toFixed(1)}A</text>
+    ${drawSlashes(416, 408, isMicro ? (monofasico ? 3 : 5) : 2, true)}
+    <text x="410" y="395" font-family="monospace" font-size="7.5" font-weight="bold" fill="${isMicro ? '#15803d' : '#0369a1'}" text-anchor="end">${isMicro ? ('RZ1-K ' + acCableSpec) : ('ZZ-F 2×' + S_mdc + 'mm²')}</text>
+    <text x="410" y="407" font-family="monospace" font-size="7.2" fill="#475569" text-anchor="end">${isMicro ? ('Iac=' + iAcStr + 'A') : ('Idc=' + I_total_dc.toFixed(1) + 'A')}</text>
   </g>
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
@@ -2337,9 +2387,9 @@ function buildUnifilarSvg(D) {
     <text x="${invX + 90}" y="${invY + 48}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#0f172a">${invName}</text>
     <text x="${invX + 90}" y="${invY + 66}" font-family="Arial, sans-serif" font-size="8.6" font-weight="bold" fill="#1e40af">P_nom AC: ${P_ac_kW.toFixed(2)} kW (${acVoltStr})</text>
     <text x="${invX + 90}" y="${invY + 83}" font-family="monospace" font-size="8" fill="#334155">I_ac_max: ${iAcStr} A · f = 50 Hz</text>
-    <text x="${invX + 90}" y="${invY + 99}" font-family="Arial, sans-serif" font-size="8" fill="#334155">MPPT Integrado · η = ${invEff}% · cos φ = 1.0</text>
+    <text x="${invX + 90}" y="${invY + 99}" font-family="Arial, sans-serif" font-size="8" fill="#334155">${isMicro ? ('MPPT por Módulo · η = ' + invEff + '% · cos φ = 1.0') : ('MPPT Integrado · η = ' + invEff + '% · cos φ = 1.0')}</text>
     <text x="${invX + 90}" y="${invY + 115}" font-family="Arial, sans-serif" font-size="7.8" fill="#475569">Anti-isla RD 1699/2011 · UNE-EN 50549</text>
-    <text x="${invX + 90}" y="${invY + 131}" font-family="Arial, sans-serif" font-size="7.8" fill="#475569">Tensión máx. DC: ${V_max_inv} V · IP65</text>
+    <text x="${invX + 90}" y="${invY + 131}" font-family="Arial, sans-serif" font-size="7.8" fill="#475569">${isMicro ? ('Acoplamiento AC directo · IP67 Cubierta') : ('Tensión máx. DC: ' + V_max_inv + ' V · IP65')}</text>
 
     <!-- Toma de Tierra Carcasa Inversor -> Colector PE -->
     <line x1="${invX + 26}" y1="${invY + invH}" x2="${invX + 26}" y2="${peRailY}" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="6,3"/>

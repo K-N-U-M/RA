@@ -263,9 +263,12 @@
           pts = this.buildOrthogonalManhattanPath3D(invPos, meterPos, { normalOffset: this.CONFIG.AC_OFFSET });
         }
       } else {
+        var cfgMat = global.solarProjectConfig || {};
+        if (cfgMat.selectedTopology === 'microinverter') return [];
         var allStrings = this.gatherAllStrings();
         var cbPos = (sState.combinerBox && sState.combinerBox.position && sState.combinerBox.isEnabled) ? this.toCartesian3(sState.combinerBox.position) : null;
-        var dcTargetPos = cbPos || (sState.dcProtectionPosition ? this.toCartesian3(sState.dcProtectionPosition) : this.toCartesian3(sState.position));
+        var dcBoxMat = (sState.dcProtectionPosition && (!sState.dcProtectionEntity || sState.dcProtectionEntity.show !== false)) ? this.toCartesian3(sState.dcProtectionPosition) : null;
+        var dcTargetPos = cbPos || dcBoxMat || this.toCartesian3(sState.position);
         if (allStrings && allStrings.length > 0 && dcTargetPos) {
           var s0 = allStrings[0];
           var firstPan = s0.panels && s0.panels[0];
@@ -1579,8 +1582,11 @@
       var WP = global.WP;
       var hasPolys = WP && Array.isArray(WP.polylines) && WP.polylines.length > 0;
 
-      // Inversor
-      if (!sState.position) {
+      var cfgDef = global.solarProjectConfig || {};
+      var isMicroDef = (cfgDef.selectedTopology === 'microinverter');
+
+      // Inversor (no aplica en topología microinversores)
+      if (!isMicroDef && !sState.position) {
         var defaultPt = null;
         if (hasPolys && WP.polylines[0] && Array.isArray(WP.polylines[0].points) && WP.polylines[0].points.length > 0) {
           defaultPt = WP.polylines[0].points[0];
@@ -1602,8 +1608,15 @@
       }
 
       // Contador de red (CGMP / Acometida en cota de calle / planta baja)
-      if (sState.position && (!sState.gridMeter || !sState.gridMeter.position)) {
-        var invC3 = this.toCartesian3(sState.position);
+      var meterAnchorSrc = (!isMicroDef && sState.position)
+        ? sState.position
+        : ((hasPolys && WP.polylines[0] && Array.isArray(WP.polylines[0].points) && WP.polylines[0].points.length > 0)
+            ? WP.polylines[0].points[0]
+            : ((allStrings.length > 0 && allStrings[0].panels && allStrings[0].panels.length > 0)
+                ? (allStrings[0].panels[0].center || (allStrings[0].panels[0].corners ? allStrings[0].panels[0].corners[0] : null))
+                : sState.position));
+      if (meterAnchorSrc && (!sState.gridMeter || !sState.gridMeter.position)) {
+        var invC3 = this.toCartesian3(meterAnchorSrc);
         if (invC3) {
           var invCarto = Cesium.Cartographic.fromCartesian(invC3);
 
@@ -1966,7 +1979,7 @@
           panelsByRoof[rKey].push(p);
         });
 
-        var acMainTarget = ctx.meterPos || ctx.invPos || ctx.dcTargetPos;
+        var acMainTarget = ctx.meterPos || ctx.invPos;
         var maxBranchAcM = 0;
         var maxBranchTrunkBusM = 0;
 
@@ -2677,14 +2690,19 @@
 
         this.ensureDefaultEquipmentPositions(allStrings);
 
-        var invPos = this.toCartesian3(sState.position);
-        var cbPos = (sState.combinerBox && sState.combinerBox.position && sState.combinerBox.isEnabled)
+        var cfgPre = global.solarProjectConfig || {};
+        var isMicroPre = (cfgPre.selectedTopology === 'microinverter');
+        var invPos = isMicroPre ? null : this.toCartesian3(sState.position);
+        var cbPos = (!isMicroPre && sState.combinerBox && sState.combinerBox.position && sState.combinerBox.isEnabled)
           ? this.toCartesian3(sState.combinerBox.position)
           : null;
         var meterPos = (sState.gridMeter && sState.gridMeter.position)
           ? this.toCartesian3(sState.gridMeter.position)
           : null;
-        var dcTargetPos = cbPos || (sState.dcProtectionPosition ? this.toCartesian3(sState.dcProtectionPosition) : invPos);
+        var dcBoxTarget = (!isMicroPre && !cbPos && sState.dcProtectionPosition && (!sState.dcProtectionEntity || sState.dcProtectionEntity.show !== false))
+          ? this.toCartesian3(sState.dcProtectionPosition)
+          : null;
+        var dcTargetPos = isMicroPre ? (meterPos || this.toCartesian3(sState.position)) : (cbPos || dcBoxTarget || invPos);
 
         if (!dcTargetPos) {
           sState.L_dc_measured = 0;
@@ -3235,13 +3253,16 @@
       : ((typeof global !== 'undefined' && global.inverterEquipmentState) ? global.inverterEquipmentState : null);
     if (!s) return;
 
-    var cfgVis = (typeof global.solarProjectConfig !== 'undefined' && global.solarProjectConfig) ? global.solarProjectConfig : ((typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {});
-    var hasActiveCombinerVis = Boolean(s.combinerBox && s.combinerBox.position && s.combinerBox.isEnabled);
-    var showDcBox = show && (cfgVis.selectedTopology !== 'microinverter') && !hasActiveCombinerVis;
-
     var show = !!visible;
-    if (s.entity) s.entity.show = show;
-    if (s.label2D) s.label2D.show = show;
+    var cfgVis = (typeof global.solarProjectConfig !== 'undefined' && global.solarProjectConfig) ? global.solarProjectConfig : ((typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {});
+    var isMicroVis = (cfgVis.selectedTopology === 'microinverter');
+    var hasActiveCombinerVis = Boolean(s.combinerBox && s.combinerBox.position && s.combinerBox.isEnabled);
+    var showInv = show && !isMicroVis;
+    var showDcBox = show && !isMicroVis && !hasActiveCombinerVis;
+    var showCombiner = show && !isMicroVis && hasActiveCombinerVis;
+
+    if (s.entity) s.entity.show = showInv;
+    if (s.label2D) s.label2D.show = showInv;
 
     if (s.dcProtectionEntity) s.dcProtectionEntity.show = showDcBox;
     if (s.dcProtectionLabel2D) s.dcProtectionLabel2D.show = showDcBox;
@@ -3254,8 +3275,8 @@
       if (s.gridMeter.label2D) s.gridMeter.label2D.show = show;
     }
     if (s.combinerBox) {
-      if (s.combinerBox.entity) s.combinerBox.entity.show = show;
-      if (s.combinerBox.label2D) s.combinerBox.label2D.show = show;
+      if (s.combinerBox.entity) s.combinerBox.entity.show = showCombiner;
+      if (s.combinerBox.label2D) s.combinerBox.label2D.show = showCombiner;
     }
 
     if (!show && typeof global.selectedElectricalId !== 'undefined' && global.selectedElectricalId) {
