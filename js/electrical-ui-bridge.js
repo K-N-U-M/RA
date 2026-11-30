@@ -416,6 +416,13 @@ function deleteSelectedElectricalEquipment() {
       });
       s.dcCableEntities = [];
     }
+    if (s.dcProtectionEntity && viewer) {
+      try { viewer.entities.remove(s.dcProtectionEntity); } catch(e) { if(window.RA_ErrorHandler) window.RA_ErrorHandler.handle(e, 'Entidad/Primitiva Cesium'); }
+    }
+    s.dcProtectionLabel2D = _removeEqLabel2D(s.dcProtectionLabel2D);
+    s.dcProtectionEntity = null;
+    s.dcProtectionPosition = null;
+    s.dcProtectionCarto = null;
     s.position = null;
     s.entity = null;
     s.carto = null;
@@ -435,7 +442,10 @@ function deleteSelectedElectricalEquipment() {
     }
 
     selectedElectricalId = null;
+    if (typeof setElectricalEquipmentVisibility === 'function') setElectricalEquipmentVisibility(true);
     if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+    if (typeof ProjectHierarchy !== 'undefined' && typeof ProjectHierarchy.notify === 'function') ProjectHierarchy.notify('electrical_updated');
     if (typeof showToast === 'function') {
       showToast('EQUIPO ELIMINADO', 'Cuadro eléctrico e inversor eliminados.', 'info', 3000);
     }
@@ -453,6 +463,7 @@ function deleteSelectedElectricalEquipment() {
     wpCalculateAndRenderInverterCables();
     if (typeof setElectricalEquipmentVisibility === 'function') setElectricalEquipmentVisibility(true);
     if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+    if (typeof ProjectHierarchy !== 'undefined' && typeof ProjectHierarchy.notify === 'function') ProjectHierarchy.notify('electrical_updated');
     if (typeof showToast === 'function') {
       showToast('EQUIPO ELIMINADO', 'Combiner Box eliminada. Strings conectados directo a inversor.', 'info', 3000);
     }
@@ -466,6 +477,8 @@ function deleteSelectedElectricalEquipment() {
     s.dcProtectionCarto = null;
     selectedElectricalId = null;
     wpCalculateAndRenderInverterCables();
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+    if (typeof ProjectHierarchy !== 'undefined' && typeof ProjectHierarchy.notify === 'function') ProjectHierarchy.notify('electrical_updated');
     if (typeof showToast === 'function') {
       showToast('EQUIPO ELIMINADO', 'Cuadro de protección DC eliminado.', 'info', 3000);
     }
@@ -479,6 +492,8 @@ function deleteSelectedElectricalEquipment() {
     s.batteryCarto = null;
     selectedElectricalId = null;
     wpCalculateAndRenderInverterCables();
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+    if (typeof ProjectHierarchy !== 'undefined' && typeof ProjectHierarchy.notify === 'function') ProjectHierarchy.notify('electrical_updated');
     if (typeof showToast === 'function') {
       showToast('EQUIPO ELIMINADO', 'Sistema de baterías eliminado de la escena 3D.', 'info', 3000);
     }
@@ -494,6 +509,8 @@ function deleteSelectedElectricalEquipment() {
     selectedElectricalId = null;
     wpCalculateAndRenderInverterCables();
     if (typeof wpUpdateMeterPlacementGuideUI === 'function') wpUpdateMeterPlacementGuideUI();
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+    if (typeof ProjectHierarchy !== 'undefined' && typeof ProjectHierarchy.notify === 'function') ProjectHierarchy.notify('electrical_updated');
     if (typeof showToast === 'function') {
       showToast('EQUIPO ELIMINADO', 'Contador de red eliminado.', 'info', 3000);
     }

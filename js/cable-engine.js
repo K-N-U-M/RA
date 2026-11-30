@@ -928,7 +928,8 @@
             fullPts.push(Cesium.Cartesian3.add(dropPtMan, Cesium.Cartesian3.multiplyByScalar(eastM, Cesium.Cartesian3.dot(gDispMan, eastM), new Cesium.Cartesian3()), new Cesium.Cartesian3()));
           }
         }
-        fullPts.push(this.elevatePoint(pEnd, 0.25, N));
+        var endOff = (opts.normalOffset === this.CONFIG.AC_OFFSET) ? 0.15 : 0.22;
+        fullPts.push(this.elevatePoint(pEnd, endOff, upManual));
         return this.sanitizePositions(fullPts);
       }
 
@@ -2058,6 +2059,25 @@
           }
         });
 
+        // Bus de Batería en topología microinversores (acoplamiento AC hacia cuadro/contador)
+        var batPosM = (sState.batteryPosition && sState.batteryEntity) ? this.toCartesian3(sState.batteryPosition) : null;
+        var batTargetM = acMainTarget || ctx.dcTargetPos;
+        if (batPosM && batTargetM && Cesium.Cartesian3.distance(batPosM, batTargetM) > 0.05) {
+          var batBusPathM = self.buildOrthogonalManhattanPath3D(batPosM, batTargetM, {
+            normalOffset: self.CONFIG.TRAY_OFFSET
+          });
+          var lBatBusM = self.computePathLength(batBusPathM);
+          ctx.totalBatteryCableM = Math.round(lBatBusM * 2 * 10) / 10;
+          self._renderCablePrimitives(viewer, sState, batBusPathM, {
+            name: 'Bus Batería AC-Coupled ➔ Cuadro AC (90° Manhattan 3D)',
+            colorHex: '#10B981',
+            radius: self.CONFIG.CABLE_RADIUS_DC
+          }, {
+            text: '🔋 Bus Batería · ' + lBatBusM.toFixed(1) + ' m',
+            borderColor: '#10B981'
+          });
+        }
+
         var totalMicroUnitsCount = Math.max(1, Math.ceil(allMicroPanels.length / Math.max(1, miRatio)));
         sState.L_dc_measured = 0;
         sState.L_dc_string_measured = 0;
@@ -2070,6 +2090,8 @@
           totalDcCableMeters: 0,
           dcStringCableMeters: 0,
           dcTrunkCableMeters: 0,
+          batteryCableMeters: ctx.totalBatteryCableM,
+          batteryCableSecMm2: 25,
           totalInterModuleMeters: 0,
           interModuleJumperCount: 0,
           totalTrayMeters: Math.round(ctx.totalAcTrunkM * 10) / 10,
@@ -2242,29 +2264,54 @@
             var elTailEnd = self.elevatePoint(termPos, self.CONFIG.DC_RETURN_OFFSET, basis.normal);
             returnPath = self.sanitizePositions([elTailEnd, elTailStart]);
           } else {
-            var appendReturnSegment = function (targetPath, nextPt) {
-              if (targetPath.length > 0 && basis && basis.uVec) {
+            var appendReturnSegment = function (targetPath, nextPt, prevPan, nextPan, curBasis) {
+              var segBasis = curBasis || basis;
+              if (targetPath.length > 0) {
                 var prevPt = targetPath[targetPath.length - 1];
-                var segDist = Cesium.Cartesian3.distance(prevPt, nextPt);
-                if (segDist > 2.4) {
-                  var dispR = Cesium.Cartesian3.subtract(nextPt, prevPt, new Cesium.Cartesian3());
-                  var midR = Cesium.Cartesian3.add(prevPt, Cesium.Cartesian3.multiplyByScalar(basis.uVec, Cesium.Cartesian3.dot(dispR, basis.uVec), new Cesium.Cartesian3()), new Cesium.Cartesian3());
-                  var detR = self.detourAroundObstacles([prevPt, midR, nextPt], basis, 0.52);
-                  for (var dr = 1; dr < detR.length; dr++) targetPath.push(detR[dr]);
+                if (prevPan && nextPan && isSeparateGroundStructureJump(prevPan, nextPan)) {
+                  var upRA = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(prevPt, new Cesium.Cartesian3());
+                  var upRB = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(nextPt, new Cesium.Cartesian3());
+                  var dropRA = 3.5;
+                  var dropRB = 3.5;
+                  if (ctx.dcTargetPos) {
+                    var dZA = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(prevPt, ctx.dcTargetPos, new Cesium.Cartesian3()), upRA);
+                    if (dZA > 0.8) dropRA = dZA;
+                    var dZB = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(nextPt, ctx.dcTargetPos, new Cesium.Cartesian3()), upRB);
+                    if (dZB > 0.8) dropRB = dZB;
+                  }
+                  targetPath.push(Cesium.Cartesian3.subtract(prevPt, Cesium.Cartesian3.multiplyByScalar(upRA, dropRA, new Cesium.Cartesian3()), new Cesium.Cartesian3()));
+                  targetPath.push(Cesium.Cartesian3.subtract(nextPt, Cesium.Cartesian3.multiplyByScalar(upRB, dropRB, new Cesium.Cartesian3()), new Cesium.Cartesian3()));
+                  targetPath.push(nextPt);
                   return;
                 }
-                var detShort = self.detourAroundObstacles([prevPt, nextPt], basis, 0.45);
-                for (var ds = 1; ds < detShort.length; ds++) targetPath.push(detShort[ds]);
-                return;
+                if (segBasis && segBasis.uVec) {
+                  var segDist = Cesium.Cartesian3.distance(prevPt, nextPt);
+                  if (segDist > 2.4) {
+                    var dispR = Cesium.Cartesian3.subtract(nextPt, prevPt, new Cesium.Cartesian3());
+                    var midR = Cesium.Cartesian3.add(prevPt, Cesium.Cartesian3.multiplyByScalar(segBasis.uVec, Cesium.Cartesian3.dot(dispR, segBasis.uVec), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+                    var detR = self.detourAroundObstacles([prevPt, midR, nextPt], segBasis, 0.52);
+                    for (var dr = 1; dr < detR.length; dr++) targetPath.push(detR[dr]);
+                    return;
+                  }
+                  var detShort = self.detourAroundObstacles([prevPt, nextPt], segBasis, 0.45);
+                  for (var ds = 1; ds < detShort.length; ds++) targetPath.push(detShort[ds]);
+                  return;
+                }
               }
               targetPath.push(nextPt);
             };
 
+            var prevRPanel = null;
             for (var r = sPanels.length - 1; r >= 0; r--) {
-              var rPos = self.toCartesian3(self._getJunctionBoxPos(sPanels[r]));
+              var rPanel = sPanels[r];
+              var rPos = self.toCartesian3(self._getJunctionBoxPos(rPanel));
               if (rPos) {
-                var elR = self.elevatePoint(rPos, self.CONFIG.DC_RETURN_OFFSET, basis.normal);
-                appendReturnSegment(returnPath, elR);
+                var rBasis = (rPanel && typeof rPanel.polyIdx === 'number' && typeof rawPanels[0].polyIdx === 'number' && rPanel.polyIdx !== rawPanels[0].polyIdx)
+                  ? self.getRoofOrthonormalBasis(self.toCartesian3(rPanel.center || (rPanel.corners && rPanel.corners[0])), rPanel.polyIdx)
+                  : basis;
+                var elR = self.elevatePoint(rPos, self.CONFIG.DC_RETURN_OFFSET, rBasis.normal);
+                appendReturnSegment(returnPath, elR, prevRPanel, rPanel, rBasis);
+                prevRPanel = rPanel;
               }
             }
             returnPath = self.sanitizePositions(returnPath);

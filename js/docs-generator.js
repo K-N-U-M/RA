@@ -1825,6 +1825,7 @@ function generateUnifilar() {
     P_dc_kW: d.P_dc_kW,
     P_ac_kW: d.P_ac_kW,
     inv_kW: d.inv_kW,
+    invCount: (d.inverter && d.inverter.count) || d.invCount || 1,
     monofasico: d.monofasico,
     V_ac: d.V_ac,
     I_ac: d.I_ac,
@@ -2011,6 +2012,8 @@ function buildUnifilarSvg(D) {
   const dVacStr = (D.dVac_p != null && isFinite(parseFloat(D.dVac_p))) ? parseFloat(D.dVac_p).toFixed(2) + '%' : '≤1.50%';
   const R_tierra = Number(D.R_tierra) || 15;
   const invName = _esc(_trunc(D.inverter && D.inverter.fullName ? D.inverter.fullName : (P_ac_kW.toFixed(2) + ' kW'), 32));
+  const invCount = Math.max(1, Number(D.invCount || (D.inverter && D.inverter.count)) || 1);
+  const invUnitKw = Number((D.inverter && D.inverter.kw) || D.inv_kW) || (P_ac_kW / invCount);
   const invEff = (D.inverter && D.inverter.efficiency) ? (D.inverter.efficiency > 1 ? D.inverter.efficiency : D.inverter.efficiency * 100).toFixed(1) : '98.2';
   const hasBat = !!(D.hasBattery && D.battery);
   const batName = hasBat ? _esc(_trunc(D.battery.fullName || 'Batería LFP', 30)) : '';
@@ -2164,7 +2167,7 @@ function buildUnifilarSvg(D) {
     ['Potencia Pico Campo FV:', P_dc_kW.toFixed(2) + ' kWp (' + numPanels + ' mód. ' + cfgPot + ' Wp)'],
     ['Configuración Generador:', numStrings + ' String(s) × ' + modsActual + ' mód. serie · ' + cfgTec],
     ['Tensión Máx. Frío (Voc):', Voc_str_cold.toFixed(1) + ' V CC (Límite inv.: ' + V_max_inv + ' V)'],
-    ['Equipo de Conversión:', invName + ' (' + (monofasico ? '1F+N' : '3F+N') + ')'],
+    ['Equipo de Conversión:', (!isMicro && invCount > 1 ? (invCount + '× ') : '') + invName + ' (' + (monofasico ? '1F+N' : '3F+N') + ')'],
     ['Almacenamiento LFP:', hasBat ? (batName + ' (' + batKwh + ' kWh)') : 'Sin acumulación (Autoconsumo directo)'],
     ['Generación Eólica Híbrida:', windStr],
     ['Corriente Nominal AC:', iAcStr + ' A · Protección IGA: ' + I_iga + ' A (' + acPoles + ' Curva C)'],
@@ -2194,6 +2197,7 @@ function buildUnifilarSvg(D) {
   const _uBatMetersRaw = Number(D.batteryCableMeters || _uCb.batteryCableMeters) || 0;
   const _uBatMetersOneWay = _uBatMetersRaw > 0 ? Math.max(1, Math.round((_uBatMetersRaw / 2) * 10) / 10) : 3;
   const _uMicroBusMeters = Number(_uCb.microTrunkCableMeters || _uCb.acBranchCableMeters) || 0;
+  const _uAcBranchMeters = Number(_uCb.acBranchCableMeters) || ((!isMicro && invCount > 1) ? Math.round(invCount * 4) : 0);
 
   // Circuit schedule table (Cuadro de Circuitos)
   const circuitRows = [
@@ -2203,7 +2207,7 @@ function buildUnifilarSvg(D) {
     isMicro
       ? ['C2 · Derivación AC', acCableSpec + ' RZ1-K', L_ac + ' m', dVacStr, 'Secc. AC + SPD']
       : ['C2 · ' + (_uHasCombiner ? 'Combiner → Inv.' : 'Troncal DC'), '2×' + S_mdc + ' mm² ZZ-F', L_dc + ' m', dVdcStr, 'Secc. ' + dcSwitchAmp + 'A + SPD'],
-    ['C3 · ' + (_uIsCgbt ? 'Línea AC (CGBT)' : 'Línea AC FV'), acCableSpec + ' RV-K', L_ac + ' m', dVacStr, (_uIsCgbt ? 'IGA ' : 'Mag. ') + I_iga + 'A + ID ' + difAmp + 'A'],
+    ['C3 · ' + (_uIsCgbt ? 'AC (CGBT)' : 'AC FV') + (!isMicro && invCount > 1 ? ' + Subc.' : ''), (!isMicro && invCount > 1) ? (S_ac_branch + '→' + S_ac + ' mm² RV-K') : (acCableSpec + ' RV-K'), (L_ac + (!isMicro && invCount > 1 && _uAcBranchMeters > 0 ? ('+' + _uAcBranchMeters) : '')) + ' m', dVacStr, (_uIsCgbt ? 'IGA ' : 'Mag. ') + I_iga + 'A + ID ' + difAmp + 'A'],
     ['C4 · Batería DC', hasBat ? ('2×' + _uBatSec + ' mm² ZZ-F') : '—', hasBat ? (_uBatMetersOneWay + ' m') : '—', hasBat ? '≤0.5%' : '—', hasBat ? (_uBatNeedsExtDc ? '-Q_BAT 40A' : 'Prot. BMS int.') : 'N/A'],
     ['PE · Tierra', '1×6 mm² H07Z1-K', '—', '—', 'R ≤ ' + R_tierra + ' Ω (ITC-18)']
   ];
@@ -2370,7 +2374,7 @@ function buildUnifilarSvg(D) {
   <g id="inversor_t1">
     <rect x="${invX}" y="${invY}" width="${invW}" height="${invH}" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" rx="4"/>
     <rect x="${invX}" y="${invY}" width="${invW}" height="24" fill="#dbeafe" rx="3"/>
-    <text x="${invX + 10}" y="${invY + 16}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#1e3a8a">3. -T1 · ${isMicro ? 'SISTEMA MICROINVERSORES' : 'INVERSOR DE CONEXIÓN A RED'}</text>
+    <text x="${invX + 10}" y="${invY + 16}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#1e3a8a">3. -T1 · ${isMicro ? 'SISTEMA MICROINVERSORES' : (invCount > 1 ? (invCount + '× INVERSORES EN PARALELO') : 'INVERSOR DE CONEXIÓN A RED')}</text>
 
     <!-- Símbolo IEC 60617 Inversor DC/AC dedicado (sin cruzar ningún texto) -->
     <rect x="${invX + 14}" y="${invY + 56}" width="64" height="64" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8" rx="2"/>
@@ -2384,8 +2388,8 @@ function buildUnifilarSvg(D) {
     <path d="M ${invX + 51} ${invY + 104} Q ${invX + 56} ${invY + 95} ${invX + 61} ${invY + 104} T ${invX + 71} ${invY + 104}" fill="none" stroke="#15803d" stroke-width="2"/>
 
     <!-- Ficha Técnica Limpia a la derecha del símbolo -->
-    <text x="${invX + 90}" y="${invY + 48}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#0f172a">${invName}</text>
-    <text x="${invX + 90}" y="${invY + 66}" font-family="Arial, sans-serif" font-size="8.6" font-weight="bold" fill="#1e40af">P_nom AC: ${P_ac_kW.toFixed(2)} kW (${acVoltStr})</text>
+    <text x="${invX + 90}" y="${invY + 48}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#0f172a">${(!isMicro && invCount > 1 ? (invCount + '× ') : '') + invName}</text>
+    <text x="${invX + 90}" y="${invY + 66}" font-family="Arial, sans-serif" font-size="8.6" font-weight="bold" fill="#1e40af">P_nom AC: ${P_ac_kW.toFixed(2)} kW${!isMicro && invCount > 1 ? (' (' + invCount + '×' + invUnitKw.toFixed(1) + 'kW)') : ''} (${acVoltStr})</text>
     <text x="${invX + 90}" y="${invY + 83}" font-family="monospace" font-size="8" fill="#334155">I_ac_max: ${iAcStr} A · f = 50 Hz</text>
     <text x="${invX + 90}" y="${invY + 99}" font-family="Arial, sans-serif" font-size="8" fill="#334155">${isMicro ? ('MPPT por Módulo · η = ' + invEff + '% · cos φ = 1.0') : ('MPPT Integrado · η = ' + invEff + '% · cos φ = 1.0')}</text>
     <text x="${invX + 90}" y="${invY + 115}" font-family="Arial, sans-serif" font-size="7.8" fill="#475569">Anti-isla RD 1699/2011 · UNE-EN 50549</text>
@@ -2442,7 +2446,7 @@ function buildUnifilarSvg(D) {
   <g id="cuadro_ac">
     <rect x="${acX}" y="${acY}" width="${acW}" height="${acH}" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6" stroke-dasharray="6,3" rx="4"/>
     <rect x="${acX}" y="${acY}" width="${acW}" height="24" fill="#dcfce7" rx="3"/>
-    <text x="${acX + 10}" y="${acY + 16}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#14532d">${_uIsCgbt ? '4. CUADRO GENERAL DE PROTECCIÓN Y DISTRIBUCIÓN AC (-XAC)' : '4. CUADRO DE PROTECCIONES AC FV (-XFV) → CGBT'}</text>
+    <text x="${acX + 10}" y="${acY + 16}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#14532d">${(_uIsCgbt ? '4. CUADRO GENERAL AC (-XAC)' : '4. CUADRO AC FV (-XFV) → CGBT') + (!isMicro && invCount > 1 ? (' + SUBC. ' + invCount + ' INV.') : '')}</text>
 
     <!-- Línea de entrada al IGA (-F2) -->
     <line x1="${acX}" y1="${acBusY}" x2="848" y2="${acBusY}" stroke="#0f172a" stroke-width="2.2"/>
