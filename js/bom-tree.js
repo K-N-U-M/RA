@@ -1271,7 +1271,7 @@
           `).join('')
         : (tree.electrical.microinverters && tree.electrical.microinverters.length > 0
             ? tree.electrical.microinverters.map(mi => `
-                <div class="bom-subitem">⚡ ${mi.count}x ${mi.brand} ${mi.model} (${mi.kwNominal} kW) · <b>${mi.totalPriceEur.toLocaleString('es-ES')} €</b></div>
+                <div class="bom-subitem"><i data-lucide="zap" class="icon-sm"></i> ${mi.count}x ${mi.brand} ${mi.model} (${mi.kwNominal} kW) · <b>${mi.totalPriceEur.toLocaleString('es-ES')} €</b></div>
               `).join('')
             : '<div class="bom-subitem" style="color:var(--text-muted, #57606a); font-style:italic;">Sin inversores asignados</div>');
 
@@ -1381,22 +1381,22 @@
             ${invertersHtml}
             ${batteriesHtml}
             ${windHtml}
-            ${tree.electrical.optimizers ? `<div class="bom-subitem">⚡ ${tree.electrical.optimizers.count}x ${tree.electrical.optimizers.model} · <b>${tree.electrical.optimizers.totalCostEur} €</b></div>` : ''}
+            ${tree.electrical.optimizers ? `<div class="bom-subitem"><i data-lucide="zap" class="icon-sm"></i> ${tree.electrical.optimizers.count}x ${tree.electrical.optimizers.model} · <b>${tree.electrical.optimizers.totalCostEur} €</b></div>` : ''}
 
             <div class="bom-section-title">CABLEADO, CUADROS & TIERRAS</div>
-            ${tree.electrical.dcPanels && tree.electrical.dcPanels.length > 0 ? tree.electrical.dcPanels.map(p => `<div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('dc_protection')" style="cursor:pointer;" title="Clic para enfocar y seleccionar Cuadro DC en 3D">🔌 ${p.count}x ${p.model} — <b>${p.price} €</b></div>`).join('') : ''}
-            ${tree.electrical.acPanels && tree.electrical.acPanels.length > 0 ? tree.electrical.acPanels.map(p => `<div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('meter')" style="cursor:pointer;" title="Clic para enfocar y seleccionar Cuadro AC / Contador en 3D">🔌 ${p.count}x ${p.model} — <b>${p.price} €</b></div>`).join('') : ''}
-            ${tree.electrical.smartMeter ? `<div class="bom-subitem">📊 ${tree.electrical.smartMeter.model} — <b>${tree.electrical.smartMeter.price} €</b></div>` : ''}
-            ${tree.electrical.backupBox ? `<div class="bom-subitem">🔋 ${tree.electrical.backupBox.model} — <b>${tree.electrical.backupBox.price} €</b></div>` : ''}
-            <div class="bom-subitem">📏 Cable DC Strings: ${tree.electrical.cables[0] ? tree.electrical.cables[0].meters + 'm (' + tree.electrical.cables[0].secMm2 + 'mm²) · <b>' + tree.electrical.cables[0].totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €</b>' : '0m'}</div>
-            <div class="bom-subitem">🔌 Evacuación AC General: ${tree.electrical.cables[1] ? tree.electrical.cables[1].meters + 'm (' + tree.electrical.cables[1].secMm2 + 'mm²) · <b>' + tree.electrical.cables[1].totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €</b>' : '0m'}</div>
-            ${tree.electrical.cables.slice(2).map(c => `<div class="bom-subitem">🔌 ${c.type}: ${c.meters}m (${c.secMm2}mm²) · <b>${c.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>`).join('')}
+            ${tree.electrical.dcPanels && tree.electrical.dcPanels.length > 0 ? tree.electrical.dcPanels.map(p => `<div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('dc_protection')" style="cursor:pointer;" title="Clic para enfocar y seleccionar Cuadro DC en 3D"><i data-lucide="plug" class="icon-sm"></i> ${p.count}x ${p.model} — <b>${p.price} €</b></div>`).join('') : ''}
+            ${tree.electrical.acPanels && tree.electrical.acPanels.length > 0 ? tree.electrical.acPanels.map(p => `<div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('meter')" style="cursor:pointer;" title="Clic para enfocar y seleccionar Cuadro AC / Contador en 3D"><i data-lucide="plug" class="icon-sm"></i> ${p.count}x ${p.model} — <b>${p.price} €</b></div>`).join('') : ''}
+            ${tree.electrical.smartMeter ? `<div class="bom-subitem"><i data-lucide="bar-chart-2" class="icon-sm"></i> ${tree.electrical.smartMeter.model} — <b>${tree.electrical.smartMeter.price} €</b></div>` : ''}
+            ${tree.electrical.backupBox ? `<div class="bom-subitem"><i data-lucide="battery-charging" class="icon-sm"></i> ${tree.electrical.backupBox.model} — <b>${tree.electrical.backupBox.price} €</b></div>` : ''}
+            <div class="bom-subitem"><i data-lucide="ruler" class="icon-sm"></i> Cable DC Strings: ${tree.electrical.cables[0] ? tree.electrical.cables[0].meters + 'm (' + tree.electrical.cables[0].secMm2 + 'mm²) · <b>' + tree.electrical.cables[0].totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €</b>' : '0m'}</div>
+            <div class="bom-subitem"><i data-lucide="plug" class="icon-sm"></i> Evacuación AC General: ${tree.electrical.cables[1] ? tree.electrical.cables[1].meters + 'm (' + tree.electrical.cables[1].secMm2 + 'mm²) · <b>' + tree.electrical.cables[1].totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €</b>' : '0m'}</div>
+            ${tree.electrical.cables.slice(2).map(c => `<div class="bom-subitem"><i data-lucide="plug" class="icon-sm"></i> ${c.type}: ${c.meters}m (${c.secMm2}mm²) · <b>${c.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>`).join('')}
             ${tree.electrical.tray ? `<div class="bom-subitem">🪜 ${tree.electrical.tray.description}: ${tree.electrical.tray.meters}m · <b>${tree.electrical.tray.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
-            ${tree.electrical.acConduit ? `<div class="bom-subitem">🗜️ ${tree.electrical.acConduit.description}: ${tree.electrical.acConduit.meters}m · <b>${tree.electrical.acConduit.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
+            ${tree.electrical.acConduit ? `<div class="bom-subitem"><i data-lucide="wrench" class="icon-sm"></i> ${tree.electrical.acConduit.description}: ${tree.electrical.acConduit.meters}m · <b>${tree.electrical.acConduit.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
             ${tree.electrical.mc4Connectors ? `<div class="bom-subitem">🔗 ${tree.electrical.mc4Connectors.label || 'Parejas MC4'}: <b>${tree.electrical.mc4Connectors.pairs}x</b> · <b>${tree.electrical.mc4Connectors.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
             ${tree.electrical.mc4Jumpers ? `<div class="bom-subitem">🔗 ${tree.electrical.mc4Jumpers.type || 'Latiguillos MC4'}: <b>${tree.electrical.mc4Jumpers.count}x</b> · <b>${tree.electrical.mc4Jumpers.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
             ${tree.electrical.grounding && tree.electrical.grounding.length > 0 ? `<div class="bom-subitem">⏚ Puesta a Tierra: ${tree.electrical.grounding[0].earthRods} pica(s) + ${tree.electrical.grounding[0].earthWireM}m conductor Cu ${tree.electrical.grounding[0].earthSecMm2 || 6}mm² · <b>${tree.electrical.grounding[0].totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
-            ${tree.electrical.safetySignage ? `<div class="bom-subitem">⚠️ ${tree.electrical.safetySignage.description} · <b>${tree.electrical.safetySignage.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
+            ${tree.electrical.safetySignage ? `<div class="bom-subitem"><i data-lucide="alert-triangle" class="icon-sm"></i> ${tree.electrical.safetySignage.description} · <b>${tree.electrical.safetySignage.totalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</b></div>` : ''}
 
             <div class="bom-section-title">INSTALACIÓN, INGENIERÍA & MEDIOS</div>
             ${tree.laborAndSoftCosts && tree.laborAndSoftCosts.length > 0 ? tree.laborAndSoftCosts.map(item => `

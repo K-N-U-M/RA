@@ -311,7 +311,7 @@
     for (let i = 0; i < populated.length; i++) {
       const sA = populated[i];
       if (sA.mixedOrientation && !sA.hasMLPE) {
-        escalate('amber', `String ${sA.name} mezcla orientaciones distintas sin optimizador (activa ⚡)`);
+        escalate('amber', `String ${sA.name} mezcla orientaciones distintas sin optimizador (activa <i data-lucide="zap" class="icon-sm"></i>)`);
       }
       for (let j = i + 1; j < populated.length; j++) {
         const sB = populated[j];
@@ -510,7 +510,7 @@
     const target = strings.find(s => s.name === stringName);
     highlight3DByFilter(p => p.stringName === stringName, target ? target.color : '#38BDF8');
     if (typeof root.showStatus === 'function') {
-      root.showStatus(`🖌️ PINCEL 3D ACTIVO → Haz clic en placas para asignarlas a ${stringName} (Esc para salir)`, 3500);
+      root.showStatus(`<i data-lucide="paintbrush" class="icon-sm"></i> PINCEL 3D ACTIVO → Haz clic en placas para asignarlas a ${stringName} (Esc para salir)`, 3500);
     }
   }
 
@@ -537,7 +537,7 @@
     _renameEditorString = null;
     applyAndSync(false);
     if (typeof root.showStatus === 'function') {
-      root.showStatus(`🖌️ Nuevo string ${newId} listo en MPPT ${mc.stringToMppt[newId]}. Haz clic en las placas 3D para rellenarlo.`, 3500);
+      root.showStatus(`<i data-lucide="paintbrush" class="icon-sm"></i> Nuevo string ${newId} listo en MPPT ${mc.stringToMppt[newId]}. Haz clic en las placas 3D para rellenarlo.`, 3500);
     }
   }
 
@@ -591,7 +591,7 @@
 
     applyAndSync(true);
     if (typeof root.showStatus === 'function') {
-      root.showStatus(`🖌️ Módulo añadido a ${_brushString} (${targetCs.panelKeys.length} módulos). Esc para finalizar.`, 2200);
+      root.showStatus(`<i data-lucide="paintbrush" class="icon-sm"></i> Módulo añadido a ${_brushString} (${targetCs.panelKeys.length} módulos). Esc para finalizar.`, 2200);
     }
     return true;
   }
@@ -1001,7 +1001,7 @@
     const lockBtnStyle = mc.locked
       ? 'background:rgba(245,158,11,0.2);border:1px solid #F59E0B;color:#FBBF24;'
       : 'background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.4);color:#38BDF8;';
-    const lockLabel = mc.locked ? '🔒 MODO MANUAL' : '🔓 MODO AUTO';
+    const lockLabel = mc.locked ? '<i data-lucide="lock" class="icon-sm"></i> MODO MANUAL' : '<i data-lucide="unlock" class="icon-sm"></i> MODO AUTO';
 
     let selectedModCount = 0;
     strings.forEach(s => { if (_selectedStrings.has(s.name)) selectedModCount += s.count; });
@@ -1009,7 +1009,7 @@
     const brushBannerHtml = _brushString ? `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;padding:6px 8px;background:rgba(56,189,248,0.16);border:1px solid #38BDF8;border-radius:5px;">
         <span style="font-size:9px;font-weight:800;color:#E0F2FE;">
-          🖌️ Pincel 3D en <b>${escapeHtml(_brushString)}</b>: haz clic en las placas 3D
+          <i data-lucide="paintbrush" class="icon-sm"></i> Pincel 3D en <b>${escapeHtml(_brushString)}</b>: haz clic en las placas 3D
         </span>
         <button type="button" data-action="stop-brush" style="padding:2px 7px;border-radius:4px;font-size:8.5px;font-weight:900;cursor:pointer;background:#0F172A;border:1px solid #38BDF8;color:#38BDF8;">
           Finalizar (Esc)
@@ -1120,21 +1120,21 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:3px;margin-top:4px;padding-top:3px;border-top:1px dashed rgba(255,255,255,0.07);">
                   <button type="button" data-action="toggle-brush" data-string="${escapeHtml(s.name)}" title="Pintar módulos en el mapa 3D hacia este string"
-                          style="padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;${brushBtnStyle}">🖌️</button>
+                          style="padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;${brushBtnStyle}"><i data-lucide="paintbrush" class="icon-sm"></i></button>
                   <button type="button" data-action="open-rename" data-string="${escapeHtml(s.name)}" title="Renombrar y cambiar color"
-                          style="padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#CBD5E1;">✏️</button>
+                          style="padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#CBD5E1;"><i data-lucide="pencil" class="icon-sm"></i></button>
                   ${s.count > 0 ? `
                     <button type="button" data-action="reverse-string" data-string="${escapeHtml(s.name)}" title="Invertir polaridad [+ IN] ↔ [- OUT]"
                             style="padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;${revBtnStyle}">⇄</button>
                     <button type="button" data-action="toggle-mlpe" data-string="${escapeHtml(s.name)}" title="Activar/desactivar optimizador por string"
-                            style="padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;${mlpeBtnStyle}">⚡${s.hasMLPE ? ' MLPE' : ''}</button>
+                            style="padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;${mlpeBtnStyle}"><i data-lucide="zap" class="icon-sm"></i>${s.hasMLPE ? ' MLPE' : ''}</button>
                   ` : `
                     <button type="button" data-action="delete-empty" data-string="${escapeHtml(s.name)}" title="Eliminar string vacío"
                             style="margin-left:auto;padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#FCA5A5;">🗑️</button>
                   `}
                   ${s.count >= 2 ? `
                     <button type="button" data-action="open-split" data-string="${escapeHtml(s.name)}" title="Dividir string eligiendo módulo exacto"
-                            style="margin-left:auto;padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);color:#38BDF8;">✂️</button>
+                            style="margin-left:auto;padding:1px 5px;border-radius:3px;font-size:8.5px;cursor:pointer;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);color:#38BDF8;"><i data-lucide="scissors" class="icon-sm"></i></button>
                   ` : ''}
                 </div>
                 ${splitEditorHtml}
@@ -1215,7 +1215,7 @@
     container.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:5px;">
         <div style="display:flex;align-items:center;gap:5px;">
-          <span style="font-size:10px;font-weight:900;color:#38BDF8;">⚡ MATRIZ INVERSOR / MPPT</span>
+          <span style="font-size:10px;font-weight:900;color:#38BDF8;"><i data-lucide="zap" class="icon-sm"></i> MATRIZ INVERSOR / MPPT</span>
         </div>
         <div style="display:flex;align-items:center;gap:4px;">
           <button type="button" data-action="toggle-lock" style="padding:2px 6px;border-radius:4px;font-size:8.5px;font-weight:900;cursor:pointer;${lockBtnStyle}">
@@ -1230,7 +1230,7 @@
       ${brushBannerHtml}
       ${actionBarHtml}
       <div style="font-size:8px;color:#94A3B8;margin-bottom:2px;">
-        Arrastra strings o usa las herramientas (🖌️ pincel 3D · ⇄ invertir · ✏️ nombre/color · ⚡ optimizador · ✂️ corte exacto).
+        Arrastra strings o usa las herramientas (<i data-lucide="paintbrush" class="icon-sm"></i> pincel 3D · ⇄ invertir · <i data-lucide="pencil" class="icon-sm"></i> nombre/color · <i data-lucide="zap" class="icon-sm"></i> optimizador · <i data-lucide="scissors" class="icon-sm"></i> corte exacto).
       </div>
       ${invertersHtml}
     `;
