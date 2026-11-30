@@ -1334,7 +1334,7 @@
 
     #ra-solar-fab-btn {
       position: fixed;
-      top: 148px;
+      top: 176px !important;
       right: 20px;
       border: 1.5px solid rgba(245, 158, 11, 0.55);
       border-radius: 50% !important;
@@ -1350,6 +1350,7 @@
     }
 
     #ra-outliner-fab-btn {
+      top: 232px !important;
       border: 1.5px solid rgba(56, 189, 248, 0.55);
       border-radius: 50% !important;
     }
@@ -1359,6 +1360,7 @@
     }
 
     #ra-bom-fab-btn {
+      top: 288px !important;
       border: 1.5px solid rgba(16, 185, 129, 0.55);
       border-radius: 50% !important;
     }
