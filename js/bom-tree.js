@@ -1267,7 +1267,7 @@
 
       let invertersHtml = tree.electrical.inverters.length > 0 
         ? tree.electrical.inverters.map(inv => `
-            <div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('inverter')" style="cursor:pointer;" title="Clic para enfocar y seleccionar inversor en 3D">🔄 ${inv.count}x ${inv.brand} ${inv.model} (${inv.kwNominal} kW${inv.count > 1 ? ' c/u · ' + (inv.kwNominal * inv.count).toFixed(1) + ' kW total' : ''}) · <b>${inv.totalPriceEur.toLocaleString('es-ES')} €</b></div>
+            <div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToElectrical('inverter')" style="cursor:pointer;" title="Clic para enfocar y seleccionar inversor en 3D"><i data-lucide="refresh-cw" class="icon-sm"></i> ${inv.count}x ${inv.brand} ${inv.model} (${inv.kwNominal} kW${inv.count > 1 ? ' c/u · ' + (inv.kwNominal * inv.count).toFixed(1) + ' kW total' : ''}) · <b>${inv.totalPriceEur.toLocaleString('es-ES')} €</b></div>
           `).join('')
         : (tree.electrical.microinverters && tree.electrical.microinverters.length > 0
             ? tree.electrical.microinverters.map(mi => `
@@ -1283,14 +1283,14 @@
         
       let windHtml = (tree.wind && Array.isArray(tree.wind.grouped) && tree.wind.grouped.length > 0)
         ? tree.wind.grouped.map(w => `
-            <div class="bom-subitem">💨 ${w.count}x ${w.brand} ${w.model} (${w.kwNominal} kW · H=${w.hubHeightM}m · ${w.unitPrice.toLocaleString('es-ES')} €/ud) · <b>${w.totalPriceEur.toLocaleString('es-ES')} €</b></div>
+            <div class="bom-subitem"><i data-lucide="wind" class="icon-sm"></i> ${w.count}x ${w.brand} ${w.model} (${w.kwNominal} kW · H=${w.hubHeightM}m · ${w.unitPrice.toLocaleString('es-ES')} €/ud) · <b>${w.totalPriceEur.toLocaleString('es-ES')} €</b></div>
           `).join('')
         : '';
 
       let obstaclesHtml = (tree.obstacles && tree.obstacles.length > 0)
         ? tree.obstacles.map(obs => `
             <div class="bom-subitem bom-interactive-item" onclick="BOMTreeEngine.flyToObstacle('${obs.id}')" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center;" title="Clic para enfocar cámara">
-              <span>🛑 ${obs.name} (${obs.type})</span>
+              <span><i data-lucide="octagon-alert" class="icon-sm"></i> ${obs.name} (${obs.type})</span>
               <span style="font-size: 10px; color:#57606a;">${obs.dimensions}</span>
             </div>
           `).join('')
@@ -1473,7 +1473,8 @@
       this.renderHUD();
       const hudEl = document.getElementById('ra-bom-tree-hud');
       if (hudEl) {
-        hudEl.style.display = 'flex';
+        if (typeof window !== "undefined" && window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
+      hudEl.style.display = 'flex';
         if (typeof window.bringToFront === 'function') window.bringToFront(hudEl);
         hudEl.classList.remove('minimized');
         hudEl.classList.add('mobile-active');
