@@ -276,7 +276,7 @@ window.RA_App = window.RA_App || {};
   <!-- INDICADOR FLOTANTE DE CARGA Y RESILIENCIA DE GEOMETRÍA 3D -->
   <div id="ra-3d-tiles-loading" role="status" aria-live="polite">
     <div class="tiles-spinner" id="ra-3d-tiles-spinner"></div>
-    <span class="tiles-error-icon" id="ra-3d-tiles-err-icon" aria-hidden="true" style="display:none;">⚠️</span>
+    <span class="tiles-error-icon" id="ra-3d-tiles-err-icon" aria-hidden="true" style="display:none;"><i data-lucide="alert-triangle" class="icon-sm"></i></span>
     <div class="tiles-loading-text">
       <span id="ra-3d-tiles-msg">Cargando fotogrametría 3D y cubiertas...</span>
       <span class="tiles-loading-badge" id="ra-3d-tiles-count">0 tiles</span>
@@ -339,7 +339,7 @@ window.RA_App = window.RA_App || {};
       </svg>
     </span>
     <div class="ra-fab-tooltip">
-      <div class="ra-fab-tooltip-title" style="color:#F59E0B;">☀️ Simulación Solar</div>
+      <div class="ra-fab-tooltip-title" style="color:#F59E0B;"><i data-lucide="sun" class="icon-sm"></i> Simulación Solar</div>
       <div class="ra-fab-tooltip-desc">Controla la fecha, hora del día y la posición del Sol para ver el movimiento de sombras en tiempo real sobre tu cubierta.</div>
     </div>
   </button>
@@ -354,7 +354,7 @@ window.RA_App = window.RA_App || {};
       </svg>
     </span>
     <div class="ra-fab-tooltip">
-      <div class="ra-fab-tooltip-title" style="color:#38BDF8;">🗂️ Árbol de Proyecto (Escena)</div>
+      <div class="ra-fab-tooltip-title" style="color:#38BDF8;"><i data-lucide="layers" class="icon-sm"></i> Árbol de Proyecto (Escena)</div>
       <div class="ra-fab-tooltip-desc">Explora la jerarquía de edificios 3D, planos, faldones, obstáculos y componentes colocados en el visor.</div>
     </div>
   </button>
@@ -376,7 +376,7 @@ window.RA_App = window.RA_App || {};
       </svg>
     </span>
     <div class="ra-fab-tooltip">
-      <div class="ra-fab-tooltip-title" style="color:#34D399;">📐 Árbol de Mediciones (BOM)</div>
+      <div class="ra-fab-tooltip-title" style="color:#34D399;"><i data-lucide="ruler" class="icon-sm"></i> Árbol de Mediciones (BOM)</div>
       <div class="ra-fab-tooltip-desc">Desglose métrico y presupuesto en vivo: módulos, perfilería de aluminio, grapas, cableado, protecciones y costes.</div>
     </div>
   </button>
@@ -576,7 +576,7 @@ window.RA_App = window.RA_App || {};
                 </div>
                 <div style="margin-top:5px;font-size: 10px;color:rgba(148,163,184,0.7);line-height:1.4;">
                   <b style="color:var(--amber-400);">Eje X (Rojo)</b> = direcc. filas de paneles &nbsp;|&nbsp;
-                  <b style="color:#22C55E;">Eje Y (🟢)</b> = direcc. columnas
+                  <b style="color:#22C55E;">Eje Y (<i data-lucide="circle" class="icon-sm"></i>)</b> = direcc. columnas
                 </div>
               </div>
 
@@ -665,8 +665,8 @@ window.RA_App = window.RA_App || {};
 
                 <!-- Presets Rápidos: Naves Industriales y Plantas -->
                 <div style="display:flex;gap:4px;margin-bottom:2px;">
-                  <button type="button" class="doc-mini-btn" onclick="setBuildingHeightPreset(5.5, 'Nave Estándar')" style="flex:1;text-align:center;padding:3px 2px;" title="Nave Industrial Estándar (5.5m)">🏭 Nave (5.5m)</button>
-                  <button type="button" class="doc-mini-btn" onclick="setBuildingHeightPreset(7.5, 'Nave Alta')" style="flex:1;text-align:center;padding:3px 2px;" title="Nave Logística / Puente Grúa (7.5m)">🏭 Nave (7.5m)</button>
+                  <button type="button" class="doc-mini-btn" onclick="setBuildingHeightPreset(5.5, 'Nave Estándar')" style="flex:1;text-align:center;padding:3px 2px;" title="Nave Industrial Estándar (5.5m)"><i data-lucide="factory" class="icon-sm"></i> Nave (5.5m)</button>
+                  <button type="button" class="doc-mini-btn" onclick="setBuildingHeightPreset(7.5, 'Nave Alta')" style="flex:1;text-align:center;padding:3px 2px;" title="Nave Logística / Puente Grúa (7.5m)"><i data-lucide="factory" class="icon-sm"></i> Nave (7.5m)</button>
                 </div>
                 <div style="display:flex;gap:4px;margin-bottom:2px;">
                   <button type="button" class="doc-mini-btn" onclick="setBuildingFloors(1)" style="flex:1;text-align:center;padding:3px 2px;" title="1 Planta (3.0m)">1 Pl (3m)</button>
@@ -678,7 +678,7 @@ window.RA_App = window.RA_App || {};
                 <!-- Dimensiones Paramétricas (para edificios rectangulares) -->
                 <div id="bld-rect-dimensions-box" style="display:none;padding:6px;background:rgba(99,102,241,0.12);border:1px solid rgba(129,140,248,0.3);border-radius:6px;margin-bottom:2px;">
                   <div style="font-size: 10px;font-weight:bold;color:#818cf8;display:flex;justify-content:space-between;margin-bottom:4px;">
-                    <span>📐 DIMENSIONES PARAMÉTRICAS:</span>
+                    <span><i data-lucide="ruler" class="icon-sm"></i> DIMENSIONES PARAMÉTRICAS:</span>
                     <span id="bld-rect-area-badge" style="color:#a5b4fc;font-weight:normal;">0 m²</span>
                   </div>
                   <div style="display:flex;gap:6px;align-items:center;">
@@ -696,7 +696,7 @@ window.RA_App = window.RA_App || {};
                 <!-- Inspector Paramétrico de Edificios en L (Ángulo, Alas y Catálogo de Cubiertas) -->
                 <div id="bld-l-parametric-box" style="display:none;flex-direction:column;gap:6px;padding:7px;background:rgba(16,185,129,0.10);border:1px solid rgba(52,211,153,0.35);border-radius:6px;margin-bottom:2px;">
                   <div style="font-size:10px;font-weight:800;color:#34d399;display:flex;justify-content:space-between;align-items:center;">
-                    <span>📐 EDIFICIO EN L PARAMÉTRICO</span>
+                    <span><i data-lucide="ruler" class="icon-sm"></i> EDIFICIO EN L PARAMÉTRICO</span>
                     <span id="bld-l-angle-badge" style="background:rgba(16,185,129,0.22);color:#a7f3d0;padding:1px 6px;border-radius:3px;font-weight:700;">90°</span>
                   </div>
 
@@ -775,22 +775,22 @@ window.RA_App = window.RA_App || {};
                 <!-- Sistema de Ejes de Coordenadas del Edificio (Alineado a Lados de Construcción vs Brújula) -->
                 <div id="bld-axes-box" style="padding:6px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:6px;margin-bottom:2px;display:flex;flex-direction:column;gap:4px;">
                   <div style="font-size:10px;font-weight:700;color:#34d399;display:flex;justify-content:space-between;align-items:center;">
-                    <span>🧭 EJES DE COORDENADAS:</span>
+                    <span><i data-lucide="compass" class="icon-sm"></i> EJES DE COORDENADAS:</span>
                     <span id="bld-axis-azimuth-badge" style="color:#a7f3d0;font-weight:600;font-size:9.5px;">Eje X: --°</span>
                   </div>
                   <div style="display:flex;gap:4px;">
                     <button type="button" id="bld-axis-mode-wall" class="doc-mini-btn" onclick="if(typeof setBuildingAxisMode==='function') setBuildingAxisMode('wall');" style="flex:1;text-align:center;padding:3px 4px;background:rgba(16,185,129,0.25);border-color:#10b981;color:#6ee7b7;font-weight:600;" title="Alinear flechas X/Y con los muros reales del edificio">
-                      🏢 Lados del Edificio
+                      <i data-lucide="building-2" class="icon-sm"></i> Lados del Edificio
                     </button>
                     <button type="button" id="bld-axis-mode-compass" class="doc-mini-btn" onclick="if(typeof setBuildingAxisMode==='function') setBuildingAxisMode('compass');" style="flex:1;text-align:center;padding:3px 4px;background:rgba(15,23,42,0.6);border-color:rgba(255,255,255,0.12);color:#94a3b8;" title="Usar ejes geográficos Este-Oeste / Norte-Sur">
-                      🧭 Brújula (N-S)
+                      <i data-lucide="compass" class="icon-sm"></i> Brújula (N-S)
                     </button>
                   </div>
                   <div id="bld-axis-wall-controls" style="display:flex;justify-content:space-between;align-items:center;gap:4px;padding-top:2px;">
                     <span id="bld-axis-edge-label" style="font-size:9.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Muro #1</span>
                     <div style="display:flex;gap:3px;">
                       <button type="button" class="doc-mini-btn" onclick="if(typeof cycleBuildingReferenceWall==='function') cycleBuildingReferenceWall(-1);" style="padding:2px 6px;font-size:9.5px;" title="Muro anterior">◀</button>
-                      <button type="button" class="doc-mini-btn" onclick="if(typeof cycleBuildingReferenceWall==='function') cycleBuildingReferenceWall(1);" style="padding:2px 6px;font-size:9.5px;border-color:#10b981;color:#6ee7b7;" title="Cambiar qué lado del edificio manda como eje principal">🔄 Cambiar Lado</button>
+                      <button type="button" class="doc-mini-btn" onclick="if(typeof cycleBuildingReferenceWall==='function') cycleBuildingReferenceWall(1);" style="padding:2px 6px;font-size:9.5px;border-color:#10b981;color:#6ee7b7;" title="Cambiar qué lado del edificio manda como eje principal"><i data-lucide="refresh-cw" class="icon-sm"></i> Cambiar Lado</button>
                     </div>
                   </div>
                 </div>
@@ -995,10 +995,10 @@ window.RA_App = window.RA_App || {};
 
             
             <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">
-              <button class="btn-action-emerald" onclick="wpContinueToObstacles()" style="width:100%;">
+              <button class="btn-action-emerald" onclick="wpContinueToObstacles()" style="display:none;width:100%;">
                 <span><i data-lucide="blocks" class="icon-sm"></i> CONTINUAR A OBSTÁCULOS 3D (1.3) <i data-lucide="arrow-right" class="icon-sm"></i></span>
               </button>
-              <button type="button" class="doc-mini-btn" onclick="wpGoToStep(2)" style="text-align:center;font-size: 10px;color:var(--text-slate-400);background:transparent;border:none;cursor:pointer;padding:4px;" title="Ir al Paso 2 si la cubierta no requiere chimeneas u obstáculos">
+              <button type="button" class="doc-mini-btn" onclick="wpGoToStep(2)" style="display:none;text-align:center;font-size: 10px;color:var(--text-slate-400);background:transparent;border:none;cursor:pointer;padding:4px;" title="Ir al Paso 2 si la cubierta no requiere chimeneas u obstáculos">
                 <span>Saltar directamente a Campo Solar (Paso 2) →</span>
               </button>
             </div>
@@ -1140,10 +1140,10 @@ window.RA_App = window.RA_App || {};
             <!-- Subtabs Paso 2: Solar FV vs Eólica -->
             <div id="wp-step2-gen-tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px;background:rgba(15,23,42,0.85);padding:3px;border-radius:8px;border:1px solid rgba(51,65,85,0.7);box-shadow:inset 0 1px 3px rgba(0,0,0,0.4);">
               <button type="button" class="step2-gen-tab-btn tab-solar active" id="step2-tab-solar" onclick="wpSwitchGenTab('solar')" style="border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.15);color:#FBBF24;padding:6px 10px;font-size:11px;font-weight:700;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 0 12px rgba(245,158,11,0.18);">
-                <i data-lucide="sun" class="icon-sm"></i> ☀️ SOLAR (FV)
+                <i data-lucide="sun" class="icon-sm"></i> <i data-lucide="sun" class="icon-sm"></i> SOLAR (FV)
               </button>
               <button type="button" class="step2-gen-tab-btn tab-wind" id="step2-tab-wind" onclick="wpSwitchGenTab('wind')" style="border:1px solid transparent;background:transparent;color:#94A3B8;padding:6px 10px;font-size:11px;font-weight:600;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
-                <i data-lucide="wind" class="icon-sm"></i> 💨 EÓLICA
+                <i data-lucide="wind" class="icon-sm"></i> <i data-lucide="wind" class="icon-sm"></i> EÓLICA
               </button>
             </div>
             <div id="wp-step2-wind-panel" style="display:none;"></div>
@@ -1290,7 +1290,7 @@ window.RA_App = window.RA_App || {};
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                       <span style="font-size: 10px;color:var(--text-slate-300);font-weight:600;"><i data-lucide="compass" class="icon-sm"></i> ALINEACIÓN DE REJILLA:</span>
                       <button type="button" id="faldon-align-plane-btn" class="doc-mini-btn" style="padding:2px 6px;font-size: 10px;font-weight:bold;color:#38BDF8;border-color:rgba(56,189,248,0.3);background:rgba(56,189,248,0.12);" onclick="wpTogglePolyPlaneAlignment(WP.selectedPolyIdx)">
-                        🔒 PLANO CAD (P1→P2)
+                        <i data-lucide="lock" class="icon-sm"></i> PLANO CAD (P1→P2)
                       </button>
                     </div>
                   </div>
@@ -1311,7 +1311,7 @@ window.RA_App = window.RA_App || {};
 
                   <!-- Botón de Auto-Optimización Multivariable Solar (kWh/año) -->
                   <button type="button" class="btn-action-primary" onclick="if(window.RASolarOptimizer) window.RASolarOptimizer.openOptimizerModal(WP.selectedPolyIdx);" style="width:100%;margin-bottom:6px;padding:6px 8px;font-size: 10px;background:linear-gradient(135deg, rgba(16,185,129,0.25), rgba(6,78,59,0.35));border:1px solid #10B981;color:#A7F3D0;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;box-shadow:0 2px 10px rgba(16,185,129,0.15);" title="Sondeo automático de combinaciones (Inclinación × Orientación × Pitch) para maximizar la producción neta anual en kWh">
-                    <i data-lucide="zap" class="icon-sm"></i> ⚡ AUTO-OPTIMIZAR CAMPO SOLAR (kWh/año)
+                    <i data-lucide="zap" class="icon-sm"></i> <i data-lucide="zap" class="icon-sm"></i> AUTO-OPTIMIZAR CAMPO SOLAR (kWh/año)
                   </button>
 
                   <!-- Comparador de Orientación Vertical / Horizontal / Híbrido Mixto -->
@@ -1432,7 +1432,7 @@ window.RA_App = window.RA_App || {};
                     <!-- Telemetría de Producción en Vivo + Punto Dulce + Candado de Filas -->
                     <div id="faldon-live-yield-box" style="background:linear-gradient(135deg, rgba(16,185,129,0.10), rgba(15,23,42,0.75));border:1px solid rgba(16,185,129,0.28);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;">
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                        <span style="font-size:10px;font-weight:800;color:#E2E8F0;letter-spacing:0.3px;">⚡ SINTONIZADOR SOLAR EN VIVO</span>
+                        <span style="font-size:10px;font-weight:800;color:#E2E8F0;letter-spacing:0.3px;"><i data-lucide="zap" class="icon-sm"></i> SINTONIZADOR SOLAR EN VIVO</span>
                         <span id="faldon-live-sweetspot-badge" style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,0.18);color:#34D399;border:1px solid rgba(16,185,129,0.35);font-family:monospace;">EN VIVO</span>
                       </div>
                       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
@@ -1451,18 +1451,18 @@ window.RA_App = window.RA_App || {};
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:2px;border-top:1px solid rgba(255,255,255,0.06);">
                         <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:#CBD5E1;cursor:pointer;user-select:none;" title="Mantiene fijo el pasillo entre filas al cambiar la inclinación para que no bailen ni desaparezcan placas">
                           <input id="faldon-lock-row-pitch-chk" type="checkbox" style="accent-color:#10B981;cursor:pointer;margin:0;" onchange="if (typeof wpTogglePolyLockRowPitch === 'function') wpTogglePolyLockRowPitch(WP.selectedPolyIdx, this.checked);" />
-                          <span>🔒 Fijar nº placas al inclinar</span>
+                          <span><i data-lucide="lock" class="icon-sm"></i> Fijar nº placas al inclinar</span>
                         </label>
                         <select aria-label="Ventana libre de sombra entre filas" id="faldon-row-pitch-window-sel" style="font-size:9px;padding:1px 3px;background:#0f172a;color:#CBD5E1;border:1px solid rgba(255,255,255,0.15);border-radius:4px;" title="Ventana horaria libre de sombra entre filas el 21 de diciembre (más horas = más pasillo, menos placas y menos pérdidas)" onchange="if (typeof wpSetPolyRowPitchWindow === 'function') wpSetPolyRowPitchWindow(WP.selectedPolyIdx, parseFloat(this.value));">
-                          <option value="2">☀️ 10-14 h (CTE)</option>
-                          <option value="2.5">☀️ 9:30-14:30 h</option>
-                          <option value="3">☀️ 9-15 h</option>
+                          <option value="2"><i data-lucide="sun" class="icon-sm"></i> 10-14 h (CTE)</option>
+                          <option value="2.5"><i data-lucide="sun" class="icon-sm"></i> 9:30-14:30 h</option>
+                          <option value="3"><i data-lucide="sun" class="icon-sm"></i> 9-15 h</option>
                         </select>
                       </div>
                       <div style="display:flex;align-items:center;gap:6px;padding-top:3px;border-top:1px solid rgba(255,255,255,0.06);">
                         <label for="faldon-ignore-tiles-shadows-chk" style="display:flex;align-items:center;gap:5px;font-size:10px;color:#CBD5E1;cursor:pointer;user-select:none;" title="Ignora las sombras arrojadas por la malla o tiles 3D de fotogrametría (ej. árboles o chimeneas que ya no existen). Mantiene las sombras de obstáculos y edificios dibujados en el proyecto.">
                           <input id="faldon-ignore-tiles-shadows-chk" type="checkbox" style="accent-color:#10B981;cursor:pointer;margin:0;" onchange="if (typeof wpTogglePolyIgnoreTilesShadows === 'function') wpTogglePolyIgnoreTilesShadows(WP.selectedPolyIdx, this.checked);" />
-                          <span>🛡️ Ignorar sombras de malla 3D (Tiles)</span>
+                          <span><i data-lucide="shield-check" class="icon-sm"></i> Ignorar sombras de malla 3D (Tiles)</span>
                         </label>
                       </div>
                     </div>
@@ -1919,9 +1919,9 @@ window.RA_App = window.RA_App || {};
                 <span style="font-weight:900;color:#fff;"><i data-lucide="check-circle-2" class="icon-sm" style="color:var(--emerald-400);"></i> CHECKLIST INGENIERÍA:</span>
               </div>
               <div style="display:flex;gap:5px;align-items:center;font-size: 10px;">
-                <span id="step4-chk-inverter" style="background:rgba(56,189,248,0.15);color:#38BDF8;padding:2px 6px;border-radius:4px;border:1px solid rgba(56,189,248,0.3);font-weight:700;">⚡ Inversor</span>
-                <span id="step4-chk-strings" style="background:rgba(245,158,11,0.15);color:var(--amber-400);padding:2px 6px;border-radius:4px;border:1px solid rgba(245,158,11,0.3);font-weight:700;">📏 Strings MPPT</span>
-                <span id="step4-chk-rebt" style="background:rgba(16,185,129,0.15);color:#10B981;padding:2px 6px;border-radius:4px;border:1px solid rgba(16,185,129,0.3);font-weight:700;">🛡️ REBT ≤ 1.5%</span>
+                <span id="step4-chk-inverter" style="background:rgba(56,189,248,0.15);color:#38BDF8;padding:2px 6px;border-radius:4px;border:1px solid rgba(56,189,248,0.3);font-weight:700;"><i data-lucide="zap" class="icon-sm"></i> Inversor</span>
+                <span id="step4-chk-strings" style="background:rgba(245,158,11,0.15);color:var(--amber-400);padding:2px 6px;border-radius:4px;border:1px solid rgba(245,158,11,0.3);font-weight:700;"><i data-lucide="ruler" class="icon-sm"></i> Strings MPPT</span>
+                <span id="step4-chk-rebt" style="background:rgba(16,185,129,0.15);color:#10B981;padding:2px 6px;border-radius:4px;border:1px solid rgba(16,185,129,0.3);font-weight:700;"><i data-lucide="shield-check" class="icon-sm"></i> REBT ≤ 1.5%</span>
               </div>
             </div>
 
@@ -1968,10 +1968,10 @@ window.RA_App = window.RA_App || {};
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
                   <button type="button" id="step3-grid-single-phase" class="doc-mini-btn" onclick="wpSetGridSupply('single_phase')" style="padding:6px 4px;font-size:10px;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.25);color:#cbd5e1;cursor:pointer;">
-                    <span>⚡ Monofásica (230 V)</span>
+                    <span><i data-lucide="zap" class="icon-sm"></i> Monofásica (230 V)</span>
                   </button>
                   <button type="button" id="step3-grid-three-phase" class="doc-mini-btn active" onclick="wpSetGridSupply('three_phase')" style="padding:6px 4px;font-size:10px;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(16,185,129,0.3);border:1px solid #10B981;color:#34D399;cursor:pointer;">
-                    <span>⚡⚡⚡ Trifásica (400 V)</span>
+                    <span><i data-lucide="zap" class="icon-sm"></i><i data-lucide="zap" class="icon-sm"></i><i data-lucide="zap" class="icon-sm"></i> Trifásica (400 V)</span>
                   </button>
                 </div>
                 <!-- Aviso normativo reactivo RD 1699/2011 Art. 12.2 -->
@@ -1980,11 +1980,11 @@ window.RA_App = window.RA_App || {};
                 <div style="display:flex;flex-direction:column;gap:4px;margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);font-size:9.5px;color:#cbd5e1;">
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" title="Exige descargadores Tipo 1+2 (Iimp 12,5 kA) en CC y CA según CTE SUA 8 y REBT ITC-BT-23">
                     <input type="checkbox" id="step4-chk-lightning-rod" onchange="if(typeof wpSetProtectionOption==='function') wpSetProtectionOption('hasExternalLightningRod', this.checked)" style="accent-color:#f59e0b;cursor:pointer;">
-                    <span>⚡ Edificio con pararrayos exterior (SPD Tipo 1+2)</span>
+                    <span><i data-lucide="zap" class="icon-sm"></i> Edificio con pararrayos exterior (SPD Tipo 1+2)</span>
                   </label>
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;" title="Incluye cuadro conmutador ATS de respaldo para cargas críticas cuando hay batería instalada">
                     <input type="checkbox" id="step4-chk-backup-box" checked onchange="if(typeof wpSetProtectionOption==='function') wpSetProtectionOption('includeBackupBox', this.checked)" style="accent-color:#10b981;cursor:pointer;">
-                    <span>🔋 Incluir cuadro Backup / Respaldo (si lleva batería)</span>
+                    <span><i data-lucide="battery-charging" class="icon-sm"></i> Incluir cuadro Backup / Respaldo (si lleva batería)</span>
                   </label>
                 </div>
               </div>
@@ -2001,15 +2001,15 @@ window.RA_App = window.RA_App || {};
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
                   <button type="button" id="step3-topo-inverter" class="doc-mini-btn active" onclick="step3SetTopology('inverter')" style="padding:6px 2px;font-size: 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;">
-                    <span style="font-weight:800;">⚡ Inversor String</span>
+                    <span style="font-weight:800;"><i data-lucide="zap" class="icon-sm"></i> Inversor String</span>
                     <span style="font-size:8.5px;opacity:0.75;font-weight:normal;">Convencional Puro</span>
                   </button>
                   <button type="button" id="step3-topo-optim" class="doc-mini-btn" onclick="step3SetTopology('optimizer')" style="padding:6px 2px;font-size: 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;">
-                    <span style="font-weight:800;">⚙️ Inversor + MLPE</span>
+                    <span style="font-weight:800;"><i data-lucide="settings" class="icon-sm"></i> Inversor + MLPE</span>
                     <span style="font-size:8.5px;opacity:0.75;font-weight:normal;">Inversor + Optimizadores</span>
                   </button>
                   <button type="button" id="step3-topo-micro" class="doc-mini-btn" onclick="step3SetTopology('microinverter')" style="padding:6px 2px;font-size: 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;">
-                    <span style="font-weight:800;">🖲️ Microinversores</span>
+                    <span style="font-weight:800;"><i data-lucide="cpu" class="icon-sm"></i> Microinversores</span>
                     <span style="font-size:8.5px;opacity:0.75;font-weight:normal;">Conversión AC en panel</span>
                   </button>
                 </div>
@@ -2052,8 +2052,8 @@ window.RA_App = window.RA_App || {};
                   <span style="font-size: 10px;font-weight:700;color:#FBBF24;"><i data-lucide="settings" class="icon-sm"></i> Optimizadores DC/DC (MLPE):</span>
                   <div style="display:flex;align-items:center;gap:4px;">
                     <select id="step3-sel-optimizer-coverage" onchange="if(window.solarProjectConfig){ window.solarProjectConfig.optimizerCoverage = this.value; step3UpdateHardwareSelection(); }" style="background:rgba(0,0,0,0.4);border:1px solid rgba(245,158,11,0.3);border-radius:4px;color:#FBBF24;font-size:9px;font-weight:700;padding:2px 4px;outline:none;" title="Selecciona si los optimizadores se aplican solo a placas con sombra o a todo el tejado">
-                      <option value="selective" selected>🎯 Selectivo (Sombra >8%)</option>
-                      <option value="full">🌐 Integral (100% de placas)</option>
+                      <option value="selective" selected><i data-lucide="crosshair" class="icon-sm"></i> Selectivo (Sombra >8%)</option>
+                      <option value="full"><i data-lucide="globe" class="icon-sm"></i> Integral (100% de placas)</option>
                     </select>
                     <button type="button" class="doc-mini-btn" onclick="step3EditCurrentEquipment('optimizers')" style="font-size: 10px;padding:2px 6px;color:#FBBF24;"><i data-lucide="edit-2" class="icon-sm"></i> Ficha</button>
                   </div>
@@ -2242,8 +2242,8 @@ window.RA_App = window.RA_App || {};
                 <span class="card-tag" style="background:rgba(56,189,248,0.15);color:#38BDF8;font-size: 10px;">UNE-EN 62305</span>
               </div>
               <select id="step4-string-wiring-topology" class="field-input" onchange="wpSetStringWiringTopology(this.value)" style="width:100%;font-size: 10px;font-weight:700;background:rgba(0,0,0,0.4);color:#E2E8F0;border:1px solid rgba(56,189,248,0.3);border-radius:4px;padding:5px;">
-                <option value="leapfrog">🐸 Salto de Rana (Leapfrog / Anti-bucle UNE-EN 62305)</option>
-                <option value="daisy_chain">⛓️ Guirnalda Continua + Retorno Compensado</option>
+                <option value="leapfrog"><i data-lucide="git-branch" class="icon-sm"></i> Salto de Rana (Leapfrog / Anti-bucle UNE-EN 62305)</option>
+                <option value="daisy_chain"><i data-lucide="link" class="icon-sm"></i> Guirnalda Continua + Retorno Compensado</option>
               </select>
               <div id="step4-string-wiring-desc" style="font-size: 10px;color:var(--text-slate-400);margin-top:4px;line-height:1.4;">
                 Conecta paneles alternos (pares a la ida, impares a la vuelta). Cancela bucles inductivos frente a rayos (UNE-EN 62305). Requiere latiguillos alargadores MC4 presupuestados en el BOM.
@@ -3305,7 +3305,7 @@ window.RA_App = window.RA_App || {};
           <!-- Alerta Normativa Aislada de Red -->
           <div id="modal-offgrid-tax-alert" style="display:none;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:9.5px;line-height:1.4;color:#fde68a;">
             <div style="font-weight:800;display:flex;align-items:center;gap:5px;margin-bottom:2px;color:#fbbf24;">
-              <span>⚠️ PECULIARIDADES AISLADA DE RED (OFF-GRID):</span>
+              <span><i data-lucide="alert-triangle" class="icon-sm"></i> PECULIARIDADES AISLADA DE RED (OFF-GRID):</span>
             </div>
             <div>• <b>IRPF:</b> Exige CEE previo registrado o justificar sustitución de grupo electrógeno fósil.</div>
             <div>• <b>IBI:</b> Inmuebles en suelo rústico generalmente no califican para bonificación municipal.</div>
@@ -3632,8 +3632,8 @@ window.RA_App = window.RA_App || {};
             </select>
           </div>
           <div class="doc-field">
-            <label for="modal-cfg-layout-style" style="font-size:10px;color:var(--amber-400);font-weight:700;margin-bottom:4px;display:block;">✨ Estilo Maquetación Presupuesto:</label>
-            <select aria-label="✨ Estilo Maquetación Presupuesto" id="modal-cfg-layout-style" onchange="syncModalInputToBranding('cfg-layout-style', this.value)" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--amber-400);color:#FBBF24;font-size:10.5px;padding:6px;border-radius:6px;outline:none;font-weight:bold;">
+            <label for="modal-cfg-layout-style" style="font-size:10px;color:var(--amber-400);font-weight:700;margin-bottom:4px;display:block;"><i data-lucide="sparkles" class="icon-sm"></i> Estilo Maquetación Presupuesto:</label>
+            <select aria-label="<i data-lucide="sparkles" class="icon-sm"></i> Estilo Maquetación Presupuesto" id="modal-cfg-layout-style" onchange="syncModalInputToBranding('cfg-layout-style', this.value)" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--amber-400);color:#FBBF24;font-size:10.5px;padding:6px;border-radius:6px;outline:none;font-weight:bold;">
               <option value="editorial">1. Editorial Premium (Espacio &amp; Elegancia)</option>
               <option value="infographic">2. Infografía Comercial (Impacto Rápido &amp; Cierre)</option>
               <option value="technical">3. Técnico Equilibrado (Partidas Claras)</option>
@@ -3850,11 +3850,11 @@ window.RA_App = window.RA_App || {};
 
   
 
-  <!-- ⚙️ BOTÓN FLOTANTE DE AJUSTES (RENDER & MOTOR) -->
+  <!-- <i data-lucide="settings" class="icon-sm"></i> BOTÓN FLOTANTE DE AJUSTES (RENDER & MOTOR) -->
   <div id="ra-floating-settings-popover">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:8px;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:12px;font-weight:700;color:#fff;letter-spacing:0.05em;">⚙️ AJUSTES DE RENDERIZADO</span>
+        <span style="font-size:12px;font-weight:700;color:#fff;letter-spacing:0.05em;"><i data-lucide="settings" class="icon-sm"></i> AJUSTES DE RENDERIZADO</span>
         <span class="card-tag" style="background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.35);color:#34d399;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;" title="Último deploy activo">
           
         </span>
@@ -3945,7 +3945,7 @@ window.RA_App = window.RA_App || {};
               <span>150% (Super-Sampling)</span>
             </div>
             <span style="font-size:9.5px; color:#94a3b8; line-height:1.3; margin-top:2px;">
-              💡 <b>Tip de rendimiento:</b> Reducir a <b>75%-85%</b> duplica la tasa de FPS con apenas pérdida visual en pantallas Full HD / 2K / 4K.
+              <i data-lucide="info" class="icon-sm"></i> <b>Tip de rendimiento:</b> Reducir a <b>75%-85%</b> duplica la tasa de FPS con apenas pérdida visual en pantallas Full HD / 2K / 4K.
             </span>
           </div>
         </div>
