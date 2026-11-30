@@ -56,7 +56,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/ai-client.js"></script>
   <script defer src="js/doc-popup-runtime.js"></script>
   <script defer src="js/financial-model.js"></script>
-  <script defer src="js/financials.js?v=20261127_aaa1"></script>
+  <script defer src="js/financials.js?v=20261130_nobill1"></script>
   <script defer src="js/viewer.js?v=20261127_aaa5"></script>
   <script defer src="js/solar-engine.js?v=20261127_aaa1"></script>
   <script defer src="js/production-source.js?v=20261127_aaa1"></script>
@@ -1585,10 +1585,21 @@ window.RA_App = window.RA_App || {};
                   </div>
                 </div>
 
+                <!-- Modo Sin Factura (Solo Precio, Generación y Ahorro Teórico) -->
+                <div style="margin-bottom:6px;padding:5px 7px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:5px;">
+                  <label for="step3-no-bill-mode-chk" style="display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:700;color:#fbbf24;cursor:pointer;user-select:none;">
+                    <input type="checkbox" id="step3-no-bill-mode-chk" onchange="if(typeof wpToggleNoBillMode==='function') wpToggleNoBillMode(this.checked);" style="accent-color:#f59e0b;cursor:pointer;margin:0;">
+                    <span>Cliente sin factura (solo precio, generación y ahorro teórico)</span>
+                  </label>
+                  <div id="step3-no-bill-hint" style="display:none;margin-top:3px;font-size:8.5px;color:#cbd5e1;line-height:1.35;">
+                    Sin consumo aportado: el presupuesto mostrará el precio de la obra, la generación 3D y un contraste teórico según el <b>Precio Red (€/kWh)</b>.
+                  </div>
+                </div>
+
                 <!-- Grid principal de datos de consumo y precio -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;">
+                <div id="step3-bill-main-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;">
                   <!-- Gasto Mensual -->
-                  <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:5px;padding:5px 6px;">
+                  <div class="step3-bill-consumption-only" style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:5px;padding:5px 6px;">
                     <label style="font-size:8.5px;color:#94A3B8;display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Gasto Mensual Actual:</label>
                     <div style="display:flex;align-items:center;gap:3px;">
                       <input type="number" id="step3-bill-cost-month" min="10" max="50000" step="5" value="125" oninput="wpSyncStep3BillFromMonth(this.value)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.5);border:1px solid rgba(168,85,247,0.4);border-radius:4px;color:#c084fc;font-size:11px;font-weight:900;padding:2px 5px;text-align:right;outline:none;">
@@ -1597,7 +1608,7 @@ window.RA_App = window.RA_App || {};
                   </div>
 
                   <!-- Consumo Anual Total -->
-                  <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:5px;padding:5px 6px;">
+                  <div class="step3-bill-consumption-only" style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:5px;padding:5px 6px;">
                     <label style="font-size:8.5px;color:#94A3B8;display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Consumo Anual Total:</label>
                     <div style="display:flex;align-items:center;gap:3px;">
                       <input type="number" id="step3-bill-kwh-year" min="100" max="500000" step="50" value="5450" oninput="wpSyncStep3BillFromKwh(this.value)" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.5);border:1px solid rgba(56,189,248,0.4);border-radius:4px;color:#38BDF8;font-size:11px;font-weight:900;padding:2px 5px;text-align:right;outline:none;">
@@ -1606,7 +1617,7 @@ window.RA_App = window.RA_App || {};
                   </div>
 
                   <!-- Potencia Contratada -->
-                  <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:5px;padding:5px 6px;">
+                  <div class="step3-bill-consumption-only" style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:5px;padding:5px 6px;">
                     <label style="font-size:8.5px;color:#94A3B8;display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Potencia Contratada:</label>
                     <div style="display:flex;align-items:center;gap:3px;">
                       <input type="number" id="step3-bill-pot-contr" min="0.5" max="150" step="0.25" value="5.75" oninput="wpSyncStep3BillParams()" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.15);border-radius:4px;color:#fff;font-size:10.5px;font-weight:700;padding:2px 5px;text-align:right;outline:none;">

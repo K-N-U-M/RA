@@ -4695,7 +4695,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     : ((_studioCfg && _studioCfg.sectionsEnabled && typeof _studioCfg.sectionsEnabled.cel === 'boolean')
         ? _studioCfg.sectionsEnabled.cel
         : ((_commCfgForPages && _commCfgForPages.includeCEL !== undefined) ? _commCfgForPages.includeCEL : false));
-  const _hasBillAudit = (!_isOffGrid && typeof window !== 'undefined' && window.RA && window.RA.billAuditor && window.RA.billAuditor.currentBill && window.RA.billAuditor.comparison);
+  const _hasBillAudit = (!m.noBillMode && !_isOffGrid && typeof window !== 'undefined' && window.RA && window.RA.billAuditor && window.RA.billAuditor.currentBill && window.RA.billAuditor.comparison);
   const _includeBillAuditPage = (_studioCfg && _studioCfg.sectionsEnabled && typeof _studioCfg.sectionsEnabled.bill_audit === 'boolean')
     ? (_studioCfg.sectionsEnabled.bill_audit && _hasBillAudit)
     : Boolean(_hasBillAudit);
@@ -5999,15 +5999,15 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       <div class="closer-hero-grid">
         <div class="closer-hero-card highlight">
           <div style="display:flex;justify-content:center;margin-bottom:8px;">${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render('piggyBank', pal.primary, 38) : '')}</div>
-          <div class="closer-hero-lbl">${_isOffGrid ? 'Valor Energía Generada' : 'Ahorro en tu Factura'}</div>
-          <div class="closer-hero-val primary">${(_isOffGrid ? _offGridAnnualValueEUR : Math.round(m.ahorroLuzAnio1)).toLocaleString('es-ES')} €</div>
-          <div class="closer-hero-sub">${_isOffGrid ? ('al año (' + _offGridMonthlyValueEUR + ' €/mes no comprados a red)') : ('al año (' + Math.round(m.ahorroMensualLuz) + ' €/mes)')}</div>
+          <div class="closer-hero-lbl">${_isOffGrid ? 'Valor Energía Generada' : (m.noBillMode ? 'Ahorro Teórico Anual' : 'Ahorro en tu Factura')}</div>
+          <div class="closer-hero-val primary">${(_isOffGrid ? _offGridAnnualValueEUR : Math.round(m.noBillMode ? (m.ahorroTeoricoFullEUR || m.ahorroLuzAnio1) : m.ahorroLuzAnio1)).toLocaleString('es-ES')} €</div>
+          <div class="closer-hero-sub">${_isOffGrid ? ('al año (' + _offGridMonthlyValueEUR + ' €/mes no comprados a red)') : (m.noBillMode ? ('a ' + (m.precioRedEUR || 0.18).toFixed(2).replace('.', ',') + ' €/kWh (sin factura)') : ('al año (' + Math.round(m.ahorroMensualLuz) + ' €/mes)'))}</div>
         </div>
         <div class="closer-hero-card">
-          <div style="display:flex;justify-content:center;margin-bottom:8px;">${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render(_isOffGrid ? 'zeroEuro' : 'billCut', '#0284c7', 38) : '')}</div>
-          <div class="closer-hero-lbl">${_isOffGrid ? 'Precio Propio Energía' : 'Nueva Factura Estimada'}</div>
-          <div class="closer-hero-val" style="color:#0284c7;">${_isOffGrid ? (_offGridLcoeEUR.toFixed(3).replace('.', ',') + ' €') : ('~' + Math.round(gastoMensualConSolar) + ' €')}</div>
-          <div class="closer-hero-sub">${_isOffGrid ? ('por kWh vs ' + _refGridPriceEUR.toFixed(2).replace('.', ',') + ' €/kWh red') : ('antes ~' + Math.round(gastoMensualSinSolar) + ' €/mes')}</div>
+          <div style="display:flex;justify-content:center;margin-bottom:8px;">${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render(_isOffGrid ? 'zeroEuro' : (m.noBillMode ? 'solarProduction' : 'billCut'), '#0284c7', 38) : '')}</div>
+          <div class="closer-hero-lbl">${_isOffGrid ? 'Precio Propio Energía' : (m.noBillMode ? 'Generación Anual 3D' : 'Nueva Factura Estimada')}</div>
+          <div class="closer-hero-val" style="color:#0284c7;">${_isOffGrid ? (_offGridLcoeEUR.toFixed(3).replace('.', ',') + ' €') : (m.noBillMode ? (Math.round(m.annualYieldKWh || 0).toLocaleString('es-ES') + ' kWh') : ('~' + Math.round(gastoMensualConSolar) + ' €'))}</div>
+          <div class="closer-hero-sub">${_isOffGrid ? ('por kWh vs ' + _refGridPriceEUR.toFixed(2).replace('.', ',') + ' €/kWh red') : (m.noBillMode ? ('horquilla vertido: ' + Math.round(m.ahorroTeoricoExcedenteEUR || 0).toLocaleString('es-ES') + ' €/año') : ('antes ~' + Math.round(gastoMensualSinSolar) + ' €/mes'))}</div>
         </div>
         <div class="closer-hero-card">
           <div style="display:flex;justify-content:center;margin-bottom:8px;">${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render('savingsChart', pal.dark, 38) : '')}</div>
@@ -7631,9 +7631,16 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   // [P0.3 - RD 244/2019] Techo legal en compensación simplificada mensual: el saldo de energía no es negativo por ciclo
   const ingresoExcedenteEfectivo = annualIngresoExcedenteEfectivo / 365.0;
 
-  // El ahorro anual en factura eléctrica compara el coste anual de red sin FV vs con FV
-  const ahorroLuzAnio1 = Math.max(0, annualCosteSinFV - (annualCosteRed - annualIngresoExcedenteEfectivo + annualCosteCargaRed));
-  const autarquia = Math.min((annualAutoconsumoDirecto + annualBateriaKWh) / Math.max(1, consumoAnual), 1.0);
+  // Modo Sin Factura: sin consumo aportado, contraste teórico directo en función del precio de la luz
+  const isNoBillMode = !!(typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.noBillMode);
+  const ahorroTeoricoFullEUR = Math.round(annualYieldKWh * precioRed);
+  const ahorroTeoricoExcedenteEUR = Math.round(annualYieldKWh * precioCompensacion);
+
+  // El ahorro anual en factura eléctrica compara el coste anual de red sin FV vs con FV (o ahorro teórico sin factura)
+  const ahorroLuzAnio1 = isNoBillMode
+    ? ahorroTeoricoFullEUR
+    : Math.max(0, annualCosteSinFV - (annualCosteRed - annualIngresoExcedenteEfectivo + annualCosteCargaRed));
+  const autarquia = isNoBillMode ? 0 : Math.min((annualAutoconsumoDirecto + annualBateriaKWh) / Math.max(1, consumoAnual), 1.0);
 
   // Flujo de Caja a 25 años
   const inflacion = 0.03; // Inflación luz 3%/año
@@ -8140,8 +8147,12 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     // Métricas CEL integradas en amortización y cashflow
     isCelActive: isCelActive,
     celExtraBenefitYear1: celExtraBenefitYear1,
-    ahorroTotalConCEL: Math.round(ahorroLuzAnio1 + celExtraBenefitYear1)
+    ahorroTotalConCEL: Math.round(ahorroLuzAnio1 + celExtraBenefitYear1),
+    noBillMode: isNoBillMode,
+    ahorroTeoricoFullEUR: ahorroTeoricoFullEUR,
+    ahorroTeoricoExcedenteEUR: ahorroTeoricoExcedenteEUR
   };
+  if (isNoBillMode) resultModel.consumoAnual = 0;
   if (typeof window !== 'undefined') {
     window._lastFinModel = resultModel;
   }
@@ -8150,6 +8161,37 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     if (typeof window !== 'undefined') window._isComputingFinModel = false;
   }
 }
+
+function wpToggleNoBillMode(enabled) {
+  const isOn = Boolean(enabled);
+  if (typeof window !== 'undefined') {
+    window.solarProjectConfig = window.solarProjectConfig || {};
+    window.solarProjectConfig.noBillMode = isOn;
+  }
+  if (typeof document !== 'undefined') {
+    const chk = document.getElementById('step3-no-bill-mode-chk');
+    if (chk) chk.checked = isOn;
+    const hint = document.getElementById('step3-no-bill-hint');
+    if (hint) hint.style.display = isOn ? 'block' : 'none';
+    document.querySelectorAll('.step3-bill-consumption-only').forEach(el => {
+      el.style.opacity = isOn ? '0.42' : '1';
+      el.style.pointerEvents = isOn ? 'none' : 'auto';
+    });
+  }
+  if (typeof calculateFinancialModel === 'function') calculateFinancialModel();
+  if (typeof updateFinancialUI === 'function') updateFinancialUI();
+  if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
+    window.showToast(
+      isOn ? 'MODO SIN FACTURA ACTIVO' : 'MODO CON CONSUMO ACTIVO',
+      isOn
+        ? 'Presupuesto centrado en precio de obra, generación 3D y ahorro teórico según €/kWh.'
+        : 'Estudio financiero conectado al perfil de consumo y facturación.',
+      'info',
+      2800
+    );
+  }
+}
+if (typeof window !== 'undefined') window.wpToggleNoBillMode = wpToggleNoBillMode;
 
 // Exportar motor financiero al namespace global
   if (typeof calculateFinancialModel !== 'undefined') {
