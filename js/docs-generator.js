@@ -2707,6 +2707,15 @@ function buildUnifilarSvg(D) {
 function generateUnifilarDxfString(D) {
   let dxf = '';
   const iAcStr = (typeof D.I_ac === 'number' ? D.I_ac : (parseFloat(D.I_ac) || 0)).toFixed(1);
+  const isMicro = !!D.isMicroinverter;
+  const invCount = Math.max(1, Number(D.invCount || (D.inverter && D.inverter.count)) || 1);
+  const S_ac_branch = Number(D.S_ac_branch) || (isMicro ? 4 : (D.S_ac || 6));
+  const microBranches = Number(D.microBranches) || Math.max(1, Number(D.numStrings) || 1);
+  const _uCfgDxf = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
+  const _uSStateDxf = (typeof window !== 'undefined' && window.inverterEquipmentState) ? window.inverterEquipmentState : {};
+  const _isCgbtDxf = (_uCfgDxf.includeNewCgbt === true);
+  const _hasCombDxf = !isMicro && Boolean(_uSStateDxf.combinerBox && _uSStateDxf.combinerBox.position && _uSStateDxf.combinerBox.isEnabled);
+  const hasBat = !!(D.hasBattery && D.battery);
 
   // Helpers DXF
   function addHeader() {
@@ -2798,14 +2807,15 @@ function generateUnifilarDxfString(D) {
   dxf += text('5_TEXTOS', genX - 40, genY - 50, 5.0, 'CAMPO GENERADOR FOTOVOLTAICO');
   dxf += text('5_TEXTOS', genX - 40, genY - 34, 4.0, 'Pdc: ' + D.P_dc_kW.toFixed(2) + ' kWp (' + D.numPanels + ' modulos ' + D.cfg_pot + 'W)');
 
+  const genLayer = isMicro ? '3_AC' : '2_DC';
   for (let s = 0; s < displayedStrings; s++) {
     const sx = genX - 40 + s * (strW + strGap);
     dxf += rect('1_EQUIPOS', sx, genY, strW, strH);
     dxf += text('5_TEXTOS', sx + 10, genY + 30, 4.0, '-G' + (s + 1) + ' STRING ' + (s + 1));
     dxf += text('5_TEXTOS', sx + 10, genY + 50, 3.5, D.modsActual + ' Mods en serie');
-    dxf += text('5_TEXTOS', sx + 10, genY + 70, 3.0, 'Voc(STC): ' + D.Voc_string.toFixed(0) + 'V');
-    dxf += text('5_TEXTOS', sx + 10, genY + 85, 3.0, 'Voc(-10C): ' + D.Voc_str_cold.toFixed(0) + 'V');
-    dxf += line('2_DC', sx + strW / 2, genY + strH, sx + strW / 2, genY + strH + 45);
+    dxf += text('5_TEXTOS', sx + 10, genY + 70, 3.0, isMicro ? 'Acoplamiento AC' : ('Voc(STC): ' + D.Voc_string.toFixed(0) + 'V'));
+    dxf += text('5_TEXTOS', sx + 10, genY + 85, 3.0, isMicro ? 'Microinv. IP67' : ('Voc(-10C): ' + D.Voc_str_cold.toFixed(0) + 'V'));
+    dxf += line(genLayer, sx + strW / 2, genY + strH, sx + strW / 2, genY + strH + 45);
   }
 
   const colBusY = genY + strH + 45;
@@ -2814,36 +2824,47 @@ function generateUnifilarDxfString(D) {
   const dcTrunkX = (busStartX + busEndX) / 2;
   const boxDcY = colBusY + 60;
 
-  dxf += line('2_DC', busStartX, colBusY, busEndX, colBusY);
-  dxf += line('2_DC', dcTrunkX, colBusY, dcTrunkX, boxDcY);
-  dxf += text('5_TEXTOS', dcTrunkX + 8, (colBusY + boxDcY) / 2, 3.5, 'ZZ-F 1x' + D.S_str + 'mm2 (1.8/3kV)');
+  dxf += line(genLayer, busStartX, colBusY, busEndX, colBusY);
+  dxf += line(genLayer, dcTrunkX, colBusY, dcTrunkX, boxDcY);
+  dxf += text('5_TEXTOS', dcTrunkX + 8, (colBusY + boxDcY) / 2, 3.5, isMicro ? ('Bus AC H07RN-F ' + S_ac_branch + 'mm2') : ('ZZ-F 2x' + D.S_str + 'mm2 (1.8/3kV)'));
 
-  // 3. Cuadro DC
+  // 3. Cuadro DC (-XDC) o Caja de Agrupación AC Cubierta (-XAC1)
   const cdcW = 260, cdcH = 140;
   const cdcX = dcTrunkX - cdcW / 2;
   const cdcY = boxDcY;
   dxf += rect('1_EQUIPOS', cdcX, cdcY, cdcW, cdcH);
-  dxf += text('5_TEXTOS', cdcX + 8, cdcY + 16, 4.0, 'CUADRO PROTECCION DC (-XDC) IP65');
-  dxf += rect('1_EQUIPOS', cdcX + 35, cdcY + 30, 35, 24);
-  dxf += text('5_TEXTOS', cdcX + 40, cdcY + 45, 3.0, '-F1 gPV');
-  dxf += rect('1_EQUIPOS', cdcX + 110, cdcY + 30, 40, 45);
-  dxf += text('5_TEXTOS', cdcX + 115, cdcY + 45, 3.0, '-F01 SPD');
-  dxf += rect('1_EQUIPOS', cdcX + 190, cdcY + 30, 45, 45);
-  dxf += text('5_TEXTOS', cdcX + 195, cdcY + 45, 3.0, '-Q1 SEC');
+  dxf += text('5_TEXTOS', cdcX + 8, cdcY + 16, 4.0, isMicro ? 'CAJA AGRUPACION AC CUBIERTA (-XAC1) IP65' : (_hasCombDxf ? 'CUADRO COMBINER DC CUBIERTA (-XDC) IP65' : 'CUADRO PROTECCION DC (-XDC) IP65'));
+  dxf += rect('1_EQUIPOS', cdcX + 35, cdcY + 30, 42, 24);
+  dxf += text('5_TEXTOS', cdcX + 38, cdcY + 45, 3.0, isMicro ? ('-F1 PIA ' + microBranches + 'x20A') : '-F1 gPV');
+  dxf += rect('1_EQUIPOS', cdcX + 110, cdcY + 30, 45, 45);
+  dxf += text('5_TEXTOS', cdcX + 114, cdcY + 45, 3.0, isMicro ? '-F01 SPD AC' : '-F01 SPD DC');
+  dxf += rect('1_EQUIPOS', cdcX + 190, cdcY + 30, 50, 45);
+  dxf += text('5_TEXTOS', cdcX + 194, cdcY + 45, 3.0, isMicro ? '-Q1 SEC AC' : '-Q1 SEC DC');
 
   const dcOutY = cdcY + cdcH;
   const invY = dcOutY + 70;
-  dxf += line('2_DC', dcTrunkX, dcOutY, dcTrunkX, invY);
-  dxf += text('5_TEXTOS', dcTrunkX + 8, (dcOutY + invY) / 2, 3.5, 'ZZ-F ' + D.S_mdc + 'mm2');
+  dxf += line(genLayer, dcTrunkX, dcOutY, dcTrunkX, invY);
+  dxf += text('5_TEXTOS', dcTrunkX + 8, (dcOutY + invY) / 2, 3.5, isMicro ? ('RZ1-K ' + D.S_ac + 'mm2') : ('ZZ-F 2x' + D.S_mdc + 'mm2'));
 
-  // 4. Inversor
+  // 4. Inversor (-T1) y Batería (-BAT1)
   const invW = 280, invH = 130;
   const invX = dcTrunkX - invW / 2;
   dxf += rect('1_EQUIPOS', invX, invY, invW, invH);
   dxf += line('1_EQUIPOS', invX, invY + invH, invX + invW, invY);
-  dxf += text('5_TEXTOS', invX + 20, invY + 25, 4.5, '-T1 INVERSOR CONEXION RED');
+  dxf += text('5_TEXTOS', invX + 20, invY + 25, 4.5, isMicro ? '-T1 SISTEMA MICROINVERSORES AC' : (invCount > 1 ? ('-T1 ' + invCount + 'x INVERSORES EN PARALELO') : '-T1 INVERSOR CONEXION RED'));
   dxf += text('5_TEXTOS', invX + 20, invY + 45, 4.0, 'Pac: ' + D.P_ac_kW.toFixed(2) + ' kW (' + (D.monofasico ? '230V 1F' : '400V 3F') + ')');
   dxf += text('5_TEXTOS', invX + 20, invY + 65, 3.5, 'I_ac_max = ' + iAcStr + ' A');
+
+  if (hasBat) {
+    const batKwh = (Number(D.battery.totalKwh) || 5.0).toFixed(1);
+    const batX = invX + invW + 120;
+    const batY = invY + 280;
+    dxf += line('2_DC', invX + invW / 2, invY + invH, invX + invW / 2, batY);
+    dxf += line('2_DC', invX + invW / 2, batY, batX, batY);
+    dxf += rect('1_EQUIPOS', batX, batY - 40, 220, 80);
+    dxf += text('5_TEXTOS', batX + 10, batY - 18, 4.0, '-BAT1 ALMACENAMIENTO LFP');
+    dxf += text('5_TEXTOS', batX + 10, batY + 4, 3.5, batKwh + ' kWh utiles (' + (isMicro ? 'Acopl. AC' : 'Bus CC') + ')');
+  }
 
   // 5. Cuadro AC
   const acBoxX = invX + invW + 120;
@@ -2853,12 +2874,12 @@ function generateUnifilarDxfString(D) {
   dxf += line('3_AC', invX + invW / 2, invY + invH, invX + invW / 2, invY + invH + 30);
   dxf += line('3_AC', invX + invW / 2, invY + invH + 30, acBoxX + 40, invY + invH + 30);
   dxf += line('3_AC', acBoxX + 40, invY + invH + 30, acBoxX + 40, acBoxY + acBoxH - 30);
-  dxf += text('5_TEXTOS', invX + invW / 2 + 10, invY + invH + 24, 3.5, 'RV-K 0.6/1kV ' + D.S_ac + 'mm2');
+  dxf += text('5_TEXTOS', invX + invW / 2 + 10, invY + invH + 24, 3.5, 'RV-K 0.6/1kV ' + (!isMicro && invCount > 1 ? (S_ac_branch + '->' + D.S_ac) : D.S_ac) + 'mm2');
 
   dxf += rect('1_EQUIPOS', acBoxX, acBoxY, acBoxW, acBoxH);
-  dxf += text('5_TEXTOS', acBoxX + 10, acBoxY + 18, 4.0, 'CUADRO GENERAL DE PROTECCION AC (-XAC)');
+  dxf += text('5_TEXTOS', acBoxX + 10, acBoxY + 18, 3.8, (_isCgbtDxf ? 'CUADRO GENERAL AC (-XAC)' : 'CUADRO AC FV (-XFV) -> CGBT') + (!isMicro && invCount > 1 ? (' + SUBC.' + invCount + ' INV') : ''));
   dxf += rect('1_EQUIPOS', acBoxX + 30, acBoxY + 40, 65, 55);
-  dxf += text('5_TEXTOS', acBoxX + 35, acBoxY + 60, 3.5, '-F2 IGA ' + D.I_iga + 'A');
+  dxf += text('5_TEXTOS', acBoxX + 35, acBoxY + 60, 3.5, (_isCgbtDxf ? '-F2 IGA ' : '-F2 PIA ') + D.I_iga + 'A');
   dxf += rect('1_EQUIPOS', acBoxX + 115, acBoxY + 40, 75, 55);
   dxf += text('5_TEXTOS', acBoxX + 120, acBoxY + 60, 3.5, '-Q2 DIF 30mA');
   dxf += rect('1_EQUIPOS', acBoxX + 210, acBoxY + 40, 65, 55);
@@ -2930,7 +2951,24 @@ function generatePlanoPlanta() {
     latDeg: roofData.latDeg,
     lonDeg: roofData.lonDeg,
     poly2D: roofData.poly2D,
-    panels: roofData.panels, obstacles: (typeof obstacles !== 'undefined' && Array.isArray(obstacles)) ? obstacles.slice() : [],
+    panels: (function() {
+      const _rMap = new Map();
+      if (typeof window !== 'undefined' && Array.isArray(window.allRenderedPanels)) {
+        window.allRenderedPanels.forEach(function(rp) {
+          if (rp && !rp.deleted && rp.u !== undefined && rp.v !== undefined) {
+            _rMap.set(Number(rp.u).toFixed(2) + '_' + Number(rp.v).toFixed(2), rp);
+          }
+        });
+      }
+      return (roofData.panels || []).map(function(p) {
+        const rp = (p && p.u !== undefined && p.v !== undefined) ? _rMap.get(Number(p.u).toFixed(2) + '_' + Number(p.v).toFixed(2)) : null;
+        return Object.assign({}, p, {
+          stringName: (p && p.stringName) || (rp && rp.stringName) || null,
+          stringColor: (p && p.stringColor) || (rp && rp.stringColor) || null
+        });
+      });
+    })(),
+    obstacles: (typeof obstacles !== 'undefined' && Array.isArray(obstacles)) ? obstacles.slice() : [],
     minU: roofData.minU,
     maxU: roofData.maxU,
     minV: roofData.minV,
@@ -2940,6 +2978,7 @@ function generatePlanoPlanta() {
     inverter: d.inverter,
     battery: d.battery,
     hasBattery: d.hasBattery,
+    isMicroinverter: !!d.isMicroinverter,
     subfields: (roofData.polylinesData && roofData.polylinesData.length > 0)
       ? roofData.polylinesData.map((pl, pIdx) => ({
           id: pIdx + 1,
@@ -3253,21 +3292,48 @@ function generatePlanoPlanta() {
         }
       });
 
-      // ── 3. STRING INTERCONNECTION WIRING PATH
+      // ── 3. STRING / BUS AC INTERCONNECTION WIRING PATH
       if (D.panels.length >= 2) {
-        ctx.beginPath();
-        const firstP = toScreen(D.panels[0].u, D.panels[0].v);
-        ctx.moveTo(firstP.x, firstP.y);
-
-        for (let i = 1; i < D.panels.length; i++) {
-          const pt = toScreen(D.panels[i].u, D.panels[i].v);
-          ctx.lineTo(pt.x, pt.y);
+        if (D.isMicroinverter) {
+          ctx.beginPath();
+          const firstPM = toScreen(D.panels[0].u, D.panels[0].v);
+          ctx.moveTo(firstPM.x, firstPM.y);
+          for (let i = 1; i < D.panels.length; i++) {
+            const ptM = toScreen(D.panels[i].u, D.panels[i].v);
+            ctx.lineTo(ptM.x, ptM.y);
+          }
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          const strGroups = {};
+          const strKeys = [];
+          D.panels.forEach((p, idx) => {
+            const key = p.stringName || 'S1';
+            if (!strGroups[key]) { strGroups[key] = []; strKeys.push(key); }
+            strGroups[key].push(p);
+          });
+          const palette = ['#22c55e', '#0284c7', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'];
+          strKeys.forEach((k, gIdx) => {
+            const grp = strGroups[k];
+            if (!grp || grp.length < 2) return;
+            const col = grp[0].stringColor || palette[gIdx % palette.length];
+            ctx.beginPath();
+            const p0 = toScreen(grp[0].u, grp[0].v);
+            ctx.moveTo(p0.x, p0.y);
+            for (let i = 1; i < grp.length; i++) {
+              const pN = toScreen(grp[i].u, grp[i].v);
+              ctx.lineTo(pN.x, pN.y);
+            }
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([5, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          });
         }
-        ctx.strokeStyle = '#22c55e';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([5, 4]);
-        ctx.stroke();
-        ctx.setLineDash([]);
       }
 
       // ── 4. NORTH ARROW & ORIENTATION INDICATOR (Top Right of drawing area)
@@ -3359,13 +3425,13 @@ function generatePlanoPlanta() {
       ctx.font = '8px Arial';
       ctx.fillText('Módulo Solar FV (' + D.cfg_pot + ' Wp)', legX + 38, legY + 36);
 
-      // Legend Item 2: String Line
-      ctx.strokeStyle = '#22c55e';
+      // Legend Item 2: String / Bus AC Line
+      ctx.strokeStyle = D.isMicroinverter ? '#f59e0b' : '#22c55e';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       ctx.beginPath(); ctx.moveTo(legX + 12, legY + 54); ctx.lineTo(legX + 30, legY + 54); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillText('Trazado de Interconexión en String (DC)', legX + 38, legY + 56);
+      ctx.fillText(D.isMicroinverter ? 'Bus AC Troncal Microinversores' : 'Trazado de Interconexión por String (DC)', legX + 38, legY + 56);
 
       // Legend Item 3: Roof boundary
       ctx.strokeStyle = '#0f172a';
@@ -3430,16 +3496,16 @@ function generateFormulario(opt) {
     '<tr><td>Modalidad de autoconsumo<\/td><td><strong>' + d.modalTexto + '<\/strong><\/td><\/tr>' +
     '<tr><td>Tipo de instalación<\/td><td>FV conectada a red interior BT<\/td><\/tr>' +
     '<tr><td>Potencia pico instalada (P_pico)<\/td><td><strong>' + d.P_dc_kW.toFixed(3) + ' kWp<\/strong><\/td><\/tr>' +
-    '<tr><td>Potencia nominal AC del inversor<\/td><td><strong>' + d.P_ac_kW.toFixed(3) + ' kW<\/strong> (' + (d.inverter ? d.inverter.fullName : 'Inversor central') + ')<\/td><\/tr>' +
+    '<tr><td>Potencia nominal AC del inversor<\/td><td><strong>' + d.P_ac_kW.toFixed(3) + ' kW<\/strong> (' + (d.isMicroinverter ? (Math.max(1, (d.inverter && d.inverter.count) || d.invCount || 1) + '× ' + (d.inverter ? d.inverter.fullName : 'Microinversores AC')) : ((((d.inverter && d.inverter.count) || d.invCount || 1) > 1 ? (((d.inverter && d.inverter.count) || d.invCount) + '× ') : '') + (d.inverter ? d.inverter.fullName : 'Inversor central'))) + ')<\/td><\/tr>' +
     (d.hasBattery && d.battery ? (
-      '<tr><td>Sistema de almacenamiento<\/td><td><strong>Sí</strong> · Acumulación electroquímica LiFePO4<\/td><\/tr>' +
-      '<tr><td>Fabricante y modelo batería<\/td><td><strong>' + d.battery.fullName + '</strong><\/td><\/tr>' +
-      '<tr><td>Capacidad útil de batería<\/td><td><strong>' + d.battery.totalKwh.toFixed(1) + ' kWh</strong> (' + (d.battery.count || 1) + ' módulo/s)<\/td><\/tr>' +
-      '<tr><td>Tensión de trabajo batería<\/td><td>' + (d.battery.voltage || 400) + ' V CC (Acoplamiento híbrido CC)<\/td><\/tr>'
+      '<tr><td>Sistema de almacenamiento<\/td><td><strong>Sí<\/strong> · Acumulación electroquímica LiFePO4<\/td><\/tr>' +
+      '<tr><td>Fabricante y modelo batería<\/td><td><strong>' + d.battery.fullName + '<\/strong><\/td><\/tr>' +
+      '<tr><td>Capacidad útil de batería<\/td><td><strong>' + d.battery.totalKwh.toFixed(1) + ' kWh<\/strong> (' + (d.battery.count || 1) + ' módulo\/s)<\/td><\/tr>' +
+      '<tr><td>Tensión de trabajo batería<\/td><td>' + (d.battery.voltage || 400) + ' V CC (' + (d.isMicroinverter ? 'Acoplamiento AC' : 'Acoplamiento híbrido CC') + ')<\/td><\/tr>'
     ) : ('<tr><td>Sistema de almacenamiento<\/td><td>Sin acumulación (Conexión directa)<\/td><\/tr>')) +
     '<tr><td>Nº módulos FV \/ Tecnología<\/td><td>' + d.numPanels + ' uds · ' + d.cfg.tecnologia + '<\/td><\/tr>' +
     '<tr><td>Modelo \/ Potencia unitaria<\/td><td>' + d.cfg.modelo + ' — ' + d.cfg.potencia + ' Wp<\/td><\/tr>' +
-    '<tr><td>Tensión CC string<\/td><td>' + d.Voc_string.toFixed(0) + ' V CC<\/td><\/tr>' +
+    '<tr><td>' + (d.isMicroinverter ? 'Acoplamiento módulo-inversor' : 'Tensión CC string') + '<\/td><td>' + (d.isMicroinverter ? 'Acoplamiento directo CA por módulo (microinversores)' : (d.Voc_string.toFixed(0) + ' V CC')) + '<\/td><\/tr>' +
     '<tr><td>Conexión AC<\/td><td>' + (d.monofasico ? 'Monofásica 230 V \/ 50 Hz' : 'Trifásica 400 V \/ 50 Hz') + '<\/td><\/tr>' +
     '<tr><td>Latitud \/ Longitud<\/td><td>' + d.latDeg.toFixed(4) + '° N \/ ' + d.lonDeg.toFixed(4) + '° E<\/td><\/tr>' +
     '<tr><td>Producción anual estimada<\/td><td>' + d.annualKWh.toLocaleString('es-ES') + ' kWh\/año<\/td><\/tr>' +
@@ -3536,6 +3602,7 @@ async function generateDeliveryPack(skipPricingModal) {
     const folder = zip.folder('Proyecto_' + ref);
 
     // 2. Generar Unifilar SVG y DXF
+    const _invCountPack = (d.inverter && d.inverter.count) || d.invCount || 1;
     const unifPayload = {
       refNum: d.refNum, fechaStr: d.fechaStr, nombre: d.tit.nombre, nif: d.tit.nif,
       dir: d.tit.dir || 'Ubicación Instalación', mun: d.tit.mun || '', prov: d.tit.prov || '',
@@ -3544,8 +3611,9 @@ async function generateDeliveryPack(skipPricingModal) {
       modsActual: d.modsActual, cfg_pot: d.cfg.potencia, cfg_mod: d.cfg.modelo, cfg_tec: d.cfg.tecnologia,
       Voc: d.Voc, Isc: d.Isc, Vmp: d.Vmp, Imp: d.Imp, Voc_string: d.Voc_string,
       Voc_str_cold: d.Voc_str_cold, I_total_dc: d.I_total_dc, P_dc_kW: d.P_dc_kW, P_ac_kW: d.P_ac_kW,
-      inv_kW: d.inv_kW, monofasico: d.monofasico, V_ac: d.V_ac, I_ac: d.I_ac, I_ac_d: d.I_ac_d,
-      S_str: d.S_str, S_mdc: d.S_mdc, S_ac: d.S_ac, useFuses: d.useFuses, mlpeCount: d.mlpeCount,
+      inv_kW: d.inv_kW, invCount: _invCountPack, monofasico: d.monofasico, V_ac: d.V_ac, I_ac: d.I_ac, I_ac_d: d.I_ac_d,
+      S_str: d.S_str, S_mdc: d.S_mdc, S_ac: d.S_ac, S_ac_branch: d.S_ac_branch || d.S_ac, microBranches: d.microBranches || 0,
+      useFuses: d.useFuses, mlpeCount: d.mlpeCount,
       fuse_std: d.fuse_std, I_iga: d.I_iga, dif_amp: d.dif_amp, R_tierra: d.R_tierra,
       L_dc: d.L_dc, L_ac: d.L_ac, dVdc_p: d.dVdc_p, dVac_p: d.dVac_p,
       inverter: d.inverter, battery: d.battery, hasBattery: d.hasBattery,
@@ -3573,7 +3641,7 @@ async function generateDeliveryPack(skipPricingModal) {
       'Promotor: ' + _unescapePlainDoc(d.tit.nombre) + ' (' + _unescapePlainDoc(d.tit.nif) + ')\r\n' +
       'Ubicación: ' + _unescapePlainDoc(d.tit.dir || '') + ', ' + _unescapePlainDoc(d.tit.mun || '') + ' (' + _unescapePlainDoc(d.tit.prov || '') + ')\r\n' +
       'Potencia Pico: ' + d.P_dc_kW.toFixed(2) + ' kWp (' + d.numPanels + ' módulos ' + d.cfg.potencia + ' Wp)\r\n' +
-      'Inversor: ' + (d.inverter ? d.inverter.fullName : (d.P_ac_kW.toFixed(2) + ' kW')) + '\r\n' +
+      (d.isMicroinverter ? 'Microinversores: ' : 'Inversor: ') + (_invCountPack > 1 ? (_invCountPack + '× ') : '') + (d.inverter ? d.inverter.fullName : (d.P_ac_kW.toFixed(2) + ' kW')) + '\r\n' +
       'Almacenamiento: ' + (d.hasBattery && d.battery ? (d.battery.fullName + ' · ' + d.battery.totalKwh.toFixed(1) + ' kWh') : 'Sin acumulación') + '\r\n' +
       'Fecha: ' + d.fechaStr + '\r\n\r\n' +
       'DOCUMENTOS INCLUIDOS EN ESTE PAQUETE:\r\n' +

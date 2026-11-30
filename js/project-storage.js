@@ -1479,6 +1479,9 @@ async function raImportProjectData(projectData, options = {}) {
       if (typeof window.wpRenderBattery3D === 'function') {
         try { window.wpRenderBattery3D(); } catch(eBat3d) {}
       }
+      if (typeof window.wpCalculateAndRenderInverterCables === 'function') {
+        try { window.wpCalculateAndRenderInverterCables(); } catch(eCbl2) {}
+      }
       if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') {
         try { BOMTreeEngine.refresh(); } catch(eBom) {}
       }

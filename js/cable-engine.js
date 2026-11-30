@@ -2681,7 +2681,7 @@
         totalGroundingMeters: Math.round(ctx.totalGroundingM * 10) / 10,
         groundingSecMm2: sState.S_earth_recommended || ctx.earthSecMm2,
         groundingSpec: 'Cable de cobre Cu ' + (sState.S_earth_recommended || ctx.earthSecMm2) + ' mm² equipotencial único por cubierta (ITC-BT-18)',
-        mc4ConnectorPairs: (numStrings * 2) + (ctx.isParallelY ? Math.max(1, numStrings - 1) * 2 : 0) + (ctx.dcBoxPos ? numStrings * 2 : 0),
+        mc4ConnectorPairs: (numStrings * 2) + (ctx.isParallelY ? Math.max(1, numStrings - 1) * 2 : 0) + ((ctx.cbPos || ctx.dcBoxPos) ? numStrings * 2 : 0),
         fillFactorPct: Math.min(40, Math.round(((effTrayStrings * 2 * 35) / (trayWidthMm * 60)) * 100))
       };
 
@@ -2958,6 +2958,15 @@
           sState.acNonCompliantWarning = !engSSOT.isAcCompliant;
           sState.globalNonCompliantWarning = (sState.dV_total_pct > 2.5);
           sState.canonicalEngineering = engSSOT;
+          if (sState.cableBreakdown) {
+            sState.cableBreakdown.dcStringSecMm2 = sState.S_dc_recommended;
+            sState.cableBreakdown.dcTrunkSecMm2 = sState.S_mdc_recommended;
+            sState.cableBreakdown.acMainSecMm2 = sState.S_ac_recommended;
+            sState.cableBreakdown.acBranchSecMm2 = sState.S_ac_branch_recommended;
+            sState.cableBreakdown.groundingSecMm2 = sState.S_earth_recommended;
+            sState.cableBreakdown.acCableSpec = 'Manguera RZ1-K (AS) 0,6/1 kV libre de halógenos ' + sState.S_ac_recommended + ' mm²';
+            sState.cableBreakdown.groundingSpec = 'Cable de cobre Cu ' + sState.S_earth_recommended + ' mm² equipotencial único por cubierta (ITC-BT-18)';
+          }
 
           var statLdcEl0 = document.getElementById('inverter-stat-ldc');
           if (statLdcEl0) statLdcEl0.textContent = (sState.L_dc_measured || 0).toFixed(1) + ' m';
@@ -3147,6 +3156,15 @@
       sState.dV_ac_pct = dVacPctOpt;
       sState.dV_total_pct = Math.round((dVdcPctOpt + dVacPctOpt) * 100) / 100;
       sState.globalNonCompliantWarning = (sState.dV_total_pct > 2.5);
+      if (sState.cableBreakdown) {
+        sState.cableBreakdown.dcStringSecMm2 = sDcOpt;
+        sState.cableBreakdown.dcTrunkSecMm2 = sMdcOpt;
+        sState.cableBreakdown.acMainSecMm2 = sAcOpt;
+        sState.cableBreakdown.acBranchSecMm2 = sAcBranchOpt;
+        sState.cableBreakdown.groundingSecMm2 = sState.S_earth_recommended;
+        sState.cableBreakdown.acCableSpec = 'Manguera RZ1-K (AS) 0,6/1 kV libre de halógenos ' + sAcOpt + ' mm²';
+        sState.cableBreakdown.groundingSpec = 'Cable de cobre Cu ' + sState.S_earth_recommended + ' mm² equipotencial único por cubierta (ITC-BT-18)';
+      }
 
       // Actualizar telemetría visual en HUD
       var statLdcEl = document.getElementById('inverter-stat-ldc');
