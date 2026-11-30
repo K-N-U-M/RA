@@ -180,7 +180,7 @@
             <div class="outliner-group-header" onclick="UIOutliner.toggleSection('buildings', event)">
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="outliner-chevron" id="outliner-chev-buildings">${bldCol ? '▶' : '▼'}</span>
-                <span>🏢 EDIFICIOS 3D (${tree.buildings.length})</span>
+                <span><i data-lucide="building-2" class="icon-sm"></i> EDIFICIOS 3D (${tree.buildings.length})</span>
               </div>
               <span class="outliner-group-count">${tree.buildings.length}</span>
             </div>
@@ -192,13 +192,13 @@
             <div class="outliner-bld-card ${isSel}">
               <div class="outliner-bld-header" onclick="ProjectHierarchy.selectBuilding('${bld.id}', true)">
                 <div style="display:flex;align-items:center;gap:5px;flex:1;overflow:hidden;">
-                  <span class="node-icon">🏢</span>
+                  <span class="node-icon"><i data-lucide="building-2" class="icon-sm"></i></span>
                   <span class="node-label bld-name" title="${bld.name}">${bld.name} (${bld.height}m)</span>
                 </div>
                 <div class="node-meta">
                   <span class="badge-stats">${bld.panelsCount} pl · ${bld.totalKwp.toFixed(1)} kWp</span>
-                  <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('building', '${bld.id}');">${bld.visible ? '👁️' : '🙈'}</button>
-                  <button type="button" class="node-action-btn delete-btn" title="Eliminar edificio" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('building', '${bld.id}');">🗑️</button>
+                  <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('building', '${bld.id}');">${bld.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                  <button type="button" class="node-action-btn delete-btn" title="Eliminar edificio" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('building', '${bld.id}');"><i data-lucide="trash-2" class="icon-sm"></i></button>
                 </div>
               </div>
               <div class="outliner-nested-container">
@@ -217,12 +217,12 @@
                 <div class="outliner-plane-sub-card ${plActive}">
                   <div class="outliner-sub-header" onclick="ProjectHierarchy.selectPlane(${pl.index}, true)">
                     <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;">
-                      <span class="node-icon">🏠</span>
+                      <span class="node-icon"><i data-lucide="home" class="icon-sm"></i></span>
                       <span class="node-label sub-plane-name" title="${pl.name}">${pl.name}</span>
                     </div>
                     <div class="node-meta">
                       <span class="badge-angle">${pl.tiltDeg}° · ${pl.azimuthDeg}°</span>
-                      <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('plane', ${pl.index});">${pl.visible ? '👁️' : '🙈'}</button>
+                      <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('plane', ${pl.index});">${pl.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
                     </div>
                   </div>
                   <div class="outliner-polylines-container">
@@ -244,24 +244,24 @@
                     <div class="outliner-poly-group">
                       <div class="outliner-poly-item ${polySel} ${poly.visible ? '' : 'is-hidden-node'}" onclick="ProjectHierarchy.selectPolyline(${poly.index}, true)">
                         <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;">
-                          <span class="node-bullet">└ ✏️</span>
+                          <span class="node-bullet">└ <i data-lucide="pencil" class="icon-sm"></i></span>
                           <span class="node-label poly-name" title="${poly.name}">${poly.name}</span>
                         </div>
                         <div class="node-meta">
                           <span class="badge-dim" title="Superficie geométrica del faldón">${areaBadge}</span>
-                          <button type="button" class="node-action-btn" title="Mostrar/Ocultar contorno CAD del faldón" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('polyline', ${poly.index});">${poly.visible ? '👁️' : '🙈'}</button>
-                          <button type="button" class="node-action-btn delete-btn" title="Eliminar faldón" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('polyline', ${poly.index});">🗑️</button>
+                          <button type="button" class="node-action-btn" title="Mostrar/Ocultar contorno CAD del faldón" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('polyline', ${poly.index});">${poly.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                          <button type="button" class="node-action-btn delete-btn" title="Eliminar faldón" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('polyline', ${poly.index});"><i data-lucide="trash-2" class="icon-sm"></i></button>
                         </div>
                       </div>
                       <div class="outliner-panels-item ${pClass}" onclick="ProjectHierarchy.selectAllPanelsInPolyline(${poly.index})">
                         <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;padding-left:14px;">
-                          <span class="node-bullet">└ ☀️</span>
+                          <span class="node-bullet">└ <i data-lucide="sun" class="icon-sm"></i></span>
                           <span class="node-label panels-node-name" title="Clic para seleccionar las placas FV de ${poly.name}">Placas FV</span>
                         </div>
                         <div class="node-meta">
                           ${pBadge}
                           <button type="button" class="node-action-btn toggle-active-btn" title="${pDisabled ? 'Placas desactivadas. Clic para ACTIVAR e incluir en mediciones y presupuesto.' : 'Placas activas. Clic para DESACTIVAR y excluir de mediciones y presupuesto.'}" onclick="event.stopPropagation();ProjectHierarchy.togglePanelsActive(${poly.index});">${pDisabled ? '<span style="color:#f87171;font-weight:bold;font-size:9.5px;padding:1px 4px;border-radius:2px;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);">OFF</span>' : '<span style="color:#34d399;font-weight:bold;font-size:9.5px;padding:1px 4px;border-radius:2px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);">ON</span>'}</button>
-                          <button type="button" class="node-action-btn" title="Mostrar/Ocultar placas FV en 3D" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('poly_panels', ${poly.index});">${pVis ? '👁️' : '🙈'}</button>
+                          <button type="button" class="node-action-btn" title="Mostrar/Ocultar placas FV en 3D" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('poly_panels', ${poly.index});">${pVis ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
                         </div>
                       </div>
                     </div>
@@ -284,13 +284,13 @@
               html += `
                 <div class="outliner-obs-item ${obsSel}" onclick="ProjectHierarchy.selectObstacle('${obs.id}', true)">
                   <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;">
-                    <span class="node-icon">📦</span>
+                    <span class="node-icon"><i data-lucide="box" class="icon-sm"></i></span>
                     <span class="node-label obs-name" title="${obs.name}">${obs.name}</span>
                   </div>
                   <div class="node-meta">
                     <span class="badge-dim">${obs.w}×${obs.l}×${obs.h}m</span>
-                    <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('obstacle', '${obs.id}');">${obs.visible ? '👁️' : '🙈'}</button>
-                    <button type="button" class="node-action-btn delete-btn" title="Eliminar obstáculo" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('obstacle', '${obs.id}');">🗑️</button>
+                    <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('obstacle', '${obs.id}');">${obs.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                    <button type="button" class="node-action-btn delete-btn" title="Eliminar obstáculo" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('obstacle', '${obs.id}');"><i data-lucide="trash-2" class="icon-sm"></i></button>
                   </div>
                 </div>
               `;
@@ -313,7 +313,7 @@
             <div class="outliner-group-header" onclick="UIOutliner.toggleSection('planes', event)">
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="outliner-chevron" id="outliner-chev-planes">${plCol ? '▶' : '▼'}</span>
-                <span>🏠 PLANOS INDEPENDIENTES (${tree.planes.length})</span>
+                <span><i data-lucide="home" class="icon-sm"></i> PLANOS INDEPENDIENTES (${tree.planes.length})</span>
               </div>
               <span class="outliner-group-count">${tree.planes.length}</span>
             </div>
@@ -325,13 +325,13 @@
             <div class="outliner-plane-card ${planeActive}">
               <div class="outliner-plane-header" onclick="ProjectHierarchy.selectPlane(${p.index}, true)">
                 <div style="display:flex;align-items:center;gap:5px;flex:1;overflow:hidden;">
-                  <span class="node-icon">🏠</span>
+                  <span class="node-icon"><i data-lucide="home" class="icon-sm"></i></span>
                   <span class="node-label plane-name" title="${p.name}">${p.name}</span>
                 </div>
                 <div class="node-meta">
                   <span class="badge-angle">${p.tiltDeg}° · ${p.azimuthDeg}°</span>
-                  <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('plane', ${p.index});">${p.visible ? '👁️' : '🙈'}</button>
-                  <button type="button" class="node-action-btn delete-btn" title="Eliminar plano" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('plane', ${p.index});">🗑️</button>
+                  <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('plane', ${p.index});">${p.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                  <button type="button" class="node-action-btn delete-btn" title="Eliminar plano" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('plane', ${p.index});"><i data-lucide="trash-2" class="icon-sm"></i></button>
                 </div>
               </div>
               <div class="outliner-polylines-container">
@@ -353,24 +353,24 @@
                 <div class="outliner-poly-group">
                   <div class="outliner-poly-item ${polySel} ${poly.visible ? '' : 'is-hidden-node'}" onclick="ProjectHierarchy.selectPolyline(${poly.index}, true)">
                     <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;">
-                      <span class="node-bullet">└ ✏️</span>
+                      <span class="node-bullet">└ <i data-lucide="pencil" class="icon-sm"></i></span>
                       <span class="node-label poly-name" title="${poly.name}">${poly.name}</span>
                     </div>
                     <div class="node-meta">
                       <span class="badge-dim" title="Superficie geométrica del faldón">${areaBadge}</span>
-                      <button type="button" class="node-action-btn" title="Mostrar/Ocultar contorno CAD del faldón" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('polyline', ${poly.index});">${poly.visible ? '👁️' : '🙈'}</button>
-                      <button type="button" class="node-action-btn delete-btn" title="Eliminar faldón" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('polyline', ${poly.index});">🗑️</button>
+                      <button type="button" class="node-action-btn" title="Mostrar/Ocultar contorno CAD del faldón" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('polyline', ${poly.index});">${poly.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                      <button type="button" class="node-action-btn delete-btn" title="Eliminar faldón" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('polyline', ${poly.index});"><i data-lucide="trash-2" class="icon-sm"></i></button>
                     </div>
                   </div>
                   <div class="outliner-panels-item ${pClass}" onclick="ProjectHierarchy.selectAllPanelsInPolyline(${poly.index})">
                     <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;padding-left:14px;">
-                      <span class="node-bullet">└ ☀️</span>
+                      <span class="node-bullet">└ <i data-lucide="sun" class="icon-sm"></i></span>
                       <span class="node-label panels-node-name" title="Clic para seleccionar las placas FV de ${poly.name}">Placas FV</span>
                     </div>
                     <div class="node-meta">
                       ${pBadge}
                       <button type="button" class="node-action-btn toggle-active-btn" title="${pDisabled ? 'Placas desactivadas. Clic para ACTIVAR e incluir en mediciones y presupuesto.' : 'Placas activas. Clic para DESACTIVAR y excluir de mediciones y presupuesto.'}" onclick="event.stopPropagation();ProjectHierarchy.togglePanelsActive(${poly.index});">${pDisabled ? '<span style="color:#f87171;font-weight:bold;font-size:9.5px;padding:1px 4px;border-radius:2px;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);">OFF</span>' : '<span style="color:#34d399;font-weight:bold;font-size:9.5px;padding:1px 4px;border-radius:2px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);">ON</span>'}</button>
-                      <button type="button" class="node-action-btn" title="Mostrar/Ocultar placas FV en 3D" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('poly_panels', ${poly.index});">${pVis ? '👁️' : '🙈'}</button>
+                      <button type="button" class="node-action-btn" title="Mostrar/Ocultar placas FV en 3D" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('poly_panels', ${poly.index});">${pVis ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
                     </div>
                   </div>
                 </div>
@@ -413,24 +413,24 @@
             <div class="outliner-poly-group">
               <div class="outliner-poly-item ${polySel} ${poly.visible ? '' : 'is-hidden-node'}" onclick="ProjectHierarchy.selectPolyline(${poly.index}, true)">
                 <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;">
-                  <span class="node-bullet">✏️</span>
+                  <span class="node-bullet"><i data-lucide="pencil" class="icon-sm"></i></span>
                   <span class="node-label poly-name" title="${poly.name}">${poly.name}</span>
                 </div>
                 <div class="node-meta">
                   <span class="badge-dim" title="Superficie geométrica del faldón">${areaBadge}</span>
-                  <button type="button" class="node-action-btn" title="Mostrar/Ocultar contorno CAD del faldón" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('polyline', ${poly.index});">${poly.visible ? '👁️' : '🙈'}</button>
-                  <button type="button" class="node-action-btn delete-btn" title="Eliminar faldón" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('polyline', ${poly.index});">🗑️</button>
+                  <button type="button" class="node-action-btn" title="Mostrar/Ocultar contorno CAD del faldón" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('polyline', ${poly.index});">${poly.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                  <button type="button" class="node-action-btn delete-btn" title="Eliminar faldón" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('polyline', ${poly.index});"><i data-lucide="trash-2" class="icon-sm"></i></button>
                 </div>
               </div>
               <div class="outliner-panels-item ${pClass}" onclick="ProjectHierarchy.selectAllPanelsInPolyline(${poly.index})">
                 <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;padding-left:12px;">
-                  <span class="node-bullet">└ ☀️</span>
+                  <span class="node-bullet">└ <i data-lucide="sun" class="icon-sm"></i></span>
                   <span class="node-label panels-node-name" title="Clic para seleccionar las placas FV de ${poly.name}">Placas FV</span>
                 </div>
                 <div class="node-meta">
                   ${pBadge}
                   <button type="button" class="node-action-btn toggle-active-btn" title="${pDisabled ? 'Placas desactivadas. Clic para ACTIVAR e incluir en mediciones y presupuesto.' : 'Placas activas. Clic para DESACTIVAR y excluir de mediciones y presupuesto.'}" onclick="event.stopPropagation();ProjectHierarchy.togglePanelsActive(${poly.index});">${pDisabled ? '<span style="color:#f87171;font-weight:bold;font-size:9.5px;padding:1px 4px;border-radius:2px;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);">OFF</span>' : '<span style="color:#34d399;font-weight:bold;font-size:9.5px;padding:1px 4px;border-radius:2px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);">ON</span>'}</button>
-                  <button type="button" class="node-action-btn" title="Mostrar/Ocultar placas FV en 3D" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('poly_panels', ${poly.index});">${pVis ? '👁️' : '🙈'}</button>
+                  <button type="button" class="node-action-btn" title="Mostrar/Ocultar placas FV en 3D" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('poly_panels', ${poly.index});">${pVis ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
                 </div>
               </div>
             </div>
@@ -458,13 +458,13 @@
           html += `
             <div class="outliner-obs-item ${obsSel}" onclick="ProjectHierarchy.selectObstacle('${obs.id}', true)">
               <div style="display:flex;align-items:center;gap:4px;flex:1;overflow:hidden;">
-                <span class="node-icon">📦</span>
+                <span class="node-icon"><i data-lucide="box" class="icon-sm"></i></span>
                 <span class="node-label obs-name" title="${obs.name}">${obs.name}</span>
               </div>
               <div class="node-meta">
                 <span class="badge-dim">${obs.w}×${obs.l}×${obs.h}m</span>
-                <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('obstacle', '${obs.id}');">${obs.visible ? '👁️' : '🙈'}</button>
-                <button type="button" class="node-action-btn delete-btn" title="Eliminar obstáculo" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('obstacle', '${obs.id}');">🗑️</button>
+                <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('obstacle', '${obs.id}');">${obs.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                <button type="button" class="node-action-btn delete-btn" title="Eliminar obstáculo" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('obstacle', '${obs.id}');"><i data-lucide="trash-2" class="icon-sm"></i></button>
               </div>
             </div>
           `;
@@ -480,7 +480,7 @@
             <div class="outliner-group-header" onclick="UIOutliner.toggleSection('electrical', event)">
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="outliner-chevron" id="outliner-chev-electrical">${elCol ? '▶' : '▼'}</span>
-                <span>⚡ CUADROS & EQUIPOS ELÉCTRICOS (${tree.electrical.length})</span>
+                <span><i data-lucide="zap" class="icon-sm"></i> CUADROS & EQUIPOS ELÉCTRICOS (${tree.electrical.length})</span>
               </div>
               <span class="outliner-group-count">${tree.electrical.length}</span>
             </div>
@@ -505,8 +505,8 @@
                   <span class="node-label obs-name" title="${eq.name}">${eq.name}</span>
                 </div>
                 <div class="node-meta">
-                  <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('electrical', '${eq.id}');">${eq.visible ? '👁️' : '🙈'}</button>
-                  <button type="button" class="node-action-btn delete-btn" title="Eliminar equipo" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('electrical', '${eq.id}');">🗑️</button>
+                  <button type="button" class="node-action-btn" title="Alternar visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('electrical', '${eq.id}');">${eq.visible ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                  <button type="button" class="node-action-btn delete-btn" title="Eliminar equipo" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('electrical', '${eq.id}');"><i data-lucide="trash-2" class="icon-sm"></i></button>
                 </div>
               </div>
             `;
@@ -540,8 +540,8 @@
               </div>
               <div class="node-meta">
                 <span class="badge-dim">${wt.ratedPowerKw} kW · H:${wt.hubHeightM}m</span>
-                <button type="button" class="node-action-btn" title="Alternar activación/visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('wind_turbine', '${wt.id}');">${wtVis ? '👁️' : '🙈'}</button>
-                <button type="button" class="node-action-btn delete-btn" title="Eliminar aerogenerador" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('wind_turbine', '${wt.id}');">🗑️</button>
+                <button type="button" class="node-action-btn" title="Alternar activación/visibilidad" onclick="event.stopPropagation();ProjectHierarchy.toggleVisibility('wind_turbine', '${wt.id}');">${wtVis ? '<i data-lucide="eye" class="icon-sm"></i>' : '<i data-lucide="eye-off" class="icon-sm"></i>'}</button>
+                <button type="button" class="node-action-btn delete-btn" title="Eliminar aerogenerador" onclick="event.stopPropagation();ProjectHierarchy.deleteItem('wind_turbine', '${wt.id}');"><i data-lucide="trash-2" class="icon-sm"></i></button>
               </div>
             </div>
           `;
