@@ -5314,7 +5314,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             <div style="font-weight:900;font-size:13px;color:#0f172a;">REF: ${d.refNum}</div>
             <div>Fecha: ${d.fechaStr}</div>
             <div>Hoja 1 de ${_totPages}</div>
-            <div style="margin-top:4px;"><span class="card-tag" style="background:${pal.light};color:${pal.dark};font-weight:800;padding:2px 8px;border-radius:4px;font-size:9.5px;">${branding.status === 'orientativa' ? 'PROPUESTA ORIENTATIVA' : 'PROPUESTA VINCULANTE'}</span></div>
+            <div style="margin-top:4px;"><span class="card-tag" style="${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? ('background:' + pal.light + ';color:' + pal.dark + ';') : 'background:rgba(245,158,11,0.14);color:#b45309;'}font-weight:800;padding:2px 8px;border-radius:4px;font-size:9.5px;">${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'OFERTA VINCULANTE' : 'ESTUDIO ESTIMADO · NO VINCULANTE'}</span></div>
           </div>
         </div>
 
@@ -6103,12 +6103,12 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           </div>
         </div>
         <div class="doc-ref-box">
-          <b>OFERTA: ${d.refNum}</b><br>
+          <b>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'OFERTA' : 'ESTUDIO'}: ${d.refNum}</b><br>
           Hoja ${_pageIndexDecision} de ${_totPages}<br>
           Fecha: ${d.fechaStr}<br>
-          ${(window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function' && window.RAProposalStyleStudio.getActiveConfig().offerBindingMode === 'binding')
+          ${(_studioCfg && _studioCfg.offerBindingMode === 'binding')
             ? 'Validez: 30 días naturales<br><span style="display:inline-block;margin-top:4px;padding:2px 8px;background:' + pal.light + ';color:' + pal.dark + ';border-radius:4px;font-size:10px;font-weight:800;">OFERTA VINCULANTE</span>'
-            : '<span style="display:inline-block;margin-top:4px;padding:2px 8px;background:rgba(245,158,11,0.14);color:#b45309;border-radius:4px;font-size:10px;font-weight:800;">ESTUDIO PROVISIONAL · NO VINCULANTE</span>'}
+            : '<span style="display:inline-block;margin-top:4px;padding:2px 8px;background:rgba(245,158,11,0.14);color:#b45309;border-radius:4px;font-size:10px;font-weight:800;">ESTUDIO ESTIMADO · NO VINCULANTE</span>'}
         </div>
       </div>
 
