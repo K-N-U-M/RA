@@ -107,7 +107,7 @@
         return global.CommercialProposalDossier;
       }
       const pendingCfg = _lazyDossierConfig ? Object.assign({}, _lazyDossierConfig) : null;
-      await loadScriptAsync('js/commercial-proposal-dossier.js?v=20261201_hdr1');
+      await loadScriptAsync('js/commercial-proposal-dossier.js?v=20261201_hdr2');
       if (pendingCfg && global.CommercialProposalDossier && typeof global.CommercialProposalDossier.setConfig === 'function') {
         global.CommercialProposalDossier.setConfig(pendingCfg);
       }

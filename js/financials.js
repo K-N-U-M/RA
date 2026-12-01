@@ -5775,7 +5775,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     <!-- PÁGINA 5A: PRODUCCIÓN SOLAR Y RETORNO DE INVERSIÓN (GRÁFICAS) -->
     <div class="page-sheet" data-section-id="energy_balance">
       <div>
-        ${buildInnerHeaderHTML('PRODUCCIÓN &amp; <span style="color:' + pal.primary + '">RENTABILIDAD</span>', _isOffGrid ? 'Histograma Mensual · Retorno s/ Valor de Energía Generada (25 Años)' : 'Histograma de Producción Mensual · Curva de Amortización a 25 Años', _pageIndexProduccion)}
+        ${buildInnerHeaderHTML('BALANCE ENERGÉTICO MENSUAL &amp; <span style="color:' + pal.primary + '">CURVAS 24H</span>', _isOffGrid ? 'Histograma Mensual · Retorno s/ Valor de Energía Generada (25 Años)' : 'Histograma de Producción Mensual · Curva de Amortización a 25 Años', _pageIndexProduccion)}
 
         <h2>Histograma de producción fotovoltaica mensual estimada</h2>
         <div class="chart-box">
@@ -6301,7 +6301,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     <!-- PÁGINA FINAL: GARANTÍAS OFICIALES Y FORMALIZACIÓN -->
     <div class="page-sheet" data-section-id="cashflow_25y">
       <div>
-        ${buildInnerHeaderHTML('GARANTÍAS &amp; <span style="color:' + pal.primary + '">COMPROMISO TÉCNICO</span>', 'Escudo de Protección · Certificaciones de Calidad · Formalización de Proyecto', _pageIndexGarantias)}
+        ${buildInnerHeaderHTML('AMORTIZACIÓN A 25 AÑOS &amp; <span style="color:' + pal.primary + '">GARANTÍAS</span>', 'Escudo de Protección · Certificaciones de Calidad · Formalización de Proyecto', _pageIndexGarantias)}
 
         ${_infografias.tejadoBlindado}
 
