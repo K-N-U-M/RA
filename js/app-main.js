@@ -9045,12 +9045,12 @@ function _flushHeatmapPanelHover() {
 // ── CONTROL DE HUD DE PROGRESO DE CÁLCULO SOLAR ─────────────────────────────
 const _solarMonthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const _solarQuarterNames = ['Ene–Mar (T1)', 'Abr–Jun (T2)', 'Jul–Sep (T3)', 'Oct–Dic (T4)'];
-let _solarHudHideTimer = null;
+var _solarHudHideTimer = null;
 
 function showSolarCalcHUD(title, subtitle) {
   const hud = document.getElementById('ra-solar-calc-hud');
   if (!hud) return;
-  if (_solarHudHideTimer !== null) {
+  if (_solarHudHideTimer != null) {
     clearTimeout(_solarHudHideTimer);
     _solarHudHideTimer = null;
   }
@@ -9071,7 +9071,7 @@ function showSolarCalcHUD(title, subtitle) {
 }
 
 function updateSolarCalcHUD(pct, currentMonthIdx, totalPanels, extraOpts) {
-  if (_solarHudHideTimer !== null) {
+  if (_solarHudHideTimer != null) {
     clearTimeout(_solarHudHideTimer);
     _solarHudHideTimer = null;
   }
