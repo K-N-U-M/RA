@@ -1995,8 +1995,9 @@ function wpOpenPricingReviewModal(onConfirm) {
   if (legInput) legInput.value = Math.round(initialLegPrice);
   var windInp = document.getElementById('pricing-input-wind-price');
   var rowWind = document.getElementById('pricing-row-wind');
+  var isManualWind = Boolean(RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.isManualOverride === true);
   var initWind = (designCosts.windCount > 0)
-    ? ((hasActiveSessionOverride && pricing && typeof pricing.windPrice === 'number' && pricing.windPrice >= 0) ? pricing.windPrice : (designCosts.windPrice || 0))
+    ? ((isManualWind && pricing && typeof pricing.windPrice === 'number' && pricing.windPrice >= 0) ? pricing.windPrice : (designCosts.windPrice || 0))
     : 0;
   if (windInp) windInp.value = Math.round(initWind);
   if (rowWind) rowWind.style.display = (designCosts.windCount > 0 || initWind > 0) ? 'flex' : 'none';
@@ -7146,7 +7147,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     if (typeof pricing.cabPrice === 'number' && pricing.cabPrice >= 0) cab = pricing.cabPrice;
     if (typeof pricing.moPrice === 'number' && pricing.moPrice >= 0) mo = pricing.moPrice;
     if (typeof pricing.legPrice === 'number' && pricing.legPrice >= 0) leg = pricing.legPrice;
-    if (typeof pricing.windPrice === 'number' && pricing.windPrice >= 0) windCost = pricing.windPrice;
+    if (pricing.isManualOverride === true && typeof pricing.windPrice === 'number' && pricing.windPrice >= 0) windCost = pricing.windPrice;
   }
 
   const mlpeCost = designCosts ? (designCosts.mlpePrice || 0) : 0;
