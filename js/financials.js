@@ -2339,7 +2339,7 @@ function wpOpenPricingReviewModal(onConfirm) {
     }
     if (!Number.isFinite(ivaRate)) ivaRate = 0.21;
 
-    var subtotal = Math.max(100, Math.round(subtotalPreDiscount - discountEur));
+    var subtotal = Math.max(0, Math.round(subtotalPreDiscount - discountEur));
     var iva = Math.round(subtotal * ivaRate);
     var capexBruto = subtotal + iva;
     var capexTachado = (discountEur > 0) ? Math.round(subtotalPreDiscount * (1 + ivaRate)) : null;
