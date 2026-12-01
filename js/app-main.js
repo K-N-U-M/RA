@@ -6355,11 +6355,11 @@ window.saveEditedEquipment = saveEditedEquipment;
 window.cancelEditEquipment = cancelEditEquipment;
 // [DEDUP] deleteCatalogItem, applyInverterFromCatalog, applyBatteryFromCatalog -> working-plane.js
 // [DEDUP] populateStep3EquipmentSelectors, step3UpdateHardwareSelection, wpComputeAutoSizing -> project-config.js
-window.step3SetTopology = step3SetTopology;
-window.step3EditCurrentEquipment = step3EditCurrentEquipment;
-window.wpStepQuantity = wpStepQuantity;
-window.wpSetManualQuantity = wpSetManualQuantity;
-window.wpResetAutoSizing = wpResetAutoSizing;
+if (typeof step3SetTopology === 'function') window.step3SetTopology = step3SetTopology;
+if (typeof step3EditCurrentEquipment === 'function') window.step3EditCurrentEquipment = step3EditCurrentEquipment;
+if (typeof wpStepQuantity === 'function') window.wpStepQuantity = wpStepQuantity;
+if (typeof wpSetManualQuantity === 'function') window.wpSetManualQuantity = wpSetManualQuantity;
+if (typeof wpResetAutoSizing === 'function') window.wpResetAutoSizing = wpResetAutoSizing;
 
 // [DEDUP] openEquipmentCatalogModal -> working-plane.js
 
@@ -9140,7 +9140,7 @@ function hideSolarCalcHUD() {
   const pctLbl = document.getElementById('solar-calc-pct-label');
   if (pctLbl) pctLbl.textContent = '100%';
 
-  if (_solarHudHideTimer !== null) {
+  if (_solarHudHideTimer != null) {
     clearTimeout(_solarHudHideTimer);
   }
   _solarHudHideTimer = setTimeout(() => {
