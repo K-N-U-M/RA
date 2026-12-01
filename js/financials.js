@@ -5436,7 +5436,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     <!-- PÁGINA 2: ESPECIFICACIÓN TÉCNICA Y CATÁLOGO DE EQUIPAMIENTO -->
     <div class="page-sheet" data-section-id="installation">
       <div>
-        ${buildInnerHeaderHTML('ESPECIFICACIÓN <span style="color:' + pal.primary + '">TÉCNICA &amp; COMPONENTES</span>', 'Datos de Emplazamiento · Dimensionamiento · Catálogo de Equipos Principales', 2)}
+        ${buildInnerHeaderHTML('INSTALACIÓN PROYECTADA &amp; <span style="color:' + pal.primary + '">EQUIPOS TIER-1</span>', 'Datos de Emplazamiento · Dimensionamiento · Catálogo de Equipos Principales', 2)}
 
         <h2>1. Datos del cliente y ubicación</h2>
         <table>
@@ -5691,7 +5691,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       <!-- PÁGINA 4A: COMPARATIVA DE 3 PAQUETES (ESENCIAL / ÓPTIMO / TOTAL) -->
       <div class="page-sheet" data-section-id="packages_comparison">
         <div>
-          ${buildInnerHeaderHTML('PLANES &amp; <span style="color:' + pal.primary + '">MODALIDADES DE INVERSIÓN</span>', 'Comparativa Estratégica: Esencial · Óptimo Recomendado · Independencia Total', _pageIndexComparativa)}
+          ${buildInnerHeaderHTML('COMPARATIVA DE <span style="color:' + pal.primary + '">3 PLANES DE INVERSIÓN</span>', 'Alternativas Esencial · Óptimo Recomendado · Independencia Total', _pageIndexComparativa)}
           <h2>Elige el nivel de independencia energética para tu inmueble</h2>
           <p style="font-size:12px;color:#64748b;margin-bottom:28px;line-height:1.5;">Hemos preparado tres alternativas equilibradas para adaptarse a tu presupuesto y objetivos de ahorro a largo plazo:</p>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:34px;">
@@ -5801,7 +5801,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     ${_includeBillAuditPage ? `
     <div class="page-sheet" data-section-id="bill_audit">
       <div>
-        ${buildInnerHeaderHTML('AUDITORÍA &amp; <span style="color:' + pal.primary + '">CONTRASTE ENERGÉTICO</span>', 'Estudio de Suministro · Comparativa con Factura Real · Ahorro Neto Facturable', _pageIndexBillAudit)}
+        ${buildInnerHeaderHTML('ESTUDIO PRELIMINAR &amp; <span style="color:' + pal.primary + '">AUDITORÍA DE FACTURA</span>', 'Estudio de Suministro · Comparativa con Factura Real · Ahorro Neto Facturable', _pageIndexBillAudit)}
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;">
@@ -5851,7 +5851,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     <!-- PÁGINA PRESUPUESTO: PRESUPUESTO ECONÓMICO EPC -->
     <div class="page-sheet" data-section-id="economics">
       <div>
-        ${buildInnerHeaderHTML('PRESUPUESTO <span style="color:' + pal.primary + '">LLAVE EN MANO</span>', 'Desglose Detallado de Partidas EPC · Base Imponible · Impuestos', _pageIndexPresupuesto)}
+        ${buildInnerHeaderHTML('PROPUESTA ECONÓMICA &amp; <span style="color:' + pal.primary + '">DESGLOSE CAPEX</span>', 'Desglose Detallado de Partidas · Base Imponible · Impuestos', _pageIndexPresupuesto)}
 
         <h2>Presupuesto detallado llave en mano</h2>
         <table>
