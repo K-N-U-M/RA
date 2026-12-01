@@ -7198,7 +7198,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   }
   if (!Number.isFinite(ivaRate)) ivaRate = 0.21;
 
-  const subtotal = Math.max(100, Math.round(subtotalPreDiscount - discountEur));
+  const subtotal = Math.max(0, Math.round(subtotalPreDiscount - discountEur));
   const iva = Math.round(subtotal * ivaRate);
   const capexBruto = subtotal + iva;
   const capexTachado = (discountEur > 0) ? Math.round(subtotalPreDiscount * (1 + ivaRate)) : null;
