@@ -33,8 +33,8 @@ function raEnsureAnalysisReadyForDoc() {
   }
   const hasPanels = (typeof window !== 'undefined' && Array.isArray(window.allRenderedPanels) && window.allRenderedPanels.some(p => p && !p.deleted && !p.disabled));
   if (ss && ss.annualHeatmapDirty && (ss.annualHeatmapData || hasPanels)) {
-    if (typeof showToast === 'function') showToast('ANÁLISIS OBSOLETO', 'La cubierta o los obstáculos cambiaron desde el último mapa de calor. Recalcula en el Paso 3 antes de generar documentos para evitar cifras caducas.', 'warning', 6000);
-    return false;
+    if (typeof showToast === 'function') showToast('AVISO: SIN MAPA DE CALOR ACTUALIZADO', 'Se emitirá la documentación con la estimación física actual. Puedes calcular o actualizar el mapa de calor en el Paso 3.', 'warning', 5500);
+    return true;
   }
   return true;
 }
