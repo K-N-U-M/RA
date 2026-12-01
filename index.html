@@ -1104,21 +1104,9 @@ window.RA_App = window.RA_App || {};
                       <span id="obs-color-hex-val" style="font-size: 10px;font-family:monospace;color:var(--text-slate-400);">#DC2626</span>
                     </div>
                     
-                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+                    <div style="display:flex;align-items:center;gap:6px;">
                       <input type="color" id="obs-color-picker" class="field-input" style="width:36px;height:24px;padding:1px 2px;cursor:pointer;border-radius:4px;border:1px solid rgba(255,255,255,0.15);background:transparent;" oninput="updateSelectedObstacleColor(this.value)" title="Elegir color personalizado">
-                      <span style="font-size: 10px;color:var(--text-slate-400);">Personalizado o acabado:</span>
-                    </div>
-
-                    <!-- Paleta de materiales arquitectónicos rápidos -->
-                    <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
-                      <button type="button" class="obs-color-swatch" data-color="#DC2626" onclick="updateSelectedObstacleColor('#DC2626')" title="Ladrillo / Teja (#DC2626)" style="width:18px;height:18px;border-radius:4px;background:#DC2626;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="Ladrillo / Teja (#DC2626)"></button>
-                      <button type="button" class="obs-color-swatch" data-color="#B45309" onclick="updateSelectedObstacleColor('#B45309')" title="Barro / Cerámica (#B45309)" style="width:18px;height:18px;border-radius:4px;background:#B45309;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="Barro / Cerámica (#B45309)"></button>
-                      <button type="button" class="obs-color-swatch" data-color="#64748B" onclick="updateSelectedObstacleColor('#64748B')" title="Hormigón / Zinc (#64748B)" style="width:18px;height:18px;border-radius:4px;background:#64748B;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="Hormigón / Zinc (#64748B)"></button>
-                      <button type="button" class="obs-color-swatch" data-color="#2563EB" onclick="updateSelectedObstacleColor('#2563EB')" title="Chapa Azul (#2563EB)" style="width:18px;height:18px;border-radius:4px;background:#2563EB;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="Chapa Azul (#2563EB)"></button>
-                      <button type="button" class="obs-color-swatch" data-color="#059669" onclick="updateSelectedObstacleColor('#059669')" title="HVAC / Clima (#059669)" style="width:18px;height:18px;border-radius:4px;background:#059669;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="HVAC / Clima (#059669)"></button>
-                      <button type="button" class="obs-color-swatch" data-color="#7C3AED" onclick="updateSelectedObstacleColor('#7C3AED')" title="Púrpura Especial (#7C3AED)" style="width:18px;height:18px;border-radius:4px;background:#7C3AED;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="Púrpura Especial (#7C3AED)"></button>
-                      <button type="button" class="obs-color-swatch" data-color="#F1F5F9" onclick="updateSelectedObstacleColor('#F1F5F9')" title="Aluminio / Blanco (#F1F5F9)" style="width:18px;height:18px;border-radius:4px;background:#F1F5F9;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="Aluminio / Blanco (#F1F5F9)"></button>
-                      <button type="button" class="obs-color-swatch" data-color="#1E293B" onclick="updateSelectedObstacleColor('#1E293B')" title="Antracita / Negro (#1E293B)" style="width:18px;height:18px;border-radius:4px;background:#1E293B;border:1px solid rgba(255,255,255,0.2);cursor:pointer;padding:0;" aria-label="Antracita / Negro (#1E293B)"></button>
+                      <span style="font-size: 10px;color:var(--text-slate-400);">Color personalizado</span>
                     </div>
                   </div>
 
