@@ -3196,8 +3196,14 @@ function raUpdateEnergyHUD() {
       mixBlock.style.display = 'flex';
       const sPct = Math.round((solarNetKWh / totalHybridKWh) * 100);
       const wPct = 100 - sPct;
-      setElemText('hud-mix-solar-pct', '☀️ FV ' + sPct + '%');
-      setElemText('hud-mix-wind-pct', '💨 Eólica ' + wPct + '%');
+      const mixSolarEl = document.getElementById('hud-mix-solar-pct');
+      const mixWindEl = document.getElementById('hud-mix-wind-pct');
+      if (mixSolarEl) mixSolarEl.innerHTML = '<i data-lucide="sun" class="icon-sm"></i> FV ' + sPct + '%';
+      if (mixWindEl) mixWindEl.innerHTML = '<i data-lucide="wind" class="icon-sm"></i> Eólica ' + wPct + '%';
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        const mixBlock = document.getElementById('hud-dropdown-mix-block');
+        if (mixBlock) window.lucide.createIcons({ root: mixBlock });
+      }
       const barS = document.getElementById('hud-mix-bar-solar');
       const barW = document.getElementById('hud-mix-bar-wind');
       if (barS) barS.style.width = sPct + '%';

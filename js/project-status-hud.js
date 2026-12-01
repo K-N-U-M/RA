@@ -197,7 +197,7 @@
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
               <div id="ra-hud-shadow-badge" style="font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(232, 162, 4, 0.14); color: #b45309; white-space: nowrap;">
-                🌤️ Preliminar
+                <i data-lucide="sun-medium" class="icon-sm" style="margin-right:4px;vertical-align:middle;"></i>Preliminar
               </div>
               <button id="ra-hud-toggle-btn" type="button" title="Minimizar HUD [Alt+H]" style="
                 background: #ebedf0;
