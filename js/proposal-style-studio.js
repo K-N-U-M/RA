@@ -3222,7 +3222,13 @@
         }
         cfg.sectionsEnabled[secId] = this.checked;
         saveState();
-        refreshModal(modal, onApplyCallback);
+        var row = this.closest('.pss-sec-row');
+        if (row) {
+          var isOn = !!this.checked;
+          row.style.opacity = isOn ? '1' : '0.55';
+          row.style.background = isOn ? 'rgba(30,41,59,0.9)' : 'rgba(15,23,42,0.5)';
+          row.style.borderColor = isOn ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.06)';
+        }
       };
     });
 
