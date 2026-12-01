@@ -2974,7 +2974,11 @@
   }
 
   function refreshModal(modal, onApplyCallback) {
+    var oldBody = modal.querySelector('#pss-modal-body');
+    var prevScroll = oldBody ? oldBody.scrollTop : 0;
     modal.innerHTML = buildModalHTML();
+    var newBody = modal.querySelector('#pss-modal-body');
+    if (newBody && prevScroll > 0) newBody.scrollTop = prevScroll;
     bindModalEvents(modal, onApplyCallback);
   }
 
@@ -3232,31 +3236,68 @@
       };
     });
 
-    modal.querySelectorAll('.pss-sec-up').forEach(function(upBtn) {
-      upBtn.onclick = function() {
-        var secId = this.getAttribute('data-sec-id');
-        var idx = cfg.sectionOrder.indexOf(secId);
-        if (idx > 0) {
-          var tmp = cfg.sectionOrder[idx - 1];
-          cfg.sectionOrder[idx - 1] = cfg.sectionOrder[idx];
-          cfg.sectionOrder[idx] = tmp;
-          saveState();
-          refreshModal(modal, onApplyCallback);
+    function syncSectionRowsOrderUI() {
+      var rows = Array.prototype.slice.call(modal.querySelectorAll('.pss-sec-row'));
+      rows.forEach(function(row, i) {
+        var secId = row.getAttribute('data-sec-id');
+        var meta = CANONICAL_SECTIONS.find(function(s) { return s.id === secId; });
+        var titleEl = row.querySelector('div > div > div:first-child');
+        if (titleEl && meta) titleEl.textContent = (i + 1) + '. ' + meta.label;
+        var up = row.querySelector('.pss-sec-up');
+        var dn = row.querySelector('.pss-sec-down');
+        if (up) {
+          up.disabled = (i === 0);
+          up.style.opacity = (i === 0) ? '0.35' : '1';
+          up.style.cursor = (i === 0) ? 'not-allowed' : 'pointer';
         }
+        if (dn) {
+          dn.disabled = (i === rows.length - 1);
+          dn.style.opacity = (i === rows.length - 1) ? '0.35' : '1';
+          dn.style.cursor = (i === rows.length - 1) ? 'not-allowed' : 'pointer';
+        }
+      });
+    }
+
+    function moveSectionBy(secId, delta) {
+      if (!Array.isArray(cfg.sectionOrder) || cfg.sectionOrder.length === 0) {
+        cfg.sectionOrder = CANONICAL_SECTIONS.map(function(s) { return s.id; });
+      }
+      var idx = cfg.sectionOrder.indexOf(secId);
+      var targetIdx = idx + delta;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= cfg.sectionOrder.length) return;
+      var tmp = cfg.sectionOrder[targetIdx];
+      cfg.sectionOrder[targetIdx] = cfg.sectionOrder[idx];
+      cfg.sectionOrder[idx] = tmp;
+      saveState();
+
+      var row = modal.querySelector('.pss-sec-row[data-sec-id="' + secId + '"]');
+      var parent = row ? row.parentNode : null;
+      if (row && parent) {
+        if (delta < 0 && row.previousElementSibling) {
+          parent.insertBefore(row, row.previousElementSibling);
+        } else if (delta > 0 && row.nextElementSibling) {
+          parent.insertBefore(row.nextElementSibling, row);
+        }
+        syncSectionRowsOrderUI();
+        if (typeof row.scrollIntoView === 'function') {
+          try { row.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+        }
+      } else {
+        refreshModal(modal, onApplyCallback);
+      }
+    }
+
+    modal.querySelectorAll('.pss-sec-up').forEach(function(upBtn) {
+      upBtn.onclick = function(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        moveSectionBy(this.getAttribute('data-sec-id'), -1);
       };
     });
 
     modal.querySelectorAll('.pss-sec-down').forEach(function(dnBtn) {
-      dnBtn.onclick = function() {
-        var secId = this.getAttribute('data-sec-id');
-        var idx = cfg.sectionOrder.indexOf(secId);
-        if (idx !== -1 && idx < cfg.sectionOrder.length - 1) {
-          var tmp = cfg.sectionOrder[idx + 1];
-          cfg.sectionOrder[idx + 1] = cfg.sectionOrder[idx];
-          cfg.sectionOrder[idx] = tmp;
-          saveState();
-          refreshModal(modal, onApplyCallback);
-        }
+      dnBtn.onclick = function(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        moveSectionBy(this.getAttribute('data-sec-id'), 1);
       };
     });
 
