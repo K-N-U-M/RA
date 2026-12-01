@@ -5968,6 +5968,142 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       </div>
     </div>
 
+    <!-- PÁGINA FINANCIACIÓN: SIMULADOR DE CUOTAS (1, 5 Y 10 AÑOS) -->
+    <div class="page-sheet" data-section-id="financing">
+      <div class="cover-header">
+        <div class="company-block">
+          ${logoBlock}
+          <div class="company-text">
+            <div class="name">${_escProp(companyName)}</div>
+            <div class="sub">Estudio de Ingeniería · Propuesta Fotovoltaica</div>
+            ${companyCIF ? '<div class="contact">CIF: ' + _escProp(companyCIF) + (contactBlock ? ' · ' + _escProp(contactBlock) : '') + '</div>' : (contactBlock ? '<div class="contact">' + _escProp(contactBlock) + '</div>' : '')}
+          </div>
+        </div>
+        <div class="doc-ref-box">
+          <b>OFERTA: ${d.refNum}</b><br>
+          Hoja ${_pageIndexDecision} de ${_totPages}<br>
+          Fecha: ${d.fechaStr}<br>
+          <span style="display:inline-block;margin-top:4px;padding:2px 8px;background:rgba(2,132,199,0.12);color:#0284c7;border-radius:4px;font-size:10px;font-weight:800;">FINANCIACIÓN ORIENTATIVA</span>
+        </div>
+      </div>
+
+      ${(function() {
+        const stCfg = (window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function')
+          ? window.RAProposalStyleStudio.getActiveConfig()
+          : {};
+        const finRatePct = (typeof stCfg.financingAnnualRatePct === 'number') ? stCfg.financingAnnualRatePct : 6.0;
+        const finDownEur = (typeof stCfg.financingDownPaymentEUR === 'number') ? Math.max(0, stCfg.financingDownPaymentEUR) : 0;
+        const grossCost = Number((m && (m.capexConIva || m.capexBruto || m.totalInversion)) || 0);
+        const principal = Math.max(0, grossCost - finDownEur);
+        const monthlyRate = (finRatePct / 100) / 12;
+        const annSav = Number((_isOffGrid ? _offGridAnnualValueEUR : (m && (m.noBillMode ? (m.ahorroTeoricoFullEUR || m.ahorroLuzAnio1) : m.ahorroLuzAnio1))) || 0);
+        const monthlySav = annSav / 12;
+        const fmtE = (v) => Number(v || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        const dStart = new Date();
+        dStart.setMonth(dStart.getMonth() + 1);
+        const startDateStr = '01/' + String(dStart.getMonth() + 1).padStart(2, '0') + '/' + dStart.getFullYear();
+
+        function calcL(years) {
+          const n = years * 12;
+          let pmt = 0;
+          if (principal > 0 && n > 0) {
+            pmt = (monthlyRate > 0)
+              ? (principal * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -n))
+              : (principal / n);
+          }
+          const totalRet = pmt * n;
+          const totalInt = Math.max(0, totalRet - principal);
+          return { years, n, pmt, totalInt, totalRet, netMo: monthlySav - pmt };
+        }
+        const r1 = calcL(1), r5 = calcL(5), r10 = calcL(10);
+        const rowsHtml = [r1, r5, r10].map((r) => {
+          const hi = (r.years === 10) ? ('background:' + pal.light + ';font-weight:700;') : '';
+          const netCol = (r.netMo >= 0) ? '#059669' : '#dc2626';
+          const sign = (r.netMo >= 0) ? '+' : '';
+          return '<tr style="' + hi + '">' +
+            '<td><strong>' + r.years + (r.years === 1 ? ' año' : ' años') + '</strong></td>' +
+            '<td style="text-align:center;">' + r.n + '</td>' +
+            '<td style="text-align:right;font-weight:800;color:' + pal.primary + ';">' + fmtE(r.pmt) + '/mes</td>' +
+            '<td style="text-align:right;">' + fmtE(r.totalInt) + '</td>' +
+            '<td style="text-align:right;font-weight:800;">' + fmtE(r.totalRet) + '</td>' +
+            '<td style="text-align:right;font-weight:700;color:' + netCol + ';">' + sign + fmtE(r.netMo) + '/mes</td>' +
+          '</tr>';
+        }).join('');
+        const maxB = Math.max(monthlySav, r10.pmt, 1);
+        const savW = Math.round((monthlySav / maxB) * 100);
+        const pmtW = Math.round((r10.pmt / maxB) * 100);
+
+        return `
+      <div style="margin:6px 0 12px;">
+        <h2 style="font-size:17px;font-weight:900;color:#0f172a;margin:0 0 4px;">SIMULADOR DE FINANCIACIÓN &amp; COMPARATIVA DE CUOTAS</h2>
+        <div style="font-size:11px;color:#64748b;">Amortización por sistema francés (cuotas constantes) · Comparativa a 1, 5 y 10 años</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+          <div style="font-size:11px;font-weight:800;color:${pal.primary};border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-bottom:8px;">PARÁMETROS DEL PRÉSTAMO</div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <tr><td style="padding:4px 0;color:#475569;">Importe total instalación (IVA inc.):</td><td style="text-align:right;font-weight:700;">${fmtE(grossCost)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Entrada / Adelanto opcional:</td><td style="text-align:right;font-weight:700;">${fmtE(finDownEur)}</td></tr>
+            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Importe a financiar:</td><td style="text-align:right;font-weight:800;color:${pal.primary};">${fmtE(principal)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Interés anual (TIN):</td><td style="text-align:right;font-weight:700;">${finRatePct.toFixed(2).replace('.', ',')} %</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Número de pagos anuales:</td><td style="text-align:right;font-weight:700;">12 cuotas/año</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Fecha inicial estimada:</td><td style="text-align:right;font-weight:700;">${startDateStr}</td></tr>
+          </table>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+          <div style="font-size:11px;font-weight:800;color:${pal.primary};border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-bottom:8px;">RESUMEN DEL PRÉSTAMO (10 AÑOS)</div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <tr><td style="padding:4px 0;color:#475569;">Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:${pal.primary};">${fmtE(r10.pmt)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Número de pagos programados:</td><td style="text-align:right;font-weight:700;">${r10.n} meses</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Total de adelantos:</td><td style="text-align:right;font-weight:700;">${fmtE(finDownEur)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Interés total:</td><td style="text-align:right;font-weight:700;color:#d97706;">${fmtE(r10.totalInt)}</td></tr>
+            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Retorno total (Total préstamo):</td><td style="text-align:right;font-weight:800;">${fmtE(r10.totalRet)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:</td><td style="text-align:right;font-weight:800;color:#059669;">${fmtE(monthlySav)}/mes</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:800;color:#0f172a;margin-bottom:8px;">TABLA COMPARATIVA A 1, 5 Y 10 AÑOS</div>
+        <table class="fin-table" style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#f1f5f9;color:#334155;">
+              <th style="text-align:left;padding:7px 8px;">Plazo</th>
+              <th style="text-align:center;padding:7px 8px;">Cuotas</th>
+              <th style="text-align:right;padding:7px 8px;">Cuota Mensual</th>
+              <th style="text-align:right;padding:7px 8px;">Interés Total</th>
+              <th style="text-align:right;padding:7px 8px;">Retorno Total (Préstamo)</th>
+              <th style="text-align:right;padding:7px 8px;">Balance vs Ahorro</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <div style="font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">COMPARATIVA MENSUAL (10 AÑOS): CUOTA VS AHORRO EN FACTURA</div>
+        <div style="display:grid;grid-template-columns:135px 1fr 90px;align-items:center;gap:8px;font-size:11px;margin-bottom:6px;">
+          <span>Ahorro mensual:</span>
+          <div style="background:#e2e8f0;border-radius:99px;height:11px;overflow:hidden;"><div style="width:${savW}%;height:100%;background:#10b981;"></div></div>
+          <strong style="text-align:right;color:#059669;">${fmtE(monthlySav)}/mes</strong>
+        </div>
+        <div style="display:grid;grid-template-columns:135px 1fr 90px;align-items:center;gap:8px;font-size:11px;">
+          <span>Cuota préstamo (10a):</span>
+          <div style="background:#e2e8f0;border-radius:99px;height:11px;overflow:hidden;"><div style="width:${pmtW}%;height:100%;background:#0284c7;"></div></div>
+          <strong style="text-align:right;color:#0284c7;">${fmtE(r10.pmt)}/mes</strong>
+        </div>
+        <p style="font-size:9.5px;color:#64748b;margin:10px 0 0;line-height:1.4;">Simulación financiera orientativa y no vinculante. Las condiciones definitivas (TIN, TAE, comisiones y concesión) quedan sujetas a estudio y aprobación de la entidad financiera.</p>
+      </div>
+        `;
+      })()}
+
+      <div class="cover-footer" style="margin-top:auto;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:9px;color:#64748b;">
+        <span>Simulación financiera provisional no vinculante · Sistema francés</span>
+        <span>${companyName} · Ref: ${d.refNum}</span>
+      </div>
+    </div>
+
     <!-- PÁGINA CIERRE: HOJA DE DECISIÓN EJECUTIVA -->
     <div class="page-sheet" data-section-id="closing">
       <div class="cover-header">
@@ -5983,8 +6119,9 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           <b>OFERTA: ${d.refNum}</b><br>
           Hoja ${_pageIndexDecision} de ${_totPages}<br>
           Fecha: ${d.fechaStr}<br>
-          Validez: 30 días naturales<br>
-          <span style="display:inline-block;margin-top:4px;padding:2px 8px;background:${pal.light};color:${pal.dark};border-radius:4px;font-size: 10px;font-weight:800;">${branding.status === 'orientativa' ? 'OFERTA ORIENTATIVA' : 'OFERTA VINCULANTE'}</span>
+          ${(window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function' && window.RAProposalStyleStudio.getActiveConfig().offerBindingMode === 'binding')
+            ? 'Validez: 30 días naturales<br><span style="display:inline-block;margin-top:4px;padding:2px 8px;background:' + pal.light + ';color:' + pal.dark + ';border-radius:4px;font-size:10px;font-weight:800;">OFERTA VINCULANTE</span>'
+            : '<span style="display:inline-block;margin-top:4px;padding:2px 8px;background:rgba(245,158,11,0.14);color:#b45309;border-radius:4px;font-size:10px;font-weight:800;">ESTUDIO PROVISIONAL · NO VINCULANTE</span>'}
         </div>
       </div>
 
