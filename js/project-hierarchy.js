@@ -929,7 +929,9 @@
         const bldId = (typeof idOrIdx === 'string') ? idOrIdx : (global.buildings[idOrIdx] ? global.buildings[idOrIdx].id : null);
         if (bldId) {
           global.selectedBuildingId = bldId;
-          if (typeof global.deleteSelectedBuilding === 'function') {
+          if (typeof global.deleteBuilding === 'function') {
+            global.deleteBuilding(bldId);
+          } else if (typeof global.deleteSelectedBuilding === 'function') {
             global.deleteSelectedBuilding();
           }
         }
@@ -962,10 +964,16 @@
         }
       } else if (type === 'wind_turbine') {
         if (global.RAWind && global.RAWind.Entity && typeof global.RAWind.Entity.removeFromScene === 'function') {
+          if (global.RAundo && typeof global.RAundo.snapProject === 'function') {
+            try { global.RAundo.snapProject('Eliminar aerogenerador'); } catch (_) {}
+          }
           global.RAWind.Entity.removeFromScene(idOrIdx);
           if (global.RAWindVisualizer && typeof global.RAWindVisualizer.selectTurbine === 'function') {
             global.RAWindVisualizer.selectTurbine(null);
           }
+          if (typeof global.recalculateSolarYield === 'function') global.recalculateSolarYield();
+          if (typeof global.wpInvalidateHeatmap === 'function') global.wpInvalidateHeatmap('Aerogenerador eliminado');
+          if (typeof global.wpUpdateControlsAvailability === 'function') global.wpUpdateControlsAvailability();
           if (typeof global.renderTriad2D === 'function') global.renderTriad2D();
           if (typeof global.showToast === 'function') {
             global.showToast('AEROGENERADOR ELIMINADO', 'El aerogenerador se ha retirado de la escena.', 'info', 2500);

@@ -1304,9 +1304,18 @@ function deleteUniversalSelectedObject() {
 
   if (target.type === 'wind_turbine_entity') {
     if (window.RAWind && window.RAWind.Entity && typeof window.RAWind.Entity.removeFromScene === 'function') {
+      if (window.RAundo && typeof window.RAundo.snapProject === 'function') {
+        try { window.RAundo.snapProject('Eliminar aerogenerador'); } catch (_) {}
+      }
       window.RAWind.Entity.removeFromScene(target.id);
       if (window.RAWindVisualizer && typeof window.RAWindVisualizer.selectTurbine === 'function') {
         window.RAWindVisualizer.selectTurbine(null);
+      }
+      if (typeof recalculateSolarYield === 'function') recalculateSolarYield();
+      if (typeof wpInvalidateHeatmap === 'function') wpInvalidateHeatmap('Aerogenerador eliminado');
+      if (typeof wpUpdateControlsAvailability === 'function') wpUpdateControlsAvailability();
+      if (typeof ProjectHierarchy !== 'undefined' && ProjectHierarchy && typeof ProjectHierarchy.notify === 'function') {
+        ProjectHierarchy.notify('item_deleted', { type: 'wind_turbine', target: target.id });
       }
       if (typeof renderTriad2D === 'function') renderTriad2D();
       if (typeof showStatus === 'function') showStatus('<i data-lucide="trash-2" class="icon-sm"></i> AEROGENERADOR ELIMINADO', 2500);
@@ -1513,18 +1522,40 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
       const p = target.rawObj;
       p.rot = Math.round(normRot);
       p.isManual = true;
-      if (universalGizmoState.startCorners && dDeg !== 0) {
+      if (dDeg !== 0) {
         const rotQuat = Cesium.Quaternion.fromAxisAngle(effectiveAxis, Cesium.Math.toRadians(dDeg));
         const rotMat3 = Cesium.Matrix3.fromQuaternion(rotQuat);
-        p.corners = universalGizmoState.startCorners.map(c => {
-          const rel = Cesium.Cartesian3.subtract(c, p.center, new Cesium.Cartesian3());
-          const rotatedRel = Cesium.Matrix3.multiplyByVector(rotMat3, rel, new Cesium.Cartesian3());
-          return Cesium.Cartesian3.add(p.center, rotatedRel, new Cesium.Cartesian3());
-        });
-        if (p.rawPanel) {
-          p.rawPanel.corners = p.corners;
-          p.rawPanel.rot = p.rot;
-          p.rawPanel.isManual = true;
+        if (Array.isArray(universalGizmoState.startMultiPanels) && universalGizmoState.startMultiPanels.length > 1) {
+          const pivot = universalGizmoState.startPos || p.center;
+          universalGizmoState.startMultiPanels.forEach(item => {
+            if (!item || !item.panel || !item.startCorners) return;
+            const mp = item.panel;
+            const relCtr = Cesium.Cartesian3.subtract(item.startCenter, pivot, new Cesium.Cartesian3());
+            mp.center = Cesium.Cartesian3.add(pivot, Cesium.Matrix3.multiplyByVector(rotMat3, relCtr, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+            mp.corners = item.startCorners.map(c => {
+              const rel = Cesium.Cartesian3.subtract(c, pivot, new Cesium.Cartesian3());
+              return Cesium.Cartesian3.add(pivot, Cesium.Matrix3.multiplyByVector(rotMat3, rel, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+            });
+            mp.rot = Math.round((((item.startRot || 0) + dDeg) % 360 + 360) % 360);
+            mp.isManual = true;
+            if (mp.rawPanel) {
+              mp.rawPanel.center = Cesium.Cartesian3.clone(mp.center);
+              mp.rawPanel.corners = mp.corners.map(c => Cesium.Cartesian3.clone(c));
+              mp.rawPanel.rot = mp.rot;
+              mp.rawPanel.isManual = true;
+            }
+          });
+        } else if (universalGizmoState.startCorners) {
+          p.corners = universalGizmoState.startCorners.map(c => {
+            const rel = Cesium.Cartesian3.subtract(c, p.center, new Cesium.Cartesian3());
+            const rotatedRel = Cesium.Matrix3.multiplyByVector(rotMat3, rel, new Cesium.Cartesian3());
+            return Cesium.Cartesian3.add(p.center, rotatedRel, new Cesium.Cartesian3());
+          });
+          if (p.rawPanel) {
+            p.rawPanel.corners = p.corners;
+            p.rawPanel.rot = p.rot;
+            p.rawPanel.isManual = true;
+          }
         }
       }
       if (panelOutlineEntity && p.corners && p.corners.length === 4) {

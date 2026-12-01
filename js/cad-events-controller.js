@@ -144,6 +144,20 @@
         }
         if (uTarget.type === 'panel' && uTarget.rawObj && uTarget.rawObj.corners) {
           universalGizmoState.startCorners = uTarget.rawObj.corners.map(c => Cesium.Cartesian3.clone(c));
+          universalGizmoState.startMultiPanels = null;
+          if (Array.isArray(window.selectedPanelIndices) && window.selectedPanelIndices.length > 1) {
+            const pArr = (window.allRenderedPanels && window.allRenderedPanels.length > 0)
+              ? window.allRenderedPanels
+              : (typeof lastRoofInfo !== 'undefined' && lastRoofInfo ? lastRoofInfo.panels : []);
+            universalGizmoState.startMultiPanels = window.selectedPanelIndices
+              .map(i => (pArr && pArr[i] && pArr[i].corners && pArr[i].center) ? {
+                panel: pArr[i],
+                startCenter: Cesium.Cartesian3.clone(pArr[i].center),
+                startCorners: pArr[i].corners.map(c => Cesium.Cartesian3.clone(c)),
+                startRot: pArr[i].rot || 0
+              } : null)
+              .filter(Boolean);
+          }
           if (activePanelDragEntity && viewer) {
             try { viewer.entities.remove(activePanelDragEntity); } catch(e) { if(window.RA_ErrorHandler) window.RA_ErrorHandler.handle(e, 'Entidad/Primitiva Cesium'); }
             activePanelDragEntity = null;

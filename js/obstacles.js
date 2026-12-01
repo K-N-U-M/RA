@@ -1156,11 +1156,14 @@ function deleteSelectedObstacle() {
   if (ed) ed.style.display = 'none';
   if (typeof render3DObstaclesInCesium === 'function') render3DObstaclesInCesium();
   recalculateLayoutAndObstacles();
+  if (typeof global.wpInvalidateHeatmap === 'function') {
+    global.wpInvalidateHeatmap('Obstáculo eliminado');
+  }
   if (typeof renderTriad2D === 'function') renderTriad2D();
   if (typeof ProjectHierarchy !== 'undefined' && ProjectHierarchy && typeof ProjectHierarchy.notify === 'function') {
     ProjectHierarchy.notify('obstacle_deleted');
   }
-  showStatus('🗑 ' + name.toUpperCase() + ' ELIMINADO · CTRL+Z PARA DESHACER', 2600);
+  showStatus('<i data-lucide="trash-2" class="icon-sm"></i> ' + name.toUpperCase() + ' ELIMINADO · CTRL+Z PARA DESHACER', 2600);
 }
 
 function startObstaclePlacement(type) {

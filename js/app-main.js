@@ -2567,7 +2567,6 @@ function clearAllCADSelection(notify = false) {
     if (typeof selectObstacle === 'function') selectObstacle(null);
     selectedObstacleId = null;
     if (typeof window !== 'undefined') window.selectedObstacleId = null;
-    if (typeof render3DObstaclesInCesium === 'function') render3DObstaclesInCesium();
   }
 
   // C. Equipamiento Eléctrico 3D
@@ -2578,13 +2577,22 @@ function clearAllCADSelection(notify = false) {
     if (typeof window !== 'undefined') window.selectedElectricalId = null;
   }
 
+  // C2. Aerogeneradores y codos de cableado
+  if (window.RAWindVisualizer && typeof window.RAWindVisualizer.getSelectedTurbineId === 'function' && window.RAWindVisualizer.getSelectedTurbineId()) {
+    hadAnySelection = true;
+    if (typeof window.RAWindVisualizer.selectTurbine === 'function') window.RAWindVisualizer.selectTurbine(null);
+  }
+  if (window.selectedRouteVertex) {
+    hadAnySelection = true;
+    window.selectedRouteVertex = null;
+  }
+
   // D. Edificios 3D
   if (typeof selectedBuildingId !== 'undefined' && selectedBuildingId) {
     hadAnySelection = true;
     if (typeof selectBuilding === 'function') selectBuilding(null);
     selectedBuildingId = null;
     if (typeof window !== 'undefined') window.selectedBuildingId = null;
-    if (typeof render3DBuildingsInCesium === 'function') render3DBuildingsInCesium();
   }
 
   // E. Vértices, faldones, gizmo de faldón o planos de trabajo

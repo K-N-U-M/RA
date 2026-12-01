@@ -1455,11 +1455,11 @@ function render3DBuildingsInCesium() {
     }
 
     // 1. Limpieza en cascada in-place de planos de cubierta y faldones/paneles asociados
+    const indexMap = new Map();
     if (typeof window.WP !== 'undefined' && window.WP) {
       const wp = window.WP;
       const oldPlanes = Array.isArray(wp.planes) ? wp.planes : [];
       const removedPlaneIndices = new Set();
-      const indexMap = new Map();
       let nextPlaneIdx = 0;
       for (let i = 0; i < oldPlanes.length; i++) {
         const pl = oldPlanes[i];

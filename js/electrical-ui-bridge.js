@@ -427,6 +427,9 @@ function _removeEqLabel2D(lbl) {
 function deleteSelectedElectricalEquipment() {
   if (!selectedElectricalId || !window.inverterEquipmentState) return;
   const s = window.inverterEquipmentState;
+  if (window.RAundo && typeof window.RAundo.snapElectrical === 'function') {
+    try { window.RAundo.snapElectrical('Eliminar equipo eléctrico (' + selectedElectricalId + ')'); } catch (_) {}
+  }
 
   if (selectedElectricalId === 'inverter') {
     if (s.entity && viewer) {
@@ -547,6 +550,7 @@ function deleteSelectedElectricalEquipment() {
     }
   }
 
+  if (typeof window !== 'undefined') window.selectedElectricalId = null;
   if (typeof renderTriad2D === 'function') renderTriad2D();
 }
 

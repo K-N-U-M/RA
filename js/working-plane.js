@@ -3611,8 +3611,8 @@ function wpDeleteSelectedPolyline() {
         if (typeof p.polyIdx === 'number' && p.polyIdx > deletedIdx) p.polyIdx -= 1;
       });
     }
-    if (window.RACableEngine && typeof window.RACableEngine.clearAll === 'function') {
-      try { window.RACableEngine.clearAll(window.viewer); } catch (_) {}
+    if (window.RACableEngine && typeof window.RACableEngine.clearAllCables === 'function') {
+      try { window.RACableEngine.clearAllCables(); } catch (_) {}
     }
     if (typeof clearSimulatedPV === 'function') clearSimulatedPV();
   }

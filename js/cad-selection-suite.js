@@ -873,16 +873,33 @@
     }
 
     if (matchedIndices.length > 0) {
+      if (!isAdditive) {
+        if (typeof global.selectObstacle === 'function') global.selectObstacle(null);
+        if (typeof global.selectBuilding === 'function') global.selectBuilding(null);
+        if (typeof global.selectElectricalObject === 'function') global.selectElectricalObject(null);
+        if (global.RAWindVisualizer && typeof global.RAWindVisualizer.selectTurbine === 'function') {
+          global.RAWindVisualizer.selectTurbine(null);
+        }
+      }
       if (isAdditive && Array.isArray(global.selectedPanelIndices)) {
         matchedIndices.forEach(idx => {
           if (!global.selectedPanelIndices.includes(idx)) global.selectedPanelIndices.push(idx);
         });
       } else {
-        global.selectedPanelIndices = matchedIndices;
+        global.selectedPanelIndices = matchedIndices.slice();
       }
-      global.selectedPanelIndex = global.selectedPanelIndices[global.selectedPanelIndices.length - 1];
+      const lastSelIdx = global.selectedPanelIndices[global.selectedPanelIndices.length - 1];
+      global.selectedPanelIndex = lastSelIdx;
+      if (typeof global.selectPanel === 'function') {
+        const preserved = global.selectedPanelIndices.slice();
+        global.selectPanel(lastSelIdx, true);
+        global.selectedPanelIndices = preserved;
+        global.selectedPanelIndex = lastSelIdx;
+      }
 
       if (typeof global.updatePanelSelectionUI === 'function') global.updatePanelSelectionUI();
+      if (typeof global.requestTriadRedraw === 'function') global.requestTriadRedraw();
+      else if (typeof global.renderTriad2D === 'function') global.renderTriad2D();
       if (typeof global.showStatus === 'function') {
         const typeStr = isWindowInclusion ? 'VENTANA AZUL (INCLUSIÓN)' : 'VENTANA VERDE (CRUCE)';
         global.showStatus(
