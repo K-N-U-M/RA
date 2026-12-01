@@ -5491,7 +5491,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
                 ${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render('piggyBank', pal.primary, 34) : '')}
               </div>
               <div>
-                <div class="cover-spec-label" style="color:${pal.dark};">Inversión Llave en Mano</div>
+                <div class="cover-spec-label" style="color:${pal.dark};">${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'Inversión Llave en Mano' : 'Inversión Estimada'}</div>
                 <div class="cover-spec-val" style="color:${pal.dark};font-size:19px;">${Math.round(m.capexBruto).toLocaleString('es-ES')} €</div>
                 <div class="cover-spec-sub" style="color:${pal.dark};font-weight:700;">IVA ${Math.round((m.ivaRate != null ? m.ivaRate : 0.21) * 100)}% inc. · ${Math.round(m.capexNeto).toLocaleString('es-ES')} € neto subv.</div>
               </div>
@@ -5927,7 +5927,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       <div>
         ${buildInnerHeaderHTML('PROPUESTA ECONÓMICA &amp; <span style="color:' + pal.primary + '">DESGLOSE CAPEX</span>', 'Desglose Detallado de Partidas · Base Imponible · Impuestos', _pageIndexPresupuesto)}
 
-        <h2>Presupuesto detallado llave en mano</h2>
+        <h2>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'Presupuesto detallado llave en mano' : 'Desglose de inversión estimada'}</h2>
         <table>
           <tr><th>Capítulo</th><th>Descripción de la Partida</th><th class="text-right">Importe (€)</th></tr>
           ${(function() {
@@ -5989,15 +5989,15 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             }).join('');
           })()}
           ${(m.discountEur && m.discountEur > 0) ? '<tr style="background:#fef2f2;color:#dc2626;"><td style="font-weight:700;">Promoción</td><td><strong>' + _escProp(m.discountLabel || 'Descuento Comercial Especial') + '</strong></td><td class="text-right" style="font-weight:800;">- ' + Math.round(m.discountEur).toLocaleString('es-ES') + ' €</td></tr>' : ''}
-          <tr style="background:#f8fafc;font-weight:700;border-top:2px solid #cbd5e1;"><td>BASE IMPONIBLE</td><td>Total Ejecución Material y Servicios Llave en Mano${(m.ivaCompliance && m.ivaCompliance.isRenovacion10) ? ' <span style="font-size:9px;color:#475569;font-weight:600;">(Materiales: ' + Math.round(m.ivaCompliance.baseMateriales).toLocaleString('es-ES') + ' € [' + m.ivaCompliance.pctMateriales.toFixed(1) + '%] · Instalación y Servicios: ' + Math.round(m.ivaCompliance.baseServicios).toLocaleString('es-ES') + ' €)</span>' : ''}</td><td class="text-right" style="color:${pal.primary};">${Math.round(m.subtotal).toLocaleString('es-ES')} €</td></tr>
+          <tr style="background:#f8fafc;font-weight:700;border-top:2px solid #cbd5e1;"><td>BASE IMPONIBLE</td><td>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'Total Ejecución Material y Servicios Llave en Mano' : 'Total Ejecución Material y Servicios Estimados'}${(m.ivaCompliance && m.ivaCompliance.isRenovacion10) ? ' <span style="font-size:9px;color:#475569;font-weight:600;">(Materiales: ' + Math.round(m.ivaCompliance.baseMateriales).toLocaleString('es-ES') + ' € [' + m.ivaCompliance.pctMateriales.toFixed(1) + '%] · Instalación y Servicios: ' + Math.round(m.ivaCompliance.baseServicios).toLocaleString('es-ES') + ' €)</span>' : ''}</td><td class="text-right" style="color:${pal.primary};">${Math.round(m.subtotal).toLocaleString('es-ES')} €</td></tr>
           <tr style="background:#f8fafc;"><td>IVA APLICABLE</td><td>Impuesto sobre el Valor Añadido (${Math.round((m.ivaRate != null ? m.ivaRate : 0.21) * 100)}%${(m.ivaCompliance && m.ivaCompliance.isRenovacion10) ? ' · Tipo Reducido Renovación/Reparación Vivienda Art. 91.Uno.2.10º LIVA' : ((m.ivaCompliance && m.ivaCompliance.isRehab10) ? ' · Rehabilitación Estructural / Obra Nueva Promotor Art. 91.Uno.3.1º LIVA' : '')})</td><td class="text-right">${Math.round(m.iva).toLocaleString('es-ES')} €</td></tr>
-          <tr class="total-row"><td>TOTAL PRESUPUESTO</td><td>INVERSIÓN TOTAL LLAVE EN MANO (IVA INCLUIDO)</td><td class="text-right">${Math.round(m.capexBruto).toLocaleString('es-ES')} €</td></tr>
+          <tr class="total-row"><td>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'TOTAL PRESUPUESTO' : 'INVERSIÓN ESTIMADA'}</td><td>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'INVERSIÓN TOTAL LLAVE EN MANO (IVA INCLUIDO)' : 'INVERSIÓN TOTAL ESTIMADA (IVA INCLUIDO)'}</td><td class="text-right">${Math.round(m.capexBruto).toLocaleString('es-ES')} €</td></tr>
         </table>
       </div>
 
       <!-- PIE DE HOJA PRESUPUESTO -->
       <div class="cover-footer" style="margin-top:auto;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:9px;color:#64748b;">
-        <span>Presupuesto EPC Llave en Mano · Validez 30 días · Precios con IVA incluido</span>
+        <span>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'Presupuesto EPC Llave en Mano · Validez 30 días · Precios con IVA incluido' : 'Estudio Económico Estimado · Carácter Provisional No Vinculante · Precios con IVA incluido'}</span>
         <span>${companyName} · Ref: ${d.refNum}</span>
       </div>
     </div>
@@ -6013,7 +6013,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         <h2>Subvenciones y beneficios fiscales estimados</h2>
         <table>
           <tr><th>Concepto Fiscal</th><th>Detalle / Normativa Aplicable</th><th class="text-right">Importe / Ahorro</th></tr>
-          <tr style="background:#f8fafc;font-weight:700;"><td>INVERSIÓN INICIAL (CAPEX BRUTO)</td><td>Coste llave en mano de la instalación fotovoltaica (IVA incluido)</td><td class="text-right" style="color:#0f172a;">${Math.round(m.capexBruto).toLocaleString('es-ES')} €</td></tr>
+          <tr style="background:#f8fafc;font-weight:700;"><td>INVERSIÓN INICIAL (CAPEX BRUTO)</td><td>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'Coste llave en mano de la instalación fotovoltaica (IVA incluido)' : 'Inversión estimada de la instalación (IVA incluido)'}</td><td class="text-right" style="color:#0f172a;">${Math.round(m.capexBruto).toLocaleString('es-ES')} €</td></tr>
           <tr><td>Bonificación IBI</td><td>Bonificación en el Impuesto sobre Bienes Inmuebles (TRLRHL art. 74.5)</td><td class="text-right" style="color:${pal.primary};">- ${Math.round(m.ahorroIBITotal).toLocaleString('es-ES')} €</td></tr>
           ${(m.customerProfile === 'empresa') ? `
           <tr><td>Libertad de Amortización (IS)</td><td>Amortización acelerada 100% Año 1 (DA 17ª LIS / RDL 18/2022, Tipo ${Math.round((m.isRate || 0.25) * 100)}%)</td><td class="text-right" style="color:${pal.primary};">- ${Math.round(m.ahorroSociedades || 0).toLocaleString('es-ES')} €</td></tr>
@@ -6226,7 +6226,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         ${m.finMode !== 'financed' ? `
         <div class="decision-card featured">
           <div class="decision-title" style="color:${pal.dark};">
-            <span>OPCIÓN A: PAGO LLAVE EN MANO</span>
+            <span>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'OPCIÓN A: PAGO LLAVE EN MANO' : 'OPCIÓN A: INVERSIÓN AL CONTADO (ESTIMADA)'}</span>
             <span style="font-size: 10px;background:${pal.light};color:${pal.dark};padding:2px 6px;border-radius:4px;">${m.finMode === 'cash' ? 'MODALIDAD SELECCIONADA' : 'RECOMENDADA'}</span>
           </div>
           ${m.capexTachado ? `
