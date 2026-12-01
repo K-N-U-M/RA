@@ -1404,13 +1404,25 @@ input[type="range"]:active::-webkit-slider-thumb {
 }
 
 #ra-floating-settings-popover {
+  display: block !important;
+  transform-origin: bottom right !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.76) translate3d(0, 14px, 0);
+  will-change: transform, opacity;
   transition:
     transform 0.34s var(--ra-ease-spring),
-    opacity 0.26s ease,
+    opacity 0.24s ease,
+    visibility 0.34s ease,
     box-shadow 0.3s ease !important;
 }
 
 #ra-floating-settings-popover.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translate3d(0, 0, 0);
   box-shadow:
     12px 14px 32px rgba(163, 177, 198, 0.55),
     -8px -8px 22px rgba(255, 255, 255, 0.92),
@@ -1418,7 +1430,8 @@ input[type="range"]:active::-webkit-slider-thumb {
 }
 
 .dock-popover {
-  animation: raModalZoomSpring 0.28s var(--ra-ease-spring) both !important;
+  transform-origin: bottom center !important;
+  animation: raModalZoomSpring 0.3s var(--ra-ease-spring) both !important;
   box-shadow:
     10px 12px 28px rgba(163, 177, 198, 0.5),
     -6px -6px 18px rgba(255, 255, 255, 0.9),
@@ -1439,12 +1452,14 @@ input[type="range"]:active::-webkit-slider-thumb {
 }
 
 #ra-hud-dropdown {
+  transform-origin: top center !important;
   transition:
-    opacity 0.28s var(--ra-ease-expo),
+    opacity 0.26s var(--ra-ease-expo),
     transform 0.32s var(--ra-ease-spring) !important;
 }
 
 #ra-status.visible {
+  transform-origin: bottom center !important;
   animation: raStatusReveal 0.34s var(--ra-ease-spring) both;
   box-shadow: var(--nm-shadow-out), var(--ra-glow-amber) !important;
   border-color: rgba(232, 162, 4, 0.55) !important;
@@ -1456,10 +1471,22 @@ input[type="range"]:active::-webkit-slider-thumb {
 #ra-solar-time-hud,
 #ra-benchmark-pill,
 #ra-benchmark-panel {
+  transform-origin: center center;
   transition:
-    transform 0.32s var(--ra-ease-spring),
+    transform 0.34s var(--ra-ease-spring),
     box-shadow 0.3s ease,
-    opacity 0.26s ease !important;
+    opacity 0.24s ease,
+    visibility 0.34s ease !important;
+}
+
+/* Crecimiento unificado para cualquier ventana flotante o modal con estado abierto/cerrado */
+div[id$="-modal"],
+.ra-modal {
+  transform-origin: center center;
+  transition:
+    transform 0.34s var(--ra-ease-spring),
+    opacity 0.24s ease,
+    visibility 0.34s ease !important;
 }
 
 #ra-benchmark-pill:hover {
