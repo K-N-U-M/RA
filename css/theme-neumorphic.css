@@ -499,13 +499,12 @@
 }
 
 /* ── 1. Pantallas de Carga de Proyecto y Arranque ─────────────────────────── */
-#ra-loading,
 #ra-loading-overlay,
 #ra-project-loading-overlay,
 #ra-project-loading-hud,
 .loading-overlay {
-  background: var(--nm-bg) !important;
-  background-image: radial-gradient(circle at 50% 35%, #e4e9f0 0%, #d5dce6 70%) !important;
+  background: rgba(15, 23, 42, 0.56) !important;
+  background-image: none !important;
   color: var(--nm-text) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
