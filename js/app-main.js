@@ -8140,7 +8140,9 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
             bg: isPosTag ? "rgba(220, 38, 38, 0.92)" : (isNegTag ? "rgba(30, 41, 59, 0.94)" : "rgba(15, 23, 42, 0.92)"),
             borderColor: isPosTag ? "#FCA5A5" : (isNegTag ? "#38BDF8" : "#F59E0B"),
             textColor: "#FFFFFF",
-            offsetY: shouldRenderElectricalStrings ? -12 : 0
+            offsetY: shouldRenderElectricalStrings
+              ? ((isPosTag || isNegTag) ? -28 : ((panelNum % 2 === 0) ? -24 : 24))
+              : 0
           });
         }
         window._panelLabels2D = panelBadges2D;
