@@ -3562,15 +3562,21 @@ function wpInsertPointInSelectedPoly() {
 
 function wpDeleteSelectedPolyline() {
   if (WP.selectedPolyIdx < 0 || WP.selectedPolyIdx >= WP.polylines.length) return;
-  const name = WP.polylines[WP.selectedPolyIdx].name;
+  const deletedIdx = WP.selectedPolyIdx;
+  const name = WP.polylines[deletedIdx].name;
   if (window.RAundo && typeof window.RAundo.snapPolylines === 'function') {
     window.RAundo.snapPolylines('Eliminar ' + name);
   }
-  WP.polylines.splice(WP.selectedPolyIdx, 1);
+  WP.polylines.splice(deletedIdx, 1);
   WP.selectedVtxIdx = -1;
   WP.selectedVertexIdx = -1;
   WP.movePolyGizmoIdx = -1;
   if (typeof selectedVertexIndex !== 'undefined') selectedVertexIndex = -1;
+
+  // Limpiar selección de paneles y gizmo para no dejar referencias huérfanas
+  window.selectedPanelIndex = -1;
+  if (Array.isArray(window.selectedPanelIndices)) window.selectedPanelIndices = [];
+  if (typeof selectedPanelIndex !== 'undefined') selectedPanelIndex = -1;
 
   // Buscar si queda alguna polilínea en el plano activo
   const nextMatchIdx = WP.polylines.findIndex(p => p && p.planeIdx === WP.activePlaneIdx);
@@ -3580,8 +3586,10 @@ function wpDeleteSelectedPolyline() {
       ? WP.polylines[nextMatchIdx].points.map(p => Cesium.Cartesian3.clone(p))
       : [];
   } else {
-    WP.selectedPolyIdx = -1;
-    polygonPoints = [];
+    WP.selectedPolyIdx = WP.polylines.length > 0 ? 0 : -1;
+    polygonPoints = (WP.selectedPolyIdx >= 0 && WP.polylines[WP.selectedPolyIdx] && WP.polylines[WP.selectedPolyIdx].points)
+      ? WP.polylines[WP.selectedPolyIdx].points.map(p => Cesium.Cartesian3.clone(p))
+      : [];
   }
 
   if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) {
@@ -3591,11 +3599,21 @@ function wpDeleteSelectedPolyline() {
 
   if (WP.polylines.length === 0) {
     window.allRenderedPanels = [];
+    window._panelLabels2D = [];
     if (typeof lastRoofInfo !== 'undefined') window.lastRoofInfo = null;
     if (typeof wpClearInverterAndCables === 'function') wpClearInverterAndCables();
     if (typeof clearSimulatedPV === 'function') clearSimulatedPV();
   } else {
-    // Si quedan faldones, limpiar primitivas previas en GPU para que se regeneren limpias
+    // Reajustar polyIdx de paneles supervivientes y limpiar primitivas GPU para regenerar limpio
+    if (Array.isArray(window.allRenderedPanels)) {
+      window.allRenderedPanels = window.allRenderedPanels.filter(p => p && p.polyIdx !== deletedIdx);
+      window.allRenderedPanels.forEach(p => {
+        if (typeof p.polyIdx === 'number' && p.polyIdx > deletedIdx) p.polyIdx -= 1;
+      });
+    }
+    if (window.RACableEngine && typeof window.RACableEngine.clearAll === 'function') {
+      try { window.RACableEngine.clearAll(window.viewer); } catch (_) {}
+    }
     if (typeof clearSimulatedPV === 'function') clearSimulatedPV();
   }
 
@@ -3608,12 +3626,18 @@ function wpDeleteSelectedPolyline() {
     window.wpInvalidateHeatmap('Faldón eliminado');
   }
 
-  if (typeof step5RegenerateLayout === 'function') step5RegenerateLayout();
-  if (typeof wpUpdateLayoutFastMetrics === 'function') wpUpdateLayoutFastMetrics();
-  if (typeof recalculateLayoutAndObstacles === 'function') recalculateLayoutAndObstacles();
+  if (WP.polylines.length > 0) {
+    if (typeof recalculateLayoutAndObstacles === 'function') recalculateLayoutAndObstacles();
+    if (typeof wpUpdateLayoutFastMetrics === 'function') wpUpdateLayoutFastMetrics();
+  } else {
+    if (typeof wpUpdateLayoutFastMetrics === 'function') wpUpdateLayoutFastMetrics();
+    if (typeof recalculateSolarYield === 'function') recalculateSolarYield();
+  }
+
+  if (typeof requestTriadRedraw === 'function') requestTriadRedraw();
 
   if (typeof ProjectHierarchy !== 'undefined' && ProjectHierarchy.notify) {
-    ProjectHierarchy.notify('polyline_deleted', { name: name, index: WP.selectedPolyIdx });
+    ProjectHierarchy.notify('polyline_deleted', { name: name, index: deletedIdx });
   }
 
   if (typeof wpUpdateControlsAvailability === 'function') wpUpdateControlsAvailability();
@@ -6709,27 +6733,7 @@ function getAzimuthCardinal(deg) {
 }
 
 function clearActivePolyline() {
-  if (WP.selectedPolyIdx >= 0 && WP.selectedPolyIdx < WP.polylines.length) {
-    if (window.RAundo && typeof window.RAundo.snapPolylines === 'function') {
-      window.RAundo.snapPolylines('Eliminar polilínea');
-    }
-    WP.polylines.splice(WP.selectedPolyIdx, 1);
-    WP.selectedVtxIdx = -1;
-    const nextMatchIdx = WP.polylines.findIndex(p => p && p.planeIdx === WP.activePlaneIdx);
-    if (nextMatchIdx !== -1) {
-      WP.selectedPolyIdx = nextMatchIdx;
-      polygonPoints = (WP.polylines[nextMatchIdx] && WP.polylines[nextMatchIdx].points)
-        ? WP.polylines[nextMatchIdx].points.map(p => Cesium.Cartesian3.clone(p))
-        : [];
-    } else {
-      WP.selectedPolyIdx = -1;
-      polygonPoints = [];
-    }
-    wpRenderAllPolylines();
-    wpUpdateUI();
-    updateAllVisuals();
-    showStatus('<i data-lucide=\"trash-2\" class=\"icon-sm\"></i> POLILÍNEA ELIMINADA', 2000);
-  }
+  wpDeleteSelectedPolyline();
 }
 
 // ── Inicialización de Eventos y Handlers de Pantalla ────────────────────────

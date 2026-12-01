@@ -258,8 +258,12 @@
         if (typeof global.wpRenderAllPolylines === 'function') global.wpRenderAllPolylines();
         if (typeof global.wpFastRenderSimulatedPanels === 'function') global.wpFastRenderSimulatedPanels();
         if (typeof global.wpUpdateUI === 'function') global.wpUpdateUI();
+        if (typeof global.wpPopulateFaldonCard === 'function') global.wpPopulateFaldonCard();
         if (typeof global.wpSyncVertexInputs === 'function') global.wpSyncVertexInputs();
         if (typeof global.recalculateSolarYield === 'function') global.recalculateSolarYield();
+        if (typeof global.wpUpdateControlsAvailability === 'function') global.wpUpdateControlsAvailability();
+        if (typeof global.requestTriadRedraw === 'function') global.requestTriadRedraw();
+        if (global.ProjectHierarchy && typeof global.ProjectHierarchy.notify === 'function') global.ProjectHierarchy.notify('polyline_restored');
         if (typeof global.wpInvalidateHeatmap === 'function') global.wpInvalidateHeatmap('Faldones restaurados');
         return true;
       }
