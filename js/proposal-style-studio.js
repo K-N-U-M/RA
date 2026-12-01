@@ -2563,7 +2563,7 @@
         '    <input type="checkbox" class="pss-sec-toggle" data-sec-id="' + secId + '" ' + (isOn ? 'checked' : '') + (isCover ? ' disabled title="La portada siempre está activa"' : '') + ' style="accent-color:#10b981;width:16px;height:16px;cursor:pointer;">',
         '    <span style="font-size:16px;">' + meta.icon + '</span>',
         '    <div>',
-        '      <div style="font-size:12px;font-weight:800;color:#382a21;">' + (idx + 1) + '. ' + meta.label + '</div>',
+        '      <div class="pss-sec-title" style="font-size:12px;font-weight:800;color:#382a21;">' + (idx + 1) + '. ' + meta.label + '</div>',
         '      <div style="font-size:10.5px;color:#57606a;">' + meta.desc + '</div>',
         '    </div>',
         '  </div>',
@@ -3238,10 +3238,12 @@
 
     function syncSectionRowsOrderUI() {
       var rows = Array.prototype.slice.call(modal.querySelectorAll('.pss-sec-row'));
+      var nextOrder = [];
       rows.forEach(function(row, i) {
         var secId = row.getAttribute('data-sec-id');
+        if (secId) nextOrder.push(secId);
         var meta = CANONICAL_SECTIONS.find(function(s) { return s.id === secId; });
-        var titleEl = row.querySelector('div > div > div:first-child');
+        var titleEl = row.querySelector('.pss-sec-title');
         if (titleEl && meta) titleEl.textContent = (i + 1) + '. ' + meta.label;
         var up = row.querySelector('.pss-sec-up');
         var dn = row.querySelector('.pss-sec-down');
@@ -3256,34 +3258,30 @@
           dn.style.cursor = (i === rows.length - 1) ? 'not-allowed' : 'pointer';
         }
       });
+      if (nextOrder.length > 0) {
+        cfg.sectionOrder = nextOrder;
+      }
     }
 
     function moveSectionBy(secId, delta) {
-      if (!Array.isArray(cfg.sectionOrder) || cfg.sectionOrder.length === 0) {
-        cfg.sectionOrder = CANONICAL_SECTIONS.map(function(s) { return s.id; });
-      }
-      var idx = cfg.sectionOrder.indexOf(secId);
-      var targetIdx = idx + delta;
-      if (idx === -1 || targetIdx < 0 || targetIdx >= cfg.sectionOrder.length) return;
-      var tmp = cfg.sectionOrder[targetIdx];
-      cfg.sectionOrder[targetIdx] = cfg.sectionOrder[idx];
-      cfg.sectionOrder[idx] = tmp;
-      saveState();
-
       var row = modal.querySelector('.pss-sec-row[data-sec-id="' + secId + '"]');
       var parent = row ? row.parentNode : null;
-      if (row && parent) {
-        if (delta < 0 && row.previousElementSibling) {
-          parent.insertBefore(row, row.previousElementSibling);
-        } else if (delta > 0 && row.nextElementSibling) {
-          parent.insertBefore(row.nextElementSibling, row);
-        }
-        syncSectionRowsOrderUI();
-        if (typeof row.scrollIntoView === 'function') {
-          try { row.scrollIntoView({ block: 'nearest' }); } catch (_) {}
-        }
+      if (!row || !parent) return;
+      if (delta < 0) {
+        var prev = row.previousElementSibling;
+        if (!prev || !prev.classList.contains('pss-sec-row')) return;
+        parent.insertBefore(row, prev);
+      } else if (delta > 0) {
+        var next = row.nextElementSibling;
+        if (!next || !next.classList.contains('pss-sec-row')) return;
+        parent.insertBefore(next, row);
       } else {
-        refreshModal(modal, onApplyCallback);
+        return;
+      }
+      syncSectionRowsOrderUI();
+      saveState();
+      if (typeof row.scrollIntoView === 'function') {
+        try { row.scrollIntoView({ block: 'nearest' }); } catch (_) {}
       }
     }
 
