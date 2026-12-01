@@ -5588,7 +5588,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     <!-- PÁGINA 3: IMPLANTACIÓN SOLAR Y VISTAS DEL PROYECTO (FOTOS Y SIMULACIÓN 3D) -->
     <div class="page-sheet" data-section-id="installation_views">
       <div>
-        ${buildInnerHeaderHTML('IMPLANTACIÓN SOLAR &amp; <span style="color:' + pal.primary + '">VISTAS DEL PROYECTO</span>', 'Simulación Tridimensional · Integración Arquitectónica · Reporte Fotográfico', 3)}
+        ${buildInnerHeaderHTML('INSTALACIÓN PROYECTADA &amp; <span style="color:' + pal.primary + '">EQUIPOS TIER-1</span>', 'Implantación Solar 3D · Integración Arquitectónica · Reporte Fotográfico', 3)}
 
         <h2>Gemelo digital y reportaje fotográfico de la instalación</h2>
         <p style="font-size:10px;color:#64748b;margin-bottom:8px;">Vistas de integración del campo solar sobre cubierta y ubicación prevista para los componentes principales:</p>
@@ -5757,8 +5757,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       <div class="page-sheet" data-section-id="energy_balance_24h">
         <div>
           ${buildInnerHeaderHTML(
-            _isOffGrid ? ('VALOR ENERGÉTICO &amp; <span style="color:' + pal.primary + '">AUTONOMÍA 24H</span>') : ('BALANCE FINANCIERO &amp; <span style="color:' + pal.primary + '">AUTARQUÍA 24H</span>'),
-            _isOffGrid ? 'Coste de Instalación · Valor de la Energía Generada · Reserva Independiente' : 'Impacto en Factura Mensual · Despacho Solar Día y Noche',
+            'BALANCE ENERGÉTICO MENSUAL &amp; <span style="color:' + pal.primary + '">CURVAS 24H</span>',
+            _isOffGrid ? 'Valor Energético · Autonomía 24h · Reserva Independiente' : 'Impacto en Factura Mensual · Despacho Solar Día y Noche',
             _pageIndexInfografias
           )}
           ${_infografias.caraACara}
@@ -5931,7 +5931,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     <!-- PÁGINA BENEFICIOS FISCALES: SUBVENCIONES Y RETORNO FISCAL -->
     <div class="page-sheet" data-section-id="tax_benefits">
       <div>
-        ${buildInnerHeaderHTML('SUBVENCIONES &amp; <span style="color:' + pal.primary + '">BENEFICIOS FISCALES</span>', 'Bonificaciones Municipales · Deducciones Fiscales · Retorno de Inversión Neta', _pageIndexFiscal)}
+        ${buildInnerHeaderHTML('PROPUESTA ECONÓMICA &amp; <span style="color:' + pal.primary + '">DESGLOSE CAPEX</span>', 'Subvenciones · Bonificaciones Municipales · Deducciones Fiscales · Inversión Neta', _pageIndexFiscal)}
 
         ${_infografias.cascadaFiscal}
 
@@ -5972,22 +5972,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
 
     <!-- PÁGINA FINANCIACIÓN: SIMULADOR DE CUOTAS (1, 5 Y 10 AÑOS) -->
     <div class="page-sheet" data-section-id="financing">
-      <div class="cover-header">
-        <div class="company-block">
-          ${logoBlock}
-          <div class="company-text">
-            <div class="name">${_escProp(companyName)}</div>
-            <div class="sub">Estudio de Ingeniería · Propuesta Fotovoltaica</div>
-            ${companyCIF ? '<div class="contact">CIF: ' + _escProp(companyCIF) + (contactBlock ? ' · ' + _escProp(contactBlock) : '') + '</div>' : (contactBlock ? '<div class="contact">' + _escProp(contactBlock) + '</div>' : '')}
-          </div>
-        </div>
-        <div class="doc-ref-box">
-          <b>OFERTA: ${d.refNum}</b><br>
-          Hoja ${_pageIndexDecision} de ${_totPages}<br>
-          Fecha: ${d.fechaStr}<br>
-          <span style="display:inline-block;margin-top:4px;padding:2px 8px;background:rgba(2,132,199,0.12);color:#0284c7;border-radius:4px;font-size:10px;font-weight:800;">FINANCIACIÓN ORIENTATIVA</span>
-        </div>
-      </div>
+      ${buildInnerHeaderHTML('SIMULADOR DE FINANCIACIÓN &amp; <span style="color:' + pal.primary + '">CUOTAS</span>', 'Amortización por Sistema Francés (Cuotas Constantes) · Comparativa a 1, 5 y 10 Años', _pageIndexDecision)}
 
       ${(function() {
         const stCfg = (window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function')

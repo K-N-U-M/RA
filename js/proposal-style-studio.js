@@ -1413,6 +1413,7 @@
       '  var BASE_SECTION_MAP = {',
       '    installation_views: "installation",',
       '    energy_balance_24h: "energy_balance",',
+      '    tax_benefits: "economics",',
       '    cel_financials: "cel"',
       '  };',
       '  function resolveBaseSecId(secId) {',
