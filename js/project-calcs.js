@@ -314,7 +314,7 @@ function getProjectCalcs() {
       ? _subtotalPreDiscount * (Math.max(0, Number(_commCfg.discountValue) || 0) / 100.0)
       : Math.max(0, Number(_commCfg.discountValue) || 0);
   }
-  const subtotal = Math.max(100, Math.round(_subtotalPreDiscount - _discountEur));
+  const subtotal = Math.max(0, Math.round(_subtotalPreDiscount - _discountEur));
   const _ivaFromCfg = (_commCfg && _commCfg.taxShield && typeof _commCfg.taxShield.ivaRate === 'number')
     ? _commCfg.taxShield.ivaRate
     : ((_commCfg && typeof _commCfg.ivaRate === 'number') ? _commCfg.ivaRate : undefined);
