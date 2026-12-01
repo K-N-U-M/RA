@@ -31,6 +31,7 @@
     { id: 'energy_balance',      label: 'Balance Energético Mensual & Curvas 24h',      icon: _sSvg('chart', 16, '#38bdf8'),      desc: 'Tabla mensual de 12 meses, curvas horarias y cobertura solar' },
     { id: 'packages_comparison', label: 'Comparativa de 3 Planes de Inversión',         icon: _sSvg('trophy', 16, '#fbbf24'),     desc: 'Alternativas Esencial, Óptimo Recomendado e Independencia Total' },
     { id: 'economics',           label: 'Propuesta Económica & Desglose CAPEX',         icon: _sSvg('euro', 16, '#10b981'),       desc: 'Presupuesto llave en mano, partidas, impuestos y modalidades de pago' },
+    { id: 'financing',           label: 'Simulador de Financiación & Cuotas',           icon: _sSvg('euro', 16, '#38bdf8'),       desc: 'Comparativa de préstamo a 1, 5 y 10 años, interés total y retorno total' },
     { id: 'cashflow_25y',        label: 'Amortización a 25 Años & Garantías',           icon: _sSvg('trendUp', 16, '#34d399'),    desc: 'Flujo de caja acumulado, VAN, TIR, cronograma y cuadro de garantías' },
     { id: 'cel',                 label: 'Comunidad Energética Local (RDL 7/2026)',      icon: _sSvg('globe', 16, '#60a5fa'),      desc: 'Reparto de excedentes en radio de 5 km e ingresos por inyección CEL' },
     { id: 'closing',             label: 'Hoja de Decisión, Condiciones & Firma',        icon: _sSvg('edit', 16, '#c084fc'),       desc: 'Resumen de decisión ejecutiva, hitos de pago, validez y firmas' }
@@ -129,10 +130,12 @@
         itemPriceDisplay: 'price',           // price | included
         showTaxBenefits: true,
         showFinancingOptions: true,
+        financingAnnualRatePct: 6.0,
+        financingDownPaymentEUR: 0,
         sectionOrder: [
           'cover', 'summary', 'bill_audit', 'installation',
           'energy_balance', 'packages_comparison', 'economics',
-          'cashflow_25y', 'cel', 'closing'
+          'financing', 'cashflow_25y', 'cel', 'closing'
         ],
         sectionsEnabled: {
           cover: true,
@@ -142,6 +145,7 @@
           energy_balance: true,
           packages_comparison: false,
           economics: true,
+          financing: true,
           cashflow_25y: true,
           cel: false,
           closing: true
@@ -1588,6 +1592,8 @@
     var curMod = cfg.installationModality || 'grid_surplus_cel';
     var curBind = (cfg.offerBindingMode === 'binding') ? 'binding' : 'estimated';
     var refPrice = Number(cfg.referenceGridPriceEUR || 0.22).toFixed(2);
+    var finRate = (typeof cfg.financingAnnualRatePct === 'number') ? cfg.financingAnnualRatePct.toFixed(2) : '6.00';
+    var finDown = (typeof cfg.financingDownPaymentEUR === 'number') ? Math.max(0, Math.round(cfg.financingDownPaymentEUR)) : 0;
 
     var wrapper = document.createElement('div');
     wrapper.id = 'step5-style-studio-wrapper';
@@ -1617,6 +1623,10 @@
       '    <button type="button" data-bind-mode="binding" style="padding:5px 6px;border-radius:5px;font-size:9px;font-weight:800;cursor:pointer;border:1px solid ' + (curBind === 'binding' ? '#059669' : '#cbd5e1') + ';background:' + (curBind === 'binding' ? '#059669' : '#ffffff') + ';color:' + (curBind === 'binding' ? '#ffffff' : '#382a21') + ';">Oferta Vinculante</button>',
       '  </div>',
       '  <div id="step5-offer-binding-hint" style="font-size:8.5px;color:#57606a;margin-top:3px;line-height:1.3;">' + (curBind === 'binding' ? 'Incluye compromiso llave en mano, hitos de pago y firma de aceptación.' : 'Provisional y orientativo: sin compromiso llave en mano ni cláusulas contractuales.') + '</div>',
+      '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px;padding-top:5px;border-top:1px dashed #cbd5e1;">',
+      '    <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:8.5px;font-weight:700;color:#382a21;">TIN (%):<input type="number" id="step5-fin-rate-input" min="0" max="25" step="0.1" value="' + finRate + '" style="width:52px;padding:2px 4px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;color:#0284c7;font-size:9px;font-weight:800;text-align:right;"></label>',
+      '    <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:8.5px;font-weight:700;color:#382a21;">Entrada (€):<input type="number" id="step5-fin-down-input" min="0" step="100" value="' + finDown + '" style="width:60px;padding:2px 4px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;color:#059669;font-size:9px;font-weight:800;text-align:right;"></label>',
+      '  </div>',
       '</div>',
       '<div id="step5-style-studio-bar" style="display:grid;grid-template-columns:1.25fr 1fr;gap:5px;">',
       '  <select id="step5-style-preset-select" style="width:100%;padding:6px 7px;background:#ffffff;border:1px solid rgba(56,189,248,0.35);border-radius:5px;color:#382a21;font-size:9.5px;font-weight:700;outline:none;cursor:pointer;" title="Perfil rápido de maquetación y estilo para ambos presupuestos">',
@@ -1667,6 +1677,29 @@
           );
         }
       });
+    }
+
+    var finRateInp = wrapper.querySelector('#step5-fin-rate-input');
+    if (finRateInp) {
+      finRateInp.onchange = function() {
+        var r = parseFloat(this.value);
+        if (!isNaN(r) && r >= 0 && r <= 30) {
+          var st = loadState();
+          st.activeConfig.financingAnnualRatePct = r;
+          saveState();
+        }
+      };
+    }
+    var finDownInp = wrapper.querySelector('#step5-fin-down-input');
+    if (finDownInp) {
+      finDownInp.onchange = function() {
+        var d = parseFloat(this.value);
+        if (!isNaN(d) && d >= 0) {
+          var st = loadState();
+          st.activeConfig.financingDownPaymentEUR = d;
+          saveState();
+        }
+      };
     }
 
     var modSel = wrapper.querySelector('#step5-installation-modality-select');
