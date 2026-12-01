@@ -204,13 +204,11 @@
 @keyframes raStageCardIn {
   0% {
     opacity: 0;
-    transform: translateY(24px) scale(0.9);
-    filter: blur(8px);
+    transform: translate3d(0, 18px, 0) scale(0.95);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -259,12 +257,12 @@
 @keyframes raLogoMaskReveal {
   0% {
     opacity: 0;
-    transform: scale(0.92);
+    transform: translate3d(0, 6px, 0) scale(0.94);
     clip-path: inset(0 100% 0 0);
   }
   100% {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     clip-path: inset(0 0% 0 0);
   }
 }
@@ -293,6 +291,8 @@
   background-color: #02040a !important;
   color: #f8fafc !important;
   overflow: hidden !important;
+  contain: layout style paint;
+  will-change: opacity, mask-image;
   mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--ra-iris-r) - 8%), #000 var(--ra-iris-r));
   -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--ra-iris-r) - 8%), #000 var(--ra-iris-r));
   transition:
@@ -514,7 +514,8 @@
     0 0 48px rgba(245, 158, 11, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
   overflow: hidden;
-  animation: raStageCardIn 0.78s var(--ra-ease-spring) both;
+  will-change: transform, opacity;
+  animation: raStageCardIn 1.65s var(--ra-ease-expo) 0.15s both;
 }
 
 /* Micro-coreografía de pulso luminoso recorriendo el borde de la tarjeta */
@@ -636,7 +637,8 @@
 .ld-logo-reveal {
   position: relative;
   z-index: 2;
-  animation: raLogoMaskReveal 1.05s var(--ra-ease-expo) 0.18s both;
+  will-change: transform, opacity, clip-path;
+  animation: raLogoMaskReveal 1.95s var(--ra-ease-expo) 0.32s both;
 }
 
 #ra-loading .ld-logo-img,

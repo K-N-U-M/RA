@@ -20,12 +20,12 @@
   let tilesLoadHideTimer = null;
   let tilesLoadIsError = false;
   let statusTimer = null;
-  const MIN_SPLASH_MS = 2600;
+  const MIN_SPLASH_MS = 4600;
   const splashStartAt = Date.now();
   let visualPct = 12;
   let targetPct = 28;
   let latestMsg = 'Iniciando visor 3D...';
-  let progressTicker = null;
+  let progressRaf = null;
   let hideDelayTimer = null;
 
   if (typeof global.isPhotorealisticTextureMode === 'undefined') {
@@ -152,7 +152,7 @@
   }
 
   function startProgressTicker() {
-    if (progressTicker) return;
+    if (progressRaf !== null) return;
     const ldScreen = document.getElementById('ra-loading');
     if (ldScreen && !ldScreen._raSkipBound) {
       ldScreen._raSkipBound = true;
@@ -162,18 +162,23 @@
         }
       });
     }
-    progressTicker = setInterval(() => {
+    let lastTs = 0;
+    const tick = (ts) => {
       if (loadingHidden) {
-        clearInterval(progressTicker);
-        progressTicker = null;
+        progressRaf = null;
         return;
       }
+      const dt = lastTs ? Math.min(48, ts - lastTs) : 16;
+      lastTs = ts;
       if (visualPct < targetPct) {
-        const step = Math.max(0.85, (targetPct - visualPct) * 0.055);
+        const alpha = 1 - Math.pow(0.955, dt / 16.67);
+        const step = Math.max(0.32 * (dt / 16.67), (targetPct - visualPct) * alpha);
         visualPct = Math.min(targetPct, visualPct + step);
         applyVisualLoad(visualPct, latestMsg);
       }
-    }, 32);
+      progressRaf = requestAnimationFrame(tick);
+    };
+    progressRaf = requestAnimationFrame(tick);
   }
 
   function executeIrisReveal() {
@@ -183,9 +188,9 @@
       clearTimeout(hideDelayTimer);
       hideDelayTimer = null;
     }
-    if (progressTicker) {
-      clearInterval(progressTicker);
-      progressTicker = null;
+    if (progressRaf !== null) {
+      cancelAnimationFrame(progressRaf);
+      progressRaf = null;
     }
     visualPct = 100;
     targetPct = 100;
