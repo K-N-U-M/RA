@@ -422,7 +422,7 @@ function wpCheckSavedProject() {
       // acción de restauración — ahora el botón invoca wpRestoreAutosave() directamente.
       const banner = document.createElement('div');
       banner.id = 'ra-restore-autosave-banner';
-      banner.style.cssText = 'position:fixed;top:64px;right:16px;z-index:9999;display:flex;align-items:center;gap:10px;' +
+      banner.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;' +
         'padding:10px 14px;border-radius:10px;background:#f3f5f8;border:1px solid #dfe3e8;' +
         'color:#382a21;font-family:Inter,sans-serif;font-size:12px;box-shadow:0 10px 25px -5px rgba(30,36,43,0.18),0 2px 6px rgba(30,36,43,0.08);';
       banner.innerHTML = '<span>Sesión previa encontrada (' + dateStr + ')</span>' +
