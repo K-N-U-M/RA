@@ -2330,15 +2330,15 @@
         var targetForStringPos = (ctx.isParallelY && ctx.yBranchNodePos) ? ctx.yBranchNodePos : ctx.dcTargetPos;
         var targetForStringNeg = (ctx.isParallelY && ctx.yBranchNodeNeg) ? ctx.yBranchNodeNeg : ctx.dcTargetPos;
 
-        // ── 5.3 TIRADAS PRINCIPALES PAREADAS (HOMERUN EN BANDEJA COMPACTA 10-15 CM) ─
+        // ── 5.3 TIRADAS PRINCIPALES PAREADAS (HOMERUN EN BANDEJA PARALELA SEPARADA) ─
         var laneIndex = (sIdx % 6);
         var totalStrCount = (Array.isArray(allStrings) && allStrings.length > 0) ? allStrings.length : 1;
-        var stringBundleOffset = (laneIndex - Math.min(2.5, (totalStrCount - 1) / 2)) * 0.05;
+        var stringBundleOffset = (laneIndex - Math.min(2.5, (totalStrCount - 1) / 2)) * 0.28;
         var srcPolyIdxStr = (firstPanel && typeof firstPanel.polyIdx === 'number') ? firstPanel.polyIdx : null;
 
         var posPath = self.buildOrthogonalManhattanPath3D(startPos, targetForStringPos, {
           normalOffset: self.CONFIG.DC_POS_OFFSET + (sIdx % 2) * 0.012,
-          lateralOffset: stringBundleOffset + 0.018,
+          lateralOffset: stringBundleOffset + 0.09,
           descentPoint: descentPillar,
           sourcePolyIdx: srcPolyIdxStr,
           basis: basis,
@@ -2347,7 +2347,7 @@
 
         var negPath = self.buildOrthogonalManhattanPath3D(startPos, targetForStringNeg, {
           normalOffset: self.CONFIG.DC_NEG_OFFSET + (sIdx % 2) * 0.012,
-          lateralOffset: stringBundleOffset - 0.018,
+          lateralOffset: stringBundleOffset - 0.09,
           descentPoint: descentPillar,
           sourcePolyIdx: srcPolyIdxStr,
           isNeg: true,
@@ -2399,7 +2399,7 @@
         if (self._registerUniqueCluster(ctx.groundingClusterAnchors, groundStartPos, strRoofKey)) {
           var groundPath = self.buildOrthogonalManhattanPath3D(groundStartPos, ctx.dcTargetPos, {
             normalOffset: self.CONFIG.GROUND_OFFSET,
-            lateralOffset: stringBundleOffset + 0.04,
+            lateralOffset: stringBundleOffset + 0.18,
             descentPoint: descentPillar,
             sourcePolyIdx: srcPolyIdxStr,
             basis: basis,
