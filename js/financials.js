@@ -1951,25 +1951,75 @@ function wpOpenPricingReviewModal(onConfirm) {
     subtextLeg.textContent = docTypeLeg + ', 1× Dirección/Certificación y 1× Boletín CIE (' + kwp.toFixed(2) + ' kWp' + (designCosts && designCosts.windKw > 0 ? ' + ' + designCosts.windKw.toFixed(1) + ' kW eólicos' : '') + ')';
   }
   var subtextWind = document.getElementById('pricing-subtext-wind');
+  var windInp = document.getElementById('pricing-input-wind-price');
+  var rowWind = document.getElementById('pricing-row-wind');
+  var _windSubKeys = ['turbina', 'mastil', 'zapata', 'inversor', 'rebt', 'montaje'];
+  function _readWindSubitemsFromDOM() {
+    if (!subtextWind) return null;
+    var inputs = subtextWind.querySelectorAll('.pricing-wind-subitem');
+    if (!inputs || inputs.length === 0) return null;
+    var obj = {};
+    var sum = 0;
+    inputs.forEach(function(inp) {
+      var k = inp.getAttribute('data-wind-key');
+      var v = Math.max(0, parseFloat(inp.value) || 0);
+      if (k) obj[k] = v;
+      sum += v;
+    });
+    return { items: obj, total: Math.round(sum) };
+  }
+  function _syncWindTotalFromSubitems() {
+    var parsed = _readWindSubitemsFromDOM();
+    if (parsed && windInp) {
+      windInp.value = parsed.total;
+    }
+    if (RAPricing.currentSessionPricing) {
+      RAPricing.currentSessionPricing.windManualEdited = true;
+    }
+    if (typeof recalculateLive === 'function') recalculateLive();
+  }
+  var savedWindSub = (pricing && pricing.windSubitems && typeof pricing.windSubitems === 'object') ? pricing.windSubitems : null;
+  var initWind = 0;
   if (subtextWind) {
     if (eq && eq.hasWind && eq.windCount > 0) {
       var wBk = (designCosts && designCosts.windBreakdown) ? designCosts.windBreakdown : null;
       if (wBk && wBk.turbineCount > 0) {
-        subtextWind.innerHTML = '<span style="color:#e2e8f0;font-weight:700;">' + (eq.windDesc || eq.windName) + '</span><br>' +
-          '<span style="font-size:9.5px;color:#38bdf8;line-height:1.4;display:inline-block;margin-top:2px;">' +
-          '• Turbina: ' + Math.round(wBk.turbineEquipmentEur).toLocaleString('es-ES') + ' € · ' +
-          '• Mástil (' + wBk.avgHubHeightM + 'm): ' + Math.round(wBk.mastStructureEur).toLocaleString('es-ES') + ' € · ' +
-          '• Zapata (' + wBk.concreteVolumeTotalM3 + 'm³ HA-25): ' + Math.round(wBk.foundationCivilEur).toLocaleString('es-ES') + ' €<br>' +
-          '• Inversor/Dump Load: ' + Math.round(wBk.inverterPowerElecEur).toLocaleString('es-ES') + ' € · ' +
-          '• REBT e interconexión: ' + Math.round(wBk.electricalInstallEur).toLocaleString('es-ES') + ' € · ' +
-          '• Montaje/CIE: ' + Math.round(wBk.engineeringCommissioningEur).toLocaleString('es-ES') + ' €' +
-          '</span>';
+        var subDefs = [
+          { key: 'turbina', label: 'Turbina', def: Math.round(wBk.turbineEquipmentEur || 0) },
+          { key: 'mastil', label: 'Mástil (' + wBk.avgHubHeightM + 'm)', def: Math.round(wBk.mastStructureEur || 0) },
+          { key: 'zapata', label: 'Zapata (' + wBk.concreteVolumeTotalM3 + 'm³ HA-25)', def: Math.round(wBk.foundationCivilEur || 0) },
+          { key: 'inversor', label: 'Inversor/Dump Load', def: Math.round(wBk.inverterPowerElecEur || 0) },
+          { key: 'rebt', label: 'REBT e interconexión', def: Math.round(wBk.electricalInstallEur || 0) },
+          { key: 'montaje', label: 'Montaje/CIE', def: Math.round(wBk.engineeringCommissioningEur || 0) }
+        ];
+        var subHtml = '<span style="color:#382a21;font-weight:700;">' + (eq.windDesc || eq.windName) + '</span>' +
+          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:5px;">';
+        subDefs.forEach(function(item) {
+          var val = (savedWindSub && typeof savedWindSub[item.key] === 'number' && savedWindSub[item.key] >= 0) ? Math.round(savedWindSub[item.key]) : item.def;
+          initWind += val;
+          subHtml += '<label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:9.5px;color:#475569;">' +
+            '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">• ' + item.label + ':</span>' +
+            '<span style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;">' +
+              '<input type="number" class="pricing-wind-subitem" data-wind-key="' + item.key + '" value="' + val + '" min="0" max="100000" step="10" style="width:62px;padding:2px 4px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;color:#0f172a;font-size:10px;font-weight:700;text-align:right;">' +
+              '<span style="font-size:9px;color:#64748b;">€</span>' +
+            '</span>' +
+          '</label>';
+        });
+        subHtml += '</div>';
+        subtextWind.innerHTML = subHtml;
+        subtextWind.querySelectorAll('.pricing-wind-subitem').forEach(function(inp) {
+          inp.oninput = _syncWindTotalFromSubitems;
+        });
       } else {
         subtextWind.textContent = eq.windDesc || eq.windName;
+        initWind = (designCosts.windPrice || 0);
       }
     } else {
       subtextWind.textContent = '0× aerogeneradores montados en el proyecto';
+      initWind = 0;
     }
+  } else if (designCosts.windCount > 0) {
+    initWind = (designCosts.windPrice || 0);
   }
   var hasActiveSessionOverride = Boolean(
     RAPricing.currentSessionPricing && (
@@ -1993,13 +2043,13 @@ function wpOpenPricingReviewModal(onConfirm) {
   if (cabInput) cabInput.value = Math.round(initialCabPrice);
   if (moInput) moInput.value = Math.round(initialMoPrice);
   if (legInput) legInput.value = Math.round(initialLegPrice);
-  var windInp = document.getElementById('pricing-input-wind-price');
-  var rowWind = document.getElementById('pricing-row-wind');
-  var isManualWind = Boolean(RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.isManualOverride === true);
-  var initWind = (designCosts.windCount > 0)
-    ? ((isManualWind && pricing && typeof pricing.windPrice === 'number' && pricing.windPrice >= 0) ? pricing.windPrice : (designCosts.windPrice || 0))
-    : 0;
-  if (windInp) windInp.value = Math.round(initWind);
+  if (windInp) {
+    windInp.value = Math.round(initWind);
+    windInp.oninput = function() {
+      if (RAPricing.currentSessionPricing) RAPricing.currentSessionPricing.windManualEdited = true;
+      if (typeof recalculateLive === 'function') recalculateLive();
+    };
+  }
   if (rowWind) rowWind.style.display = (designCosts.windCount > 0 || initWind > 0) ? 'flex' : 'none';
   if (mgInput) mgInput.value = initialMarginPct;
 
@@ -2347,6 +2397,8 @@ function wpOpenPricingReviewModal(onConfirm) {
 
     // Temporal override en sesión etiquetado con la huella del proyecto actual
     var priorIsManual = Boolean(RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.isManualOverride);
+    var priorWindManual = Boolean(RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.windManualEdited);
+    var liveWindSub = (typeof _readWindSubitemsFromDOM === 'function') ? _readWindSubitemsFromDOM() : null;
     RAPricing.currentSessionPricing = {
       projectFingerprint: RAPricing.getProjectFingerprint(numPanels),
       panelPrice: pPrice,
@@ -2357,6 +2409,8 @@ function wpOpenPricingReviewModal(onConfirm) {
       moPrice: moPrice,
       legPrice: legPrice,
       windPrice: windPrice,
+      windSubitems: liveWindSub ? liveWindSub.items : null,
+      windManualEdited: priorWindManual,
       marginPct: mgPct,
       skipReview: false,
       isManualOverride: priorIsManual
@@ -2705,7 +2759,23 @@ function wpOpenPricingReviewModal(onConfirm) {
       if (moInput) moInput.value = fresh.moPrice;
       if (legInput) legInput.value = fresh.legPrice;
       var windInput = document.getElementById('pricing-input-wind-price');
+      if (fresh && fresh.windBreakdown && subtextWind) {
+        var fwb = fresh.windBreakdown;
+        var mapReset = {
+          turbina: Math.round(fwb.turbineEquipmentEur || 0),
+          mastil: Math.round(fwb.mastStructureEur || 0),
+          zapata: Math.round(fwb.foundationCivilEur || 0),
+          inversor: Math.round(fwb.inverterPowerElecEur || 0),
+          rebt: Math.round(fwb.electricalInstallEur || 0),
+          montaje: Math.round(fwb.engineeringCommissioningEur || 0)
+        };
+        subtextWind.querySelectorAll('.pricing-wind-subitem').forEach(function(inp) {
+          var k = inp.getAttribute('data-wind-key');
+          if (k && mapReset[k] !== undefined) inp.value = mapReset[k];
+        });
+      }
       if (windInput) windInput.value = Math.round(fresh.windPrice || 0);
+      if (RAPricing.currentSessionPricing) RAPricing.currentSessionPricing.windManualEdited = false;
       recalculateLive();
     };
   }
@@ -2819,6 +2889,7 @@ function wpOpenPricingReviewModal(onConfirm) {
       var windPrice = parseFloat(windInput ? windInput.value : (designCosts.windPrice || 0)) || 0;
       var mgPct = parseFloat(mgInput ? mgInput.value : 20) || 0;
 
+      var savedWindSubNow = (typeof _readWindSubitemsFromDOM === 'function') ? _readWindSubitemsFromDOM() : null;
       var newCfg = {
         projectFingerprint: (typeof RAPricing !== 'undefined' && typeof RAPricing.getProjectFingerprint === 'function')
           ? RAPricing.getProjectFingerprint(numPanels)
@@ -2831,6 +2902,8 @@ function wpOpenPricingReviewModal(onConfirm) {
         moPrice: moPrice,
         legPrice: legPrice,
         windPrice: windPrice,
+        windSubitems: savedWindSubNow ? savedWindSubNow.items : null,
+        windManualEdited: true,
         marginPct: mgPct,
         skipReview: false,
         isManualOverride: true
@@ -7147,7 +7220,13 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     if (typeof pricing.cabPrice === 'number' && pricing.cabPrice >= 0) cab = pricing.cabPrice;
     if (typeof pricing.moPrice === 'number' && pricing.moPrice >= 0) mo = pricing.moPrice;
     if (typeof pricing.legPrice === 'number' && pricing.legPrice >= 0) leg = pricing.legPrice;
-    if (pricing.isManualOverride === true && typeof pricing.windPrice === 'number' && pricing.windPrice >= 0) windCost = pricing.windPrice;
+    if (pricing.windSubitems && typeof pricing.windSubitems === 'object') {
+      var wsSum = 0;
+      Object.keys(pricing.windSubitems).forEach(function(k) { wsSum += (Number(pricing.windSubitems[k]) || 0); });
+      windCost = Math.round(wsSum);
+    } else if (pricing.windManualEdited === true && typeof pricing.windPrice === 'number' && pricing.windPrice >= 0) {
+      windCost = pricing.windPrice;
+    }
   }
 
   const mlpeCost = designCosts ? (designCosts.mlpePrice || 0) : 0;
