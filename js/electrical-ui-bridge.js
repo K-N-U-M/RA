@@ -269,6 +269,25 @@ function selectElectricalObject(id) {
   if (typeof id === 'object' && id && id.id === 'route_handle') {
     window.selectedRouteVertex = { type: id.type, index: id.index };
     selectedElectricalId = null;
+    if (typeof selectedObstacleId !== 'undefined') selectedObstacleId = null;
+    if (typeof selectedPanelIndex !== 'undefined') selectedPanelIndex = -1;
+    if (typeof selectedBuildingId !== 'undefined') selectedBuildingId = null;
+    if (typeof window !== 'undefined') {
+      window.selectedObstacleId = null;
+      window.selectedPanelIndex = -1;
+      window.selectedPanelIndices = [];
+      window.selectedBuildingId = null;
+      window.selectedElectricalId = null;
+    }
+    if (typeof bldFootprintState !== 'undefined' && bldFootprintState) bldFootprintState.selectedVtxIdx = -1;
+    if (typeof WP !== 'undefined' && WP) {
+      WP.selectedVtxIdx = -1;
+      WP.selectedVertexIdx = -1;
+      WP.selectedPlaneVtxIdx = -1;
+      WP.movePolyGizmoIdx = -1;
+    }
+    if (typeof selectedVertexIndex !== 'undefined') selectedVertexIndex = -1;
+    if (typeof wpSyncVertexInputs === 'function') wpSyncVertexInputs();
     if (typeof renderTriad2D === 'function') renderTriad2D();
     showStatus('<i data-lucide="route" class="icon-sm"></i> CODO #' + (id.index + 1) + ' DE CANALIZACIÓN ' + id.type.toUpperCase() + ' SELECCIONADO — Arrastra el Gizmo 3D o pulsa [Supr] para eliminar', 3000);
     if (typeof showToast === 'function') {
@@ -308,10 +327,22 @@ function selectElectricalObject(id) {
     // Deseleccionar otros componentes para evitar colisión de gizmos
     if (typeof selectedObstacleId !== 'undefined') selectedObstacleId = null;
     if (typeof selectedPanelIndex !== 'undefined') selectedPanelIndex = -1;
+    if (typeof selectedBuildingId !== 'undefined') selectedBuildingId = null;
+    if (typeof window !== 'undefined') {
+      window.selectedObstacleId = null;
+      window.selectedPanelIndex = -1;
+      window.selectedPanelIndices = [];
+      window.selectedBuildingId = null;
+    }
+    if (typeof bldFootprintState !== 'undefined' && bldFootprintState) bldFootprintState.selectedVtxIdx = -1;
     if (typeof WP !== 'undefined' && WP) {
       WP.selectedVtxIdx = -1;
       WP.selectedVertexIdx = -1;
+      WP.selectedPlaneVtxIdx = -1;
+      WP.movePolyGizmoIdx = -1;
     }
+    if (typeof selectedVertexIndex !== 'undefined') selectedVertexIndex = -1;
+    if (typeof wpSyncVertexInputs === 'function') wpSyncVertexInputs();
     const obj = getSelectedElectricalObject();
     if (obj) {
       showStatus('<i data-lucide=\"zap\" class=\"icon-sm\"></i> ' + obj.name.toUpperCase() + ' SELECCIONADO — Arrastra el Gizmo para mover | [Supr] para borrar', 3000);

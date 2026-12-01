@@ -2512,12 +2512,35 @@ function selectPanel(idx, isMulti = false) {
       window.selectedPanelIndices = [idx];
       selectedPanelIndex = idx;
     }
+    const _hadObs = (typeof selectedObstacleId !== 'undefined' && selectedObstacleId) || (typeof window !== 'undefined' && window.selectedObstacleId);
+    const _hadBld = (typeof selectedBuildingId !== 'undefined' && selectedBuildingId) || (typeof window !== 'undefined' && window.selectedBuildingId);
     if (typeof selectedObstacleId !== 'undefined') selectedObstacleId = null;
     if (typeof window !== 'undefined') window.selectedObstacleId = null;
     if (typeof selectedElectricalId !== 'undefined') selectedElectricalId = null;
     if (typeof window !== 'undefined') window.selectedElectricalId = null;
     if (typeof selectedBuildingId !== 'undefined') selectedBuildingId = null;
-    if (typeof window !== 'undefined') window.selectedBuildingId = null;
+    if (typeof window !== 'undefined') {
+      window.selectedBuildingId = null;
+      window.selectedRouteVertex = null;
+    }
+    if (typeof bldFootprintState !== 'undefined' && bldFootprintState) bldFootprintState.selectedVtxIdx = -1;
+    if (typeof WP !== 'undefined' && WP) {
+      WP.selectedVtxIdx = -1;
+      WP.selectedVertexIdx = -1;
+      WP.selectedPlaneVtxIdx = -1;
+      WP.movePolyGizmoIdx = -1;
+    }
+    if (typeof selectedVertexIndex !== 'undefined') selectedVertexIndex = -1;
+    if (typeof wpSyncVertexInputs === 'function') wpSyncVertexInputs();
+    if (typeof wpRenderAllPolylines === 'function') wpRenderAllPolylines();
+    if (typeof document !== 'undefined') {
+      const _obsEd = document.getElementById('obstacle-selected-editor');
+      if (_obsEd) _obsEd.style.display = 'none';
+      const _bldEd = document.getElementById('bld-editor-box');
+      if (_bldEd) _bldEd.style.display = 'none';
+    }
+    if (_hadObs && typeof render3DObstaclesInCesium === 'function') render3DObstaclesInCesium();
+    if (_hadBld && typeof render3DBuildingsInCesium === 'function') render3DBuildingsInCesium();
   }
   if (typeof window !== 'undefined') window.selectedPanelIndex = selectedPanelIndex;
   updatePanelSelectionUI();

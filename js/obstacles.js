@@ -954,13 +954,31 @@ function selectObstacle(obsId) {
   _setSelectedObstacleId(obsId);
 
   if (obsId) {
+    const _hadPan = (typeof global.selectedPanelIndex !== 'undefined' && global.selectedPanelIndex >= 0) || (typeof window !== 'undefined' && Array.isArray(window.selectedPanelIndices) && window.selectedPanelIndices.length > 0);
+    const _hadBld = (typeof global.selectedBuildingId !== 'undefined' && global.selectedBuildingId) || (typeof window !== 'undefined' && window.selectedBuildingId);
     if (typeof global.selectedPanelIndex !== 'undefined') global.selectedPanelIndex = -1;
-    if (typeof window !== 'undefined' && typeof window.selectedPanelIndex !== 'undefined') window.selectedPanelIndex = -1;
+    if (typeof window !== 'undefined') {
+      window.selectedPanelIndex = -1;
+      window.selectedPanelIndices = [];
+      window.selectedElectricalId = null;
+      window.selectedBuildingId = null;
+      window.selectedRouteVertex = null;
+    }
     if (typeof global.selectedElectricalId !== 'undefined') global.selectedElectricalId = null;
-    if (typeof window !== 'undefined' && typeof window.selectedElectricalId !== 'undefined') window.selectedElectricalId = null;
     if (typeof global.selectedBuildingId !== 'undefined') global.selectedBuildingId = null;
-    if (typeof window !== 'undefined' && typeof window.selectedBuildingId !== 'undefined') window.selectedBuildingId = null;
-    if (typeof WP !== 'undefined' && WP) { WP.selectedVtxIdx = -1; }
+    if (typeof global.bldFootprintState !== 'undefined' && global.bldFootprintState) global.bldFootprintState.selectedVtxIdx = -1;
+    if (typeof document !== 'undefined') {
+      const _bldEd = document.getElementById('bld-editor-box');
+      if (_bldEd) _bldEd.style.display = 'none';
+    }
+    if (_hadPan && typeof updatePanelSelectionUI === 'function') updatePanelSelectionUI();
+    if (_hadBld && typeof render3DBuildingsInCesium === 'function') render3DBuildingsInCesium();
+    if (typeof WP !== 'undefined' && WP) {
+      WP.selectedVtxIdx = -1;
+      WP.selectedVertexIdx = -1;
+      WP.selectedPlaneVtxIdx = -1;
+      WP.movePolyGizmoIdx = -1;
+    }
     if (typeof global.selectedVertexIndex !== 'undefined') global.selectedVertexIndex = -1;
     if (typeof window !== 'undefined' && typeof window.selectedVertexIndex !== 'undefined') window.selectedVertexIndex = -1;
     if (typeof wpSyncVertexInputs === 'function') wpSyncVertexInputs();
@@ -1358,10 +1376,10 @@ function obsPlaceAt(screenPos) {
     global.RAundo.snapObstacles('Añadir ' + (def.name || 'obstáculo'));
   }
   obstacles.push(obs);
+  cancelObstaclePlacement();
   _setSelectedObstacleId(obs.id);
   recalculateLayoutAndObstacles();
   selectObstacle(obs.id);
-  cancelObstaclePlacement();
   if (typeof WP !== "undefined" && WP) {
     WP.mode = 'idle';
   }

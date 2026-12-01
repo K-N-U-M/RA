@@ -2857,6 +2857,25 @@ function wpCloseActivePolyline() {
   }
   WP.polylines.push(polyObj);
   WP.selectedPolyIdx = WP.polylines.length - 1;
+  WP.selectedVtxIdx = -1;
+  WP.selectedVertexIdx = -1;
+  WP.selectedPlaneVtxIdx = -1;
+  WP.movePolyGizmoIdx = -1;
+  selectedVertexIndex = -1;
+
+  if (typeof selectedObstacleId !== 'undefined') selectedObstacleId = null;
+  if (typeof selectedPanelIndex !== 'undefined') selectedPanelIndex = -1;
+  if (typeof selectedElectricalId !== 'undefined') selectedElectricalId = null;
+  if (typeof selectedBuildingId !== 'undefined') selectedBuildingId = null;
+  if (typeof window !== 'undefined') {
+    window.selectedObstacleId = null;
+    window.selectedPanelIndex = -1;
+    window.selectedPanelIndices = [];
+    window.selectedElectricalId = null;
+    window.selectedBuildingId = null;
+    window.selectedRouteVertex = null;
+  }
+  if (typeof bldFootprintState !== 'undefined' && bldFootprintState) bldFootprintState.selectedVtxIdx = -1;
 
   polygonPoints = pts.map(p => Cesium.Cartesian3.clone(p));
   isPolygonDesignConfirmed = true;
@@ -3236,6 +3255,8 @@ function wpSelectPolyline(polyIdx) {
   if (WP.polylines.length === 0) {
     WP.selectedPolyIdx = -1;
     WP.selectedVtxIdx = -1;
+    WP.selectedVertexIdx = -1;
+    WP.movePolyGizmoIdx = -1;
     wpUpdateUI();
     if (typeof wpUpdateStep3UI === 'function') wpUpdateStep3UI();
     return;
@@ -3247,6 +3268,36 @@ function wpSelectPolyline(polyIdx) {
   if (typeof wpUpdateFaldonRowPitchUI === "function") wpUpdateFaldonRowPitchUI(polyIdx);
   }
   WP.selectedVtxIdx = -1;
+  WP.selectedVertexIdx = -1;
+  WP.selectedPlaneVtxIdx = -1;
+  if (WP.movePolyGizmoIdx !== WP.selectedPolyIdx) WP.movePolyGizmoIdx = -1;
+
+  // Deseleccionar otros tipos CAD para evitar colisión de Gizmo/Supr con la polilínea seleccionada
+  const _hadObs = (typeof selectedObstacleId !== 'undefined' && selectedObstacleId) || (typeof window !== 'undefined' && window.selectedObstacleId);
+  const _hadBld = (typeof selectedBuildingId !== 'undefined' && selectedBuildingId) || (typeof window !== 'undefined' && window.selectedBuildingId);
+  const _hadPan = (typeof selectedPanelIndex !== 'undefined' && selectedPanelIndex >= 0) || (typeof window !== 'undefined' && Array.isArray(window.selectedPanelIndices) && window.selectedPanelIndices.length > 0);
+  if (typeof selectedObstacleId !== 'undefined') selectedObstacleId = null;
+  if (typeof window !== 'undefined') window.selectedObstacleId = null;
+  if (typeof selectedPanelIndex !== 'undefined') selectedPanelIndex = -1;
+  if (typeof window !== 'undefined') {
+    window.selectedPanelIndex = -1;
+    window.selectedPanelIndices = [];
+    window.selectedElectricalId = null;
+    window.selectedBuildingId = null;
+    window.selectedRouteVertex = null;
+  }
+  if (typeof selectedElectricalId !== 'undefined') selectedElectricalId = null;
+  if (typeof selectedBuildingId !== 'undefined') selectedBuildingId = null;
+  if (typeof bldFootprintState !== 'undefined' && bldFootprintState) bldFootprintState.selectedVtxIdx = -1;
+  if (typeof document !== 'undefined') {
+    const _obsEd = document.getElementById('obstacle-selected-editor');
+    if (_obsEd) _obsEd.style.display = 'none';
+    const _bldEd = document.getElementById('bld-editor-box');
+    if (_bldEd) _bldEd.style.display = 'none';
+  }
+  if (_hadPan && typeof updatePanelSelectionUI === 'function') updatePanelSelectionUI();
+  if (_hadObs && typeof render3DObstaclesInCesium === 'function') render3DObstaclesInCesium();
+  if (_hadBld && typeof render3DBuildingsInCesium === 'function') render3DBuildingsInCesium();
 
   const poly = WP.polylines[WP.selectedPolyIdx];
   if (poly && typeof poly.planeIdx === "number") {
@@ -3296,6 +3347,7 @@ function wpSelectVertex(vtxIdx) {
   const poly = (WP.polylines && WP.selectedPolyIdx >= 0) ? WP.polylines[WP.selectedPolyIdx] : null;
   if (!poly || vtxIdx < 0 || vtxIdx >= poly.points.length) {
     WP.selectedVtxIdx = -1;
+    WP.selectedVertexIdx = -1;
     selectedVertexIndex = -1;
     wpSyncVertexInputs();
     wpRenderAllPolylines();
@@ -3305,12 +3357,40 @@ function wpSelectVertex(vtxIdx) {
   }
 
   WP.selectedVtxIdx = vtxIdx;
+  WP.selectedVertexIdx = vtxIdx;
+  WP.selectedPlaneVtxIdx = -1;
+  WP.movePolyGizmoIdx = -1;
   selectedVertexIndex = vtxIdx;
-  if (typeof window !== 'undefined') window.selectedBuildingId = null;
+
+  // Exclusión mutua estricta: un vértice seleccionado toma el Gizmo Universal sobre cualquier obstáculo, edificio, panel o equipo
+  const _hadObs = (typeof selectedObstacleId !== 'undefined' && selectedObstacleId) || (typeof window !== 'undefined' && window.selectedObstacleId);
+  const _hadBld = (typeof selectedBuildingId !== 'undefined' && selectedBuildingId) || (typeof window !== 'undefined' && window.selectedBuildingId);
+  const _hadPan = (typeof selectedPanelIndex !== 'undefined' && selectedPanelIndex >= 0) || (typeof window !== 'undefined' && Array.isArray(window.selectedPanelIndices) && window.selectedPanelIndices.length > 0);
+  if (typeof selectedObstacleId !== 'undefined') selectedObstacleId = null;
+  if (typeof selectedPanelIndex !== 'undefined') selectedPanelIndex = -1;
+  if (typeof selectedElectricalId !== 'undefined') selectedElectricalId = null;
+  if (typeof window !== 'undefined') {
+    window.selectedObstacleId = null;
+    window.selectedPanelIndex = -1;
+    window.selectedPanelIndices = [];
+    window.selectedElectricalId = null;
+    window.selectedBuildingId = null;
+    window.selectedRouteVertex = null;
+  }
   if (typeof selectedBuildingId !== 'undefined') selectedBuildingId = null;
   if (typeof bldFootprintState !== 'undefined' && bldFootprintState) {
     bldFootprintState.selectedVtxIdx = -1;
   }
+  if (typeof document !== 'undefined') {
+    const _obsEd = document.getElementById('obstacle-selected-editor');
+    if (_obsEd) _obsEd.style.display = 'none';
+    const _bldEd = document.getElementById('bld-editor-box');
+    if (_bldEd) _bldEd.style.display = 'none';
+  }
+  if (_hadPan && typeof updatePanelSelectionUI === 'function') updatePanelSelectionUI();
+  if (_hadObs && typeof render3DObstaclesInCesium === 'function') render3DObstaclesInCesium();
+  if (_hadBld && typeof render3DBuildingsInCesium === 'function') render3DBuildingsInCesium();
+
   if (typeof setAppMode === 'function') setAppMode('edit');
   else if (typeof window !== 'undefined' && typeof window.appMode !== 'undefined') window.appMode = 'edit';
 
@@ -3436,6 +3516,7 @@ function wpDeleteSelectedVertexFromList() {
   polygonPoints = poly.points.map(p => Cesium.Cartesian3.clone(p));
 
   WP.selectedVtxIdx = Math.min(deletedIdx, poly.points.length - 1);
+  WP.selectedVertexIdx = WP.selectedVtxIdx;
   selectedVertexIndex = WP.selectedVtxIdx;
 
   if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) {
@@ -3446,10 +3527,12 @@ function wpDeleteSelectedVertexFromList() {
   }
 
   wpRenderAllPolylines();
+  wpSyncVertexInputs();
   wpUpdateUI();
   if (typeof wpUpdateLayoutFastMetrics === 'function') wpUpdateLayoutFastMetrics();
   if (typeof wpPopulateFaldonCard === 'function') wpPopulateFaldonCard();
-  // updateAllVisuals();
+  if (typeof renderTriad2D === 'function') renderTriad2D();
+  else if (typeof requestTriadRedraw === 'function') requestTriadRedraw();
 
   if (typeof recalculateLayoutAndObstacles === 'function') recalculateLayoutAndObstacles(WP.selectedPolyIdx);
 
@@ -3485,6 +3568,9 @@ function wpDeleteSelectedPolyline() {
   }
   WP.polylines.splice(WP.selectedPolyIdx, 1);
   WP.selectedVtxIdx = -1;
+  WP.selectedVertexIdx = -1;
+  WP.movePolyGizmoIdx = -1;
+  if (typeof selectedVertexIndex !== 'undefined') selectedVertexIndex = -1;
 
   // Buscar si queda alguna polilínea en el plano activo
   const nextMatchIdx = WP.polylines.findIndex(p => p && p.planeIdx === WP.activePlaneIdx);

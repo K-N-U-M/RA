@@ -223,12 +223,16 @@
         }
       }
 
-      // B. Vértice de polilínea / faldón (activa o visibles)
+      // B. Vértice de polilínea / faldón (activa primero, resto visibles después)
       if (!target && global.WP && global.WP.polylines && global.WP.polylines.length > 0) {
         const selIdx = (typeof global.WP.selectedPolyIdx === 'number') ? global.WP.selectedPolyIdx : -1;
-        const searchList = (selIdx >= 0 && global.WP.polylines[selIdx])
-          ? [ { poly: global.WP.polylines[selIdx], idx: selIdx } ]
-          : global.WP.polylines.map((p, i) => ({ poly: p, idx: i }));
+        const searchList = [];
+        if (selIdx >= 0 && global.WP.polylines[selIdx]) {
+          searchList.push({ poly: global.WP.polylines[selIdx], idx: selIdx });
+        }
+        global.WP.polylines.forEach((p, i) => {
+          if (i !== selIdx) searchList.push({ poly: p, idx: i });
+        });
 
         for (const item of searchList) {
           const poly = item.poly;
@@ -243,7 +247,7 @@
                 subType: 'polyline_vertex',
                 polyIdx: item.idx,
                 vIdx: vi,
-                label: `VÉRTICE FALFÓN #${vi + 1}`,
+                label: `VÉRTICE FALDÓN #${vi + 1}`,
                 screenPos: ptWin,
                 point3D: pt
               };
@@ -254,12 +258,14 @@
         }
       }
 
-      // C. Vértice de huella de edificio (base y coronación)
+      // C. Vértice de huella de edificio (base y coronación; activo primero, resto visibles después)
       if (!target && Array.isArray(global.buildings) && global.buildings.length > 0) {
         const selBld = (typeof global.selectedBuildingId !== 'undefined' && global.selectedBuildingId)
           ? global.buildings.find(b => b.id === global.selectedBuildingId)
           : null;
-        const bldList = selBld ? [selBld] : global.buildings;
+        const bldList = [];
+        if (selBld) bldList.push(selBld);
+        global.buildings.forEach(b => { if (b && b !== selBld) bldList.push(b); });
         for (const b of bldList) {
           if (!b.points || b.visible === false) continue;
           const bH = b.height || 6.0;

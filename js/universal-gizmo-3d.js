@@ -302,7 +302,8 @@ function getUniversalSelectedTarget() {
   // 🌟 PRIORIDAD #1: VÉRTICE DE HUELLA DE EDIFICIO SELECCIONADO (Tríada Ámbar y Manipulador 3D)
   const _hasSpecificObjectSelected = (typeof selectedObstacleId !== 'undefined' && selectedObstacleId) ||
                                     (typeof selectedPanelIndex !== 'undefined' && selectedPanelIndex >= 0) ||
-                                    (typeof selectedElectricalId !== 'undefined' && selectedElectricalId);
+                                    (typeof selectedElectricalId !== 'undefined' && selectedElectricalId) ||
+                                    (typeof window !== 'undefined' && Boolean(window.selectedRouteVertex));
   const _bldState = (typeof window !== 'undefined' && window.bldFootprintState) || (typeof bldFootprintState !== 'undefined' ? bldFootprintState : null);
   if (!_hasSpecificObjectSelected && _bldState && _bldState.selectedVtxIdx >= 0 && typeof selectedBuildingId !== 'undefined' && selectedBuildingId) {
     const bld = (typeof buildings !== 'undefined' && Array.isArray(buildings)) ? buildings.find(b => b.id === selectedBuildingId) : null;

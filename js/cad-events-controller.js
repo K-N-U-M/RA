@@ -742,14 +742,18 @@
           }
         }
 
-        // Imán de proximidad unificado (20px) sobre vértices de faldón
+        // Imán de proximidad unificado (20px) sobre vértices de faldón (prioridad al faldón activo, resto visibles después)
         let nearestPolyIdx = -1;
         let nearestVtxIdx = -1;
         let minVtxDist = 20.0;
 
-        const searchList = (typeof WP.selectedPolyIdx === 'number' && WP.selectedPolyIdx >= 0 && WP.polylines[WP.selectedPolyIdx])
-          ? [ { poly: WP.polylines[WP.selectedPolyIdx], pIdx: WP.selectedPolyIdx } ]
-          : WP.polylines.map((p, i) => ({ poly: p, pIdx: i }));
+        const searchList = [];
+        if (typeof WP.selectedPolyIdx === 'number' && WP.selectedPolyIdx >= 0 && WP.polylines[WP.selectedPolyIdx]) {
+          searchList.push({ poly: WP.polylines[WP.selectedPolyIdx], pIdx: WP.selectedPolyIdx });
+        }
+        WP.polylines.forEach((p, i) => {
+          if (i !== WP.selectedPolyIdx) searchList.push({ poly: p, pIdx: i });
+        });
 
         for (const item of searchList) {
           const poly = item.poly;
@@ -1972,37 +1976,15 @@
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
-      // [P0] DESPACHADOR ÚNICO DE BORRADO (antes: 3 listeners solapados → borrado en cascada).
-      // Prioridad: vértice de faldón (gestión local verificada) → obstáculo → objetivo del
-      // gizmo universal (edificio, equipo eléctrico, panel, vértice de ruta) → panel seleccionado.
-      if (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) {
-        const poly = WP.polylines[WP.selectedPolyIdx];
-        if (poly && poly.points) {
-          if (poly.points.length > 3) {
-            if (window.RAundo) window.RAundo.snapVertex(WP.selectedPolyIdx);
-            poly.points.splice(WP.selectedVtxIdx, 1);
-            WP.selectedVtxIdx = Math.min(WP.selectedVtxIdx, poly.points.length - 1);
-            poly.area = wpPolylineArea3D(poly.points);
-            polygonPoints = poly.points.map(p => Cesium.Cartesian3.clone(p));
-
-            wpRenderAllPolylines();
-            wpSyncVertexInputs();
-            wpUpdateUI();
-            updateAllVisuals();
-            if (typeof wpFastRenderSimulatedPanels === 'function') wpFastRenderSimulatedPanels();
-            requestTriadRedraw();
-            if (typeof window.wpInvalidateHeatmap === 'function') window.wpInvalidateHeatmap('Vértice de faldón eliminado');
-
-            showStatus('<i data-lucide=\"trash-2\" class=\"icon-sm\"></i> VÉRTICE ELIMINADO (RESTAN: ' + poly.points.length + ' VÉRTICES) · CTRL+Z DESHACE', 2600);
-            return;
-          } else {
-            showStatus('<i data-lucide=\"alert-triangle\" class=\"icon-sm\"></i> UNA POLILÍNEA DEBE TENER AL MENOS 3 VÉRTICES', 2500);
-            return;
-          }
-        }
-      }
+      // [P0] DESPACHADOR ÚNICO DE BORRADO: siempre respeta al objeto/vértice que tiene el Gizmo activo
       if (typeof deleteUniversalSelectedObject === 'function' && deleteUniversalSelectedObject()) {
         return;
+      }
+      if (WP.selectedPolyIdx >= 0 && WP.selectedVtxIdx >= 0) {
+        if (typeof wpDeleteSelectedVertexFromList === 'function') {
+          wpDeleteSelectedVertexFromList();
+          return;
+        }
       }
       if (selectedObstacleId) {
         deleteSelectedObstacle();
