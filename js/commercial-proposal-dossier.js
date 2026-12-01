@@ -875,6 +875,7 @@
     var studioCfg = (global.RAProposalStyleStudio && typeof global.RAProposalStyleStudio.getActiveConfig === 'function')
       ? global.RAProposalStyleStudio.getActiveConfig()
       : null;
+    var isBindingOffer = !!(studioCfg && studioCfg.offerBindingMode === 'binding');
     var dossierModality = (studioCfg && studioCfg.installationModality) || 'grid_surplus_cel';
     var isDossierOffGrid = (dossierModality === 'off_grid');
     var dossierRefPrice = (studioCfg && typeof studioCfg.referenceGridPriceEUR === 'number' && studioCfg.referenceGridPriceEUR > 0)
@@ -1359,7 +1360,7 @@
       ),
       makeCard(
         '<div>' +
-        '  <h4 class="editable-field" contenteditable="true" style="color:' + pal.primary + ';margin:0 0 6px 0;font-size:16px;font-weight:800;">02. Compromiso Llave en Mano</h4>' +
+        '  <h4 class="editable-field" contenteditable="true" style="color:' + pal.primary + ';margin:0 0 6px 0;font-size:16px;font-weight:800;">' + (isBindingOffer ? '02. Compromiso Llave en Mano' : '02. Alcance Estimado del Proyecto') + '</h4>' +
         '  <p class="editable-field" contenteditable="true" style="font-size:13.5px;color:#475569;line-height:1.5;margin:0 0 10px 0;">Gestión técnica y administrativa integral: visita de replanteo, memoria técnica, tramitación de licencias/ICIO, bonificaciones de IBI, instalación física, legalización (CIE) y puesta en marcha.</p>' +
         '  <h4 class="editable-field" contenteditable="true" style="color:' + pal.primary + ';margin:0 0 6px 0;font-size:16px;font-weight:800;">04. Impacto Medioambiental Certificado</h4>' +
         '  <div style="display:flex;justify-content:space-between;background:' + pal.light + ';padding:8px 14px;border-radius:8px;border:1px solid ' + pal.border + ';margin-top:6px;">' +
@@ -1613,7 +1614,9 @@
       buildDossierSheetHead('07. Propuesta Económica Bancable'),
       '  <div style="display:flex;justify-content:space-between;align-items:center;">',
       '    <div><span class="sheet-title-num editable-field" contenteditable="true">07.</span><span class="sheet-title-txt editable-field" contenteditable="true">Inversión & Triple Modalidad Financiera</span></div>',
-      '    <span class="badge-bankable badge-bankable-emerald">Oferta Bancable Llave en Mano</span>',
+      (isBindingOffer
+        ? '    <span class="badge-bankable badge-bankable-emerald">Oferta Bancable Llave en Mano</span>'
+        : '    <span class="badge-bankable" style="background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.35);">Estudio Económico Estimado · No Vinculante</span>'),
       '  </div>',
       divGrad,
       '  <div class="sheet-body-content">',
@@ -1776,7 +1779,9 @@
         '    <div class="gantt-track"><div class="gantt-bar" style="width:25%;margin-left:75%;background:#10b981;">Sem 7-8</div></div>' +
         '  </div>' +
         '  <div style="margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:13.5px;color:#475569;line-height:1.5;">' +
-        '    <strong>Compromiso Llave en Mano:</strong> La empresa instaladora asume la gestión integral de permisos urbanísticos (licencia de obra / declaración responsable), bonificaciones fiscales municipales (ICIO e IBI) y registro del Certificado de Instalación Eléctrica (CIE) ante Industria.' +
+        (isBindingOffer
+          ? '    <strong>Compromiso Llave en Mano:</strong> La empresa instaladora asume la gestión integral de permisos urbanísticos (licencia de obra / declaración responsable), bonificaciones fiscales municipales (ICIO e IBI) y registro del Certificado de Instalación Eléctrica (CIE) ante Industria.'
+          : '    <strong>Alcance Técnico Estimado:</strong> La planificación mostrada es orientativa. Los plazos reales de tramitación urbanística, montaje y legalización (CIE) se confirmarán tras la visita técnica y verificación en cubierta.') +
         '  </div>' +
         '</div>'
       ),
@@ -1788,20 +1793,22 @@
       '  </div>',
       '</div>',
       '',
-      '<!-- ── LÁMINA 10: CIERRE Y FIRMA ─────────────────────────────────────────── -->',
+      '<!-- ── LÁMINA 10: CIERRE Y CONSIDERACIONES / FIRMA ───────────────────────── -->',
       '<div class="sheet" data-section-id="closing">',
-      buildDossierSheetHead('10. Formalización contractual'),
+      buildDossierSheetHead(isBindingOffer ? '10. Formalización contractual' : '10. Condiciones del estudio preliminar'),
       '  <div style="display:flex;justify-content:space-between;align-items:center;">',
-      '    <div><span class="sheet-title-num editable-field" contenteditable="true">10.</span><span class="sheet-title-txt editable-field" contenteditable="true">Aceptación de Oferta & Condiciones de Ejecución</span></div>',
-      '    <span class="badge-bankable badge-bankable-emerald">Oferta Vinculante (30 Días)</span>',
+      '    <div><span class="sheet-title-num editable-field" contenteditable="true">10.</span><span class="sheet-title-txt editable-field" contenteditable="true">' + (isBindingOffer ? 'Aceptación de Oferta & Condiciones de Ejecución' : 'Consideraciones del Estudio & Siguientes Pasos') + '</span></div>',
+      (isBindingOffer
+        ? '    <span class="badge-bankable badge-bankable-emerald">Oferta Vinculante (30 Días)</span>'
+        : '    <span class="badge-bankable" style="background:rgba(245,158,11,0.14);color:#b45309;border:1px solid rgba(245,158,11,0.35);">Estudio Provisional · No Vinculante</span>'),
       '  </div>',
       divGrad,
       '  <div class="sheet-body-content">',
       '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;">',
-      '    <!-- COLUMNA IZQUIERDA: DATOS FISCALES & HITOS DE PAGO LLAVE EN MANO -->',
+      '    <!-- COLUMNA IZQUIERDA: DATOS DE REFERENCIA & HITOS -->',
       makeCard(
         '<div>' +
-        '  <div style="font-size:15px;font-weight:800;color:' + pal.primary + ';margin-bottom:10px;border-bottom:2px solid #e2e8f0;padding-bottom:5px;">DATOS DEL CLIENTE Y DEL PUNTO DE SUMINISTRO</div>' +
+        '  <div style="font-size:15px;font-weight:800;color:' + pal.primary + ';margin-bottom:10px;border-bottom:2px solid #e2e8f0;padding-bottom:5px;">' + (isBindingOffer ? 'DATOS DEL CLIENTE Y DEL PUNTO DE SUMINISTRO' : 'DATOS DE REFERENCIA DEL ESTUDIO') + '</div>' +
         '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14.5px;line-height:1.6;">' +
         '    <div><strong>Titular:</strong> <span class="editable-field" contenteditable="true">' + clientName + '</span></div>' +
         '    <div><strong>CIF / NIF:</strong> <span class="editable-field" contenteditable="true">' + clientNif + '</span></div>' +
@@ -1809,63 +1816,95 @@
         '    <div><strong>CUPS:</strong> <span class="editable-field" contenteditable="true">' + cups + '</span></div>' +
         '    <div><strong>Tarifa de Acceso:</strong> <span class="editable-field" contenteditable="true">' + tariff + '</span></div>' +
         '    <div><strong>Potencia Solar:</strong> <span class="editable-field" contenteditable="true">' + kwp + ' kWp</span></div>' +
-        '    <div><strong>Importe Total:</strong> <span class="editable-field" contenteditable="true" style="font-weight:bold;color:' + pal.primary + ';">' + totalCostGross + ' € (IVA inc.)</span></div>' +
+        '    <div><strong>' + (isBindingOffer ? 'Importe Total:' : 'Inversión Estimada:') + '</strong> <span class="editable-field" contenteditable="true" style="font-weight:bold;color:' + pal.primary + ';">' + totalCostGross + ' € (IVA inc.)</span></div>' +
         '  </div>' +
         '  <div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;">' +
-        '    <div style="font-size:15px;font-weight:800;color:' + pal.dark + ';margin-bottom:8px;">HITOS DE PAGO ESTÁNDAR BANCABLE (MODALIDAD CAPEX)</div>' +
-        (function() {
-          var stCfg = (global.RAProposalStyleStudio && typeof global.RAProposalStyleStudio.getActiveConfig === 'function') ? global.RAProposalStyleStudio.getActiveConfig() : null;
-          var lt = (stCfg && stCfg.lockedTexts) ? stCfg.lockedTexts : {};
-          var p1 = lt.milestone1Pct !== undefined ? Number(lt.milestone1Pct) : 30;
-          var p2 = lt.milestone2Pct !== undefined ? Number(lt.milestone2Pct) : 50;
-          var p3 = lt.milestone3Pct !== undefined ? Number(lt.milestone3Pct) : 20;
-          var t1 = escD(lt.milestone1Text || 'A la firma de contrato (reserva de equipos y tramitación de licencias)');
-          var t2 = escD(lt.milestone2Text || 'Al acopio de materiales en cubierta y comienzo de montaje mecánico');
-          var t3 = escD(lt.milestone3Text || 'A la puesta en marcha, emisión de CIE y entrega de documentación legal');
-          return '    <table class="table-clean" style="font-size:13.5px;">' +
-            '      <tr><td><strong>1º Hito (' + p1 + '%):</strong></td><td>' + t1 + '</td><td style="font-weight:bold;text-align:right;">' + fmtEsCurrency(Math.round(totalCostGrossNum * (p1 / 100))) + '</td></tr>' +
-            '      <tr><td><strong>2º Hito (' + p2 + '%):</strong></td><td>' + t2 + '</td><td style="font-weight:bold;text-align:right;">' + fmtEsCurrency(Math.round(totalCostGrossNum * (p2 / 100))) + '</td></tr>' +
-            '      <tr><td><strong>3º Hito (' + p3 + '%):</strong></td><td>' + t3 + '</td><td style="font-weight:bold;text-align:right;">' + fmtEsCurrency(Math.round(totalCostGrossNum * (p3 / 100))) + '</td></tr>' +
-            '    </table>';
-        })() +
+        (isBindingOffer
+          ? (
+            '    <div style="font-size:15px;font-weight:800;color:' + pal.dark + ';margin-bottom:8px;">HITOS DE PAGO ESTÁNDAR BANCABLE (MODALIDAD CAPEX)</div>' +
+            (function() {
+              var stCfg = (global.RAProposalStyleStudio && typeof global.RAProposalStyleStudio.getActiveConfig === 'function') ? global.RAProposalStyleStudio.getActiveConfig() : null;
+              var lt = (stCfg && stCfg.lockedTexts) ? stCfg.lockedTexts : {};
+              var p1 = lt.milestone1Pct !== undefined ? Number(lt.milestone1Pct) : 30;
+              var p2 = lt.milestone2Pct !== undefined ? Number(lt.milestone2Pct) : 50;
+              var p3 = lt.milestone3Pct !== undefined ? Number(lt.milestone3Pct) : 20;
+              var t1 = escD(lt.milestone1Text || 'A la firma de contrato (reserva de equipos y tramitación de licencias)');
+              var t2 = escD(lt.milestone2Text || 'Al acopio de materiales en cubierta y comienzo de montaje mecánico');
+              var t3 = escD(lt.milestone3Text || 'A la puesta en marcha, emisión de CIE y entrega de documentación legal');
+              return '    <table class="table-clean" style="font-size:13.5px;">' +
+                '      <tr><td><strong>1º Hito (' + p1 + '%):</strong></td><td>' + t1 + '</td><td style="font-weight:bold;text-align:right;">' + fmtEsCurrency(Math.round(totalCostGrossNum * (p1 / 100))) + '</td></tr>' +
+                '      <tr><td><strong>2º Hito (' + p2 + '%):</strong></td><td>' + t2 + '</td><td style="font-weight:bold;text-align:right;">' + fmtEsCurrency(Math.round(totalCostGrossNum * (p2 / 100))) + '</td></tr>' +
+                '      <tr><td><strong>3º Hito (' + p3 + '%):</strong></td><td>' + t3 + '</td><td style="font-weight:bold;text-align:right;">' + fmtEsCurrency(Math.round(totalCostGrossNum * (p3 / 100))) + '</td></tr>' +
+                '    </table>';
+            })()
+          )
+          : (
+            '    <div style="font-size:15px;font-weight:800;color:' + pal.dark + ';margin-bottom:8px;">SIGUIENTES PASOS PARA PRESUPUESTO DEFINITIVO</div>' +
+            '    <div class="editable-field" contenteditable="true" style="font-size:13.5px;color:#475569;line-height:1.6;">' +
+            '      • <strong>1. Visita técnica presencial:</strong> Inspección de cubierta, estructura portante, canalizaciones y cuadro general de protección.<br>' +
+            '      • <strong>2. Validación de consumos:</strong> Comprobación de curva horaria real (Datadis / factura) y potencia contratada.<br>' +
+            '      • <strong>3. Emisión de oferta definitiva:</strong> Con las mediciones reales se emitirá el presupuesto cerrado y vinculante.' +
+            '    </div>'
+          )
+        ) +
         '  </div>' +
         '</div>'
       ),
-      '    <!-- COLUMNA DERECHA: TÉRMINOS LEGALES & FIRMAS VINCULANTES -->',
+      '    <!-- COLUMNA DERECHA: TÉRMINOS LEGALES / AVISO PROVISIONAL -->',
       makeCard(
         '<div>' +
-        '  <div style="font-size:15px;font-weight:800;color:' + pal.primary + ';margin-bottom:10px;border-bottom:2px solid #e2e8f0;padding-bottom:5px;">CONDICIONES CONTRACTUALES & VINCULACIÓN</div>' +
+        '  <div style="font-size:15px;font-weight:800;color:' + pal.primary + ';margin-bottom:10px;border-bottom:2px solid #e2e8f0;padding-bottom:5px;">' + (isBindingOffer ? 'CONDICIONES CONTRACTUALES & VINCULACIÓN' : 'CARÁCTER PROVISIONAL Y NO VINCULANTE') + '</div>' +
         '  <div class="editable-field" contenteditable="true" style="font-size:13.5px;color:#475569;line-height:1.6;margin-bottom:14px;">' +
-        (function() {
-          var stCfg = (global.RAProposalStyleStudio && typeof global.RAProposalStyleStudio.getActiveConfig === 'function') ? global.RAProposalStyleStudio.getActiveConfig() : null;
-          var lt = (stCfg && stCfg.lockedTexts) ? stCfg.lockedTexts : {};
-          var valDays = lt.validityDays || 30;
-          if (lt.legalNotes && global.RAProposalStyleStudio && typeof global.RAProposalStyleStudio.interpolateText === 'function') {
-            return global.RAProposalStyleStudio.interpolateText(lt.legalNotes, {
-              clientName: clientName,
-              companyName: companyName,
-              kwp: kwp,
-              numPanels: raw.metrics.numPanels,
-              validityDays: valDays
-            });
-          }
-          return '    • <strong>Validez:</strong> La presente oferta económica y técnica es vinculante durante ' + valDays + ' días naturales desde su emisión.<br>' +
-            '    • <strong>Alcance Integral:</strong> Incluye ingeniería técnica, suministro de equipos Tier-1, montaje con línea de vida, legalización eléctrica CIE ante Industria y configuración de plataforma de telemetría.<br>' +
-            '    • <strong>Fiscalidad:</strong> La empresa instaladora asistirá al cliente en la tramitación de bonificaciones de IBI e ICIO municipales.';
-        })() +
+        (isBindingOffer
+          ? (function() {
+              var stCfg = (global.RAProposalStyleStudio && typeof global.RAProposalStyleStudio.getActiveConfig === 'function') ? global.RAProposalStyleStudio.getActiveConfig() : null;
+              var lt = (stCfg && stCfg.lockedTexts) ? stCfg.lockedTexts : {};
+              var valDays = lt.validityDays || 30;
+              if (lt.legalNotes && global.RAProposalStyleStudio && typeof global.RAProposalStyleStudio.interpolateText === 'function') {
+                return global.RAProposalStyleStudio.interpolateText(lt.legalNotes, {
+                  clientName: clientName,
+                  companyName: companyName,
+                  kwp: kwp,
+                  numPanels: raw.metrics.numPanels,
+                  validityDays: valDays
+                });
+              }
+              return '    • <strong>Validez:</strong> La presente oferta económica y técnica es vinculante durante ' + valDays + ' días naturales desde su emisión.<br>' +
+                '    • <strong>Alcance Integral:</strong> Incluye ingeniería técnica, suministro de equipos Tier-1, montaje con línea de vida, legalización eléctrica CIE ante Industria y configuración de plataforma de telemetría.<br>' +
+                '    • <strong>Fiscalidad:</strong> La empresa instaladora asistirá al cliente en la tramitación de bonificaciones de IBI e ICIO municipales.';
+            })()
+          : (
+            '    • <strong>Documento orientativo:</strong> El presente estudio técnico-económico tiene carácter meramente informativo, provisional y <strong>no vinculante</strong>.<br>' +
+            '    • <strong>Sin compromiso contractual:</strong> No constituye una oferta comercial cerrada ni un contrato llave en mano. Los importes, producciones y ahorros son estimaciones basadas en simulación 3D.<br>' +
+            '    • <strong>Sujeto a verificación técnica:</strong> El presupuesto definitivo quedará condicionado a la visita técnica en emplazamiento, comprobación estructural de cubierta, estado eléctrico y disponibilidad de equipos.'
+          )
+        ) +
         '  </div>' +
-        '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;border-top:1px dashed #cbd5e1;padding-top:8px;">' +
-        '    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">' +
-        '      <div style="font-size:14px;font-weight:800;color:' + pal.primary + ';margin-bottom:8px;">Por la Empresa Instaladora</div>' +
-        makeImgBox(null, 'Firma / Sello de Ingeniería', 'width:100%;height:52px;border:1px dashed #94a3b8;background:#f8fafc;') +
-        '      <div class="editable-field" contenteditable="true" style="font-size:13px;color:#64748b;margin-top:5px;">Dirección Técnica & Comercial<br>' + companyName + '</div>' +
-        '    </div>' +
-        '    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">' +
-        '      <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:8px;">Conformidad del Cliente</div>' +
-        makeImgBox(null, 'Firma & NIF del Titular', 'width:100%;height:52px;border:1px dashed #94a3b8;background:#f8fafc;') +
-        '      <div class="editable-field" contenteditable="true" style="font-size:13px;color:#64748b;margin-top:5px;">Fdo: ' + clientName + '<br>Fecha: _____ / _____ / 202___</div>' +
-        '    </div>' +
-        '  </div>' +
+        (isBindingOffer
+          ? (
+            '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;border-top:1px dashed #cbd5e1;padding-top:8px;">' +
+            '    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">' +
+            '      <div style="font-size:14px;font-weight:800;color:' + pal.primary + ';margin-bottom:8px;">Por la Empresa Instaladora</div>' +
+            makeImgBox(null, 'Firma / Sello de Ingeniería', 'width:100%;height:52px;border:1px dashed #94a3b8;background:#f8fafc;') +
+            '      <div class="editable-field" contenteditable="true" style="font-size:13px;color:#64748b;margin-top:5px;">Dirección Técnica & Comercial<br>' + companyName + '</div>' +
+            '    </div>' +
+            '    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;">' +
+            '      <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:8px;">Conformidad del Cliente</div>' +
+            makeImgBox(null, 'Firma & NIF del Titular', 'width:100%;height:52px;border:1px dashed #94a3b8;background:#f8fafc;') +
+            '      <div class="editable-field" contenteditable="true" style="font-size:13px;color:#64748b;margin-top:5px;">Fdo: ' + clientName + '<br>Fecha: _____ / _____ / 202___</div>' +
+            '    </div>' +
+            '  </div>'
+          )
+          : (
+            '  <div style="margin-top:6px;border-top:1px dashed #cbd5e1;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;">' +
+            '    <div class="editable-field" contenteditable="true" style="font-size:13px;color:#475569;line-height:1.5;">' +
+            '      <strong style="color:' + pal.primary + ';">Estudio Técnico Elaborado Por:</strong><br>' +
+            '      ' + companyName + ' · Departamento de Ingeniería Solar' +
+            '    </div>' +
+            '    <div style="font-size:11.5px;font-weight:700;color:#b45309;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);padding:5px 10px;border-radius:6px;white-space:nowrap;">SIN VALOR CONTRACTUAL</div>' +
+            '  </div>'
+          )
+        ) +
         '</div>'
       ),
       '    </div>',

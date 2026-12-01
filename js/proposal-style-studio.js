@@ -118,6 +118,7 @@
         celRadarDistanceFontSize: 10.5,
         celCardsGapPx: 8,
         installationModality: 'grid_surplus_cel', // grid_zero | grid_surplus_cel | grid_backup | off_grid
+        offerBindingMode: 'estimated',       // estimated (No vinculante) | binding (Oferta vinculante llave en mano)
         referenceGridPriceEUR: 0.22,
         paragraphAlign: 'left',     // left | justify | center
         useCustomTextColors: false,
@@ -1585,6 +1586,7 @@
 
     var cfg = getActiveConfig();
     var curMod = cfg.installationModality || 'grid_surplus_cel';
+    var curBind = (cfg.offerBindingMode === 'binding') ? 'binding' : 'estimated';
     var refPrice = Number(cfg.referenceGridPriceEUR || 0.22).toFixed(2);
 
     var wrapper = document.createElement('div');
@@ -1594,7 +1596,7 @@
     wrapper.innerHTML = [
       '<div style="background:#f3f5f8;border:1px solid rgba(16,185,129,0.35);border-radius:6px;padding:5px 7px;">',
       '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">',
-      '    <span style="font-size:8.5px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.4px;">⚡ Modalidad de Instalación (Enfoque Presupuesto)</span>',
+      '    <span style="font-size:8.5px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.4px;">Modalidad de Instalación (Enfoque Presupuesto)</span>',
       '  </div>',
       '  <select id="step5-installation-modality-select" style="width:100%;padding:5px 6px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;color:#382a21;font-size:9.5px;font-weight:700;outline:none;cursor:pointer;" title="Adapta automáticamente las comparativas, infografías y hojas a instalaciones conectadas o aisladas de red">',
       INSTALLATION_MODALITIES.map(function(m) {
@@ -1605,6 +1607,16 @@
       '    <span style="font-size:8.5px;color:#382a21;font-weight:600;">Precio ref. energía red evitada (€/kWh):</span>',
       '    <input type="number" id="step5-offgrid-refprice-input" min="0.05" max="1.50" step="0.01" value="' + refPrice + '" style="width:62px;padding:2px 5px;background:#ffffff;border:1px solid #e8a204;border-radius:4px;color:#b45309;font-size:9.5px;font-weight:800;text-align:right;">',
       '  </div>',
+      '</div>',
+      '<div style="background:#f3f5f8;border:1px solid rgba(232,162,4,0.35);border-radius:6px;padding:5px 7px;">',
+      '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">',
+      '    <span style="font-size:8.5px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:0.4px;">Carácter Legal de Ofertas (Horizontal y Vertical)</span>',
+      '  </div>',
+      '  <div id="step5-offer-binding-toggle" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">',
+      '    <button type="button" data-bind-mode="estimated" style="padding:5px 6px;border-radius:5px;font-size:9px;font-weight:800;cursor:pointer;border:1px solid ' + (curBind === 'estimated' ? '#e8a204' : '#cbd5e1') + ';background:' + (curBind === 'estimated' ? '#e8a204' : '#ffffff') + ';color:' + (curBind === 'estimated' ? '#ffffff' : '#382a21') + ';">Estudio Estimado</button>',
+      '    <button type="button" data-bind-mode="binding" style="padding:5px 6px;border-radius:5px;font-size:9px;font-weight:800;cursor:pointer;border:1px solid ' + (curBind === 'binding' ? '#059669' : '#cbd5e1') + ';background:' + (curBind === 'binding' ? '#059669' : '#ffffff') + ';color:' + (curBind === 'binding' ? '#ffffff' : '#382a21') + ';">Oferta Vinculante</button>',
+      '  </div>',
+      '  <div id="step5-offer-binding-hint" style="font-size:8.5px;color:#57606a;margin-top:3px;line-height:1.3;">' + (curBind === 'binding' ? 'Incluye compromiso llave en mano, hitos de pago y firma de aceptación.' : 'Provisional y orientativo: sin compromiso llave en mano ni cláusulas contractuales.') + '</div>',
       '</div>',
       '<div id="step5-style-studio-bar" style="display:grid;grid-template-columns:1.25fr 1fr;gap:5px;">',
       '  <select id="step5-style-preset-select" style="width:100%;padding:6px 7px;background:#ffffff;border:1px solid rgba(56,189,248,0.35);border-radius:5px;color:#382a21;font-size:9.5px;font-weight:700;outline:none;cursor:pointer;" title="Perfil rápido de maquetación y estilo para ambos presupuestos">',
@@ -1619,6 +1631,42 @@
       dlBtn.parentNode.insertBefore(wrapper, dlBtn.nextSibling);
     } else if (hubCard) {
       hubCard.appendChild(wrapper);
+    }
+
+    var bindToggle = wrapper.querySelector('#step5-offer-binding-toggle');
+    var bindHint = wrapper.querySelector('#step5-offer-binding-hint');
+    if (bindToggle) {
+      bindToggle.addEventListener('click', function(ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('button[data-bind-mode]') : null;
+        if (!b) return;
+        var mode = b.getAttribute('data-bind-mode') === 'binding' ? 'binding' : 'estimated';
+        var st = loadState();
+        st.activeConfig.offerBindingMode = mode;
+        saveState();
+        bindToggle.querySelectorAll('button[data-bind-mode]').forEach(function(btnEl) {
+          var m = btnEl.getAttribute('data-bind-mode');
+          var active = (m === mode);
+          var accent = (m === 'binding') ? '#059669' : '#e8a204';
+          btnEl.style.background = active ? accent : '#ffffff';
+          btnEl.style.borderColor = active ? accent : '#cbd5e1';
+          btnEl.style.color = active ? '#ffffff' : '#382a21';
+        });
+        if (bindHint) {
+          bindHint.textContent = (mode === 'binding')
+            ? 'Incluye compromiso llave en mano, hitos de pago y firma de aceptación.'
+            : 'Provisional y orientativo: sin compromiso llave en mano ni cláusulas contractuales.';
+        }
+        if (global.showToast) {
+          global.showToast(
+            mode === 'binding' ? 'OFERTA VINCULANTE ACTIVA' : 'ESTUDIO ESTIMADO ACTIVO',
+            mode === 'binding'
+              ? 'Los documentos incluirán alcance llave en mano y aceptación contractual.'
+              : 'Los documentos se generarán con carácter provisional no vinculante.',
+            'info',
+            2400
+          );
+        }
+      });
     }
 
     var modSel = wrapper.querySelector('#step5-installation-modality-select');
