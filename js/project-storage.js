@@ -332,6 +332,7 @@ function raExportProjectData() {
       includeNewCgbt: (window.solarProjectConfig.includeNewCgbt === true),
       manualAnnualConsumptionKWh: window.solarProjectConfig.manualAnnualConsumptionKWh || null,
       billCostMonth: window.solarProjectConfig.billCostMonth || null,
+      noBillMode: !!window.solarProjectConfig.noBillMode,
       gridSupply: window.solarProjectConfig.gridSupply || null,
       taxSettings: (() => {
         const soilEl = (typeof document !== 'undefined') ? (document.getElementById('tax-soil-type') || document.getElementById('modal-tax-soil-type')) : null;
@@ -1421,6 +1422,13 @@ async function raImportProjectData(projectData, options = {}) {
     if (projectData.projectConfig && typeof window !== 'undefined') {
       if (!window.solarProjectConfig) window.solarProjectConfig = {};
       Object.assign(window.solarProjectConfig, projectData.projectConfig);
+      window.solarProjectConfig.noBillMode = !!projectData.projectConfig.noBillMode;
+      (function () {
+        var nbChk = document.getElementById('step3-no-bill-mode-chk');
+        var nbHint = document.getElementById('step3-no-bill-hint');
+        if (nbChk) nbChk.checked = window.solarProjectConfig.noBillMode;
+        if (nbHint) nbHint.style.display = window.solarProjectConfig.noBillMode ? 'block' : 'none';
+      })();
       window.solarProjectConfig.mpptManualConfig = projectData.projectConfig.mpptManualConfig
         ? JSON.parse(JSON.stringify(projectData.projectConfig.mpptManualConfig))
         : null;
@@ -2486,6 +2494,11 @@ async function raNewProjectConfirm() {
     window.solarProjectConfig.manualAnnualConsumptionKWh = null;
     window.solarProjectConfig.billMonthlyConsumptionKWh = null;
     window.solarProjectConfig.billCostMonth = null;
+    window.solarProjectConfig.noBillMode = false;
+    var nbChkRst = document.getElementById('step3-no-bill-mode-chk');
+    var nbHintRst = document.getElementById('step3-no-bill-hint');
+    if (nbChkRst) nbChkRst.checked = false;
+    if (nbHintRst) nbHintRst.style.display = 'none';
     window.solarProjectConfig.targetKwp = 5.0;
     window.solarProjectConfig.address = '';
     window.solarProjectConfig.selectedModuleId = 'ja_550';
