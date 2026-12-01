@@ -107,7 +107,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/structure-catalog.js?v=20261127_aaa1"></script>
   <script defer src="js/bom-tree.js?v=20261130_cad1"></script>
   <script defer src="js/engineering-explainer.js?v=20261127_aaa1"></script>
-  <script defer src="js/project-status-hud.js?v=20261130_hud1"></script>
+  <script defer src="js/project-status-hud.js?v=20261201_svg2"></script>
   <script defer src="js/firebase-service.js?v=20261127_aaa1"></script>
   <script defer src="js/ra-benchmark.js?v=20261127_aaa1"></script>
   <script defer src="js/ra-lod-manager.js?v=20261127_aaa1"></script>
@@ -221,10 +221,10 @@ window.RA_App = window.RA_App || {};
       <b id="hud-val-neta" style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#38BDF8;">-- kWh/a&ntilde;o</b>
       <span id="hud-hybrid-badges" style="display:none; align-items:center; gap:5px; margin-left:3px; padding-left:8px; border-left:1px solid rgba(255,255,255,0.18); font-family:'JetBrains Mono', monospace; font-size:10.5px; font-weight:700;">
         <span id="hud-pill-solar-badge" style="background:rgba(245,158,11,0.18); color:#FBBF24; border:1px solid rgba(245,158,11,0.45); border-radius:10px; padding:1px 6px; display:inline-flex; align-items:center; gap:3px;" title="Producción Anual Fotovoltaica (kWh/año)">
-          &#9728;&#65039; <span id="hud-pill-solar-val">0</span>
+          <i data-lucide="sun" style="width:11px;height:11px;"></i> <span id="hud-pill-solar-val">0</span>
         </span>
         <span id="hud-pill-wind-badge" style="background:rgba(56,189,248,0.18); color:#38BDF8; border:1px solid rgba(56,189,248,0.45); border-radius:10px; padding:1px 6px; display:inline-flex; align-items:center; gap:3px;" title="Producción Anual Eólica (kWh/año)">
-          &#128168; <span id="hud-pill-wind-val">0</span>
+          <i data-lucide="wind" style="width:11px;height:11px;"></i> <span id="hud-pill-wind-val">0</span>
         </span>
       </span>
         <div class="tooltip-container" style="position:relative; display:inline-flex; align-items:center; margin-left:2px;">

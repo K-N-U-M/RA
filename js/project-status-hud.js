@@ -192,7 +192,7 @@
           <!-- Fila de Ubicación, Estado de Sombra y Botón de Minimizar [Alt+H] -->
           <div id="ra-hud-location-row" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; border-bottom: 1px solid #dfe3e8; padding-bottom: 4px;">
             <div style="display: flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-              <span style="color: #c27d03;">📍</span>
+              <span style="color: #c27d03; display:inline-flex; align-items:center;"><i data-lucide="map-pin" class="icon-sm"></i></span>
               <span id="ra-hud-location-text" style="font-weight: 600; color: #382a21; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;">Ubicación: —</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
@@ -248,7 +248,7 @@
               <div style="width: 7px; height: 7px; border-radius: 50%; background: #059669; box-shadow: 0 0 6px rgba(5,150,105,0.5);" id="ra-hud-compact-dot"></div>
               <span id="ra-hud-compact-kwp" style="color: #382a21; font-family: monospace; font-size: 11.5px;">0.00 kWp</span>
               <span id="ra-hud-compact-panels" style="color: #57606a; font-size: 10.5px; font-weight: 600;">(0 pnl)</span>
-              <span id="ra-hud-compact-alert" style="display: none; font-size: 11px; cursor: help;" title="">⚠️</span>
+              <span id="ra-hud-compact-alert" style="display: none; font-size: 11px; cursor: help;" title=""><i data-lucide="alert-triangle" class="icon-sm"></i></span>
             </div>
             <button id="ra-hud-expand-btn" type="button" title="Expandir HUD [Alt+H]" style="
               background: #ebedf0;
@@ -285,7 +285,7 @@
           gap: 6px;
           user-select: none;
         ">
-          <span id="ra-hud-alert-icon">⚠️</span>
+          <span id="ra-hud-alert-icon" style="display:inline-flex;align-items:center;"><i data-lucide="alert-triangle" class="icon-sm"></i></span>
           <span id="ra-hud-alert-text">Alerta de diseño</span>
         </div>
       `;
@@ -588,15 +588,15 @@
     const currentStep = (typeof wpCurrentStep !== 'undefined') ? wpCurrentStep : ((typeof window !== 'undefined' && window.wpCurrentStep) || 1);
 
     if (s.numPanels > 0 && s.numTurbines > 0) {
-      if (kwpEl) kwpEl.innerHTML = `<span style="color:#FBBF24;">☀️ ${s.kwp.toFixed(2)} kWp</span> <span style="color:#64748B;">+</span> <span style="color:#38BDF8;">💨 ${s.windKw.toFixed(1)} kW</span>`;
-      if (compactKwpEl) compactKwpEl.innerHTML = `<span style="color:#FBBF24;">☀️${s.kwp.toFixed(1)}</span>+<span style="color:#38BDF8;">💨${s.windKw.toFixed(1)}kW</span>`;
+      if (kwpEl) kwpEl.innerHTML = `<span style="color:#FBBF24;display:inline-flex;align-items:center;gap:4px;"><i data-lucide="sun" class="icon-sm"></i> ${s.kwp.toFixed(2)} kWp</span> <span style="color:#64748B;">+</span> <span style="color:#38BDF8;display:inline-flex;align-items:center;gap:4px;"><i data-lucide="wind" class="icon-sm"></i> ${s.windKw.toFixed(1)} kW</span>`;
+      if (compactKwpEl) compactKwpEl.innerHTML = `<span style="color:#FBBF24;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="sun" class="icon-sm"></i>${s.kwp.toFixed(1)}</span>+<span style="color:#38BDF8;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="wind" class="icon-sm"></i>${s.windKw.toFixed(1)}kW</span>`;
       if (compactPanelsEl) compactPanelsEl.textContent = `(${s.numPanels}p · ${s.numTurbines}t)`;
       if (subEl) {
         subEl.textContent = `${s.numPanels} paneles · ${s.numTurbines} ${s.numTurbines === 1 ? 'turbina' : 'turbinas'}${currentStep >= 4 && s.invKw > 0 ? ' · ' + s.invKw.toFixed(1) + ' kW AC' : ''}`;
       }
     } else if (s.numTurbines > 0) {
-      if (kwpEl) kwpEl.innerHTML = `<span style="color:#38BDF8;">💨 ${s.windKw.toFixed(1)} kW Eólica</span>`;
-      if (compactKwpEl) compactKwpEl.innerHTML = `<span style="color:#38BDF8;">💨 ${s.windKw.toFixed(1)} kW</span>`;
+      if (kwpEl) kwpEl.innerHTML = `<span style="color:#38BDF8;display:inline-flex;align-items:center;gap:4px;"><i data-lucide="wind" class="icon-sm"></i> ${s.windKw.toFixed(1)} kW Eólica</span>`;
+      if (compactKwpEl) compactKwpEl.innerHTML = `<span style="color:#38BDF8;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="wind" class="icon-sm"></i> ${s.windKw.toFixed(1)} kW</span>`;
       if (compactPanelsEl) compactPanelsEl.textContent = `(${s.numTurbines} turb)`;
       if (subEl) {
         subEl.textContent = `${s.numTurbines} ${s.numTurbines === 1 ? 'aerogenerador instalado' : 'aerogeneradores instalados'}`;
@@ -621,13 +621,13 @@
       const wndNet = Math.round(s.windAnnualKWh || 0);
       const totNet = fvNet + wndNet;
       if (row1El) {
-        row1El.innerHTML = `☀️ FV: <span style="color:#FBBF24;font-weight:700;">${fvNet.toLocaleString('es-ES')} kWh/a</span>`;
+        row1El.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="sun" class="icon-sm"></i> FV:</span> <span style="color:#FBBF24;font-weight:700;">${fvNet.toLocaleString('es-ES')} kWh/a</span>`;
       }
       if (row2El) {
-        row2El.innerHTML = `💨 Eólica: <span style="color:#38BDF8;font-weight:800;">${wndNet.toLocaleString('es-ES')} kWh/a</span>`;
+        row2El.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="wind" class="icon-sm"></i> Eólica:</span> <span style="color:#38BDF8;font-weight:800;">${wndNet.toLocaleString('es-ES')} kWh/a</span>`;
       }
       if (shadowDetailEl) {
-        shadowDetailEl.innerHTML = `⚡ Total: <span style="color:#10B981;font-weight:800;font-family:monospace;">${totNet.toLocaleString('es-ES')} kWh/a</span>`;
+        shadowDetailEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="zap" class="icon-sm"></i> Total:</span> <span style="color:#10B981;font-weight:800;font-family:monospace;">${totNet.toLocaleString('es-ES')} kWh/a</span>`;
       }
     } else {
       if (row1El) {
@@ -653,23 +653,23 @@
 
     if (shadowBadgeEl) {
       if (s.isHeatmapDirty && s.numPanels > 0) {
-        shadowBadgeEl.textContent = '⚠️ Recálculo pendiente';
+        shadowBadgeEl.innerHTML = '<i data-lucide="alert-triangle" class="icon-sm" style="margin-right:4px;vertical-align:middle;"></i>Recálculo pendiente';
         shadowBadgeEl.style.background = 'rgba(245, 158, 11, 0.20)';
         shadowBadgeEl.style.color = '#F59E0B';
       } else if (s.hasSimulation && s.numPanels > 0) {
-        shadowBadgeEl.textContent = `🎯 3D Simulado (${s.shadowLossPct > 0 ? '-' + s.shadowLossPct.toFixed(1) + '%' : '0%'} sombra)`;
+        shadowBadgeEl.innerHTML = `<i data-lucide="crosshair" class="icon-sm" style="margin-right:4px;vertical-align:middle;"></i>3D Simulado (${s.shadowLossPct > 0 ? '-' + s.shadowLossPct.toFixed(1) + '%' : '0%'} sombra)`;
         shadowBadgeEl.style.background = 'rgba(16, 185, 129, 0.20)';
         shadowBadgeEl.style.color = '#10B981';
       } else if (s.numPanels > 0 && s.numTurbines > 0) {
-        shadowBadgeEl.textContent = '⚡ Híbrido FV + Eólica';
+        shadowBadgeEl.innerHTML = '<i data-lucide="zap" class="icon-sm" style="margin-right:4px;vertical-align:middle;"></i>Híbrido FV + Eólica';
         shadowBadgeEl.style.background = 'rgba(16, 185, 129, 0.18)';
         shadowBadgeEl.style.color = '#34D399';
       } else if (s.numTurbines > 0) {
-        shadowBadgeEl.textContent = '💨 Parque Eólico';
+        shadowBadgeEl.innerHTML = '<i data-lucide="wind" class="icon-sm" style="margin-right:4px;vertical-align:middle;"></i>Parque Eólico';
         shadowBadgeEl.style.background = 'rgba(56, 189, 248, 0.18)';
         shadowBadgeEl.style.color = '#38BDF8';
       } else {
-        shadowBadgeEl.textContent = '🌤️ Teórico preliminar';
+        shadowBadgeEl.innerHTML = '<i data-lucide="sun-medium" class="icon-sm" style="margin-right:4px;vertical-align:middle;"></i>Teórico preliminar';
         shadowBadgeEl.style.background = 'rgba(56, 189, 248, 0.15)';
         shadowBadgeEl.style.color = '#38BDF8';
       }
@@ -755,7 +755,8 @@
     if (compactAlertEl) {
       if (alertMsg) {
         compactAlertEl.style.display = 'inline-block';
-        compactAlertEl.textContent = (alertLevel === 'error') ? '⛔' : (alertLevel === 'warning' ? '⚠️' : 'ℹ️');
+        const iconName = (alertLevel === 'error') ? 'x-octagon' : (alertLevel === 'warning' ? 'alert-triangle' : 'info');
+        compactAlertEl.innerHTML = `<i data-lucide="${iconName}" class="icon-sm"></i>`;
         compactAlertEl.title = alertMsg;
       } else {
         compactAlertEl.style.display = 'none';
@@ -770,7 +771,8 @@
         alertBox.style.display = 'flex';
         alertText.textContent = alertMsg;
         if (alertIcon) {
-          alertIcon.textContent = (alertLevel === 'error') ? '⛔' : (alertLevel === 'warning' ? '⚠️' : 'ℹ️');
+          const iconName = (alertLevel === 'error') ? 'x-octagon' : (alertLevel === 'warning' ? 'alert-triangle' : 'info');
+          alertIcon.innerHTML = `<i data-lucide="${iconName}" class="icon-sm"></i>`;
         }
         if (alertLevel === 'error') {
           alertBox.style.background = 'rgba(239, 68, 68, 0.94)';
@@ -785,6 +787,11 @@
       } else {
         alertBox.style.display = 'none';
       }
+    }
+
+    if (typeof window !== 'undefined' && window.lucide && typeof window.lucide.createIcons === 'function') {
+      const hudRoot = document.getElementById('ra-project-status-hud');
+      if (hudRoot) window.lucide.createIcons({ root: hudRoot });
     }
 
     applyCompactModeUI();
