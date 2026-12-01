@@ -4948,10 +4948,12 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         font-size: 10px;
         color: #94a3b8;
       }
-      .tech-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 18px; }
-      .tech-grid.has-7-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 16px; }
-      .tech-grid.has-7-cards > .tech-card:last-child { grid-column: 2; }
-      .tech-grid.compact-4 { grid-template-columns: repeat(4, 1fr); gap: 9px; margin: 10px 0 14px; }
+      .tech-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 14px 0 18px; }
+      .tech-grid > .tech-card { flex: 0 1 calc((100% - 24px) / 3); box-sizing: border-box; }
+      .tech-grid.has-7-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0 16px; }
+      .tech-grid.has-7-cards > .tech-card { flex: 0 1 calc((100% - 20px) / 3); box-sizing: border-box; }
+      .tech-grid.compact-4 { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin: 10px 0 14px; }
+      .tech-grid.compact-4 > .tech-card { flex: 0 1 calc((100% - 27px) / 4); box-sizing: border-box; }
       .tech-grid.has-7-cards .tech-card { padding: 11px 9px; min-height: 152px; border-radius: 10px; }
       .tech-grid.has-7-cards .tech-icon-box { width: 48px; height: 48px; border-radius: 12px; margin-bottom: 6px; }
       .tech-grid.has-7-cards .tech-icon-box svg { width: 36px !important; height: 36px !important; }
