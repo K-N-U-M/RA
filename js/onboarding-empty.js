@@ -96,52 +96,7 @@
     }
 
     function show() {
-        if (dismissed || !isSceneEmpty()) {
-            hide();
-            return;
-        }
-        if (document.getElementById(CARD_ID)) return;
-
-        var card = document.createElement('div');
-        card.id = CARD_ID;
-        card.style.cssText = [
-            'position:fixed',
-            'top:18px',
-            'left:50%',
-            'transform:translateX(-50%)',
-            'z-index:950',
-            'background:#f3f5f8',
-            'backdrop-filter:blur(10px)',
-            'border:1px solid rgba(255,255,255,0.75)',
-            'border-radius:14px',
-            'padding:12px 16px',
-            'color:#382a21',
-            'font-family:system-ui,-apple-system,sans-serif',
-            'font-size:13px',
-            'box-shadow:8px 8px 18px rgba(163,173,188,0.45),-8px -8px 18px rgba(255,255,255,0.85)',
-            'display:flex',
-            'align-items:center',
-            'gap:10px',
-            'flex-wrap:wrap'
-        ].join(';');
-
-        card.innerHTML = [
-            '<span style="font-weight:600;color:#382a21;margin-right:4px;">Empieza tu proyecto:</span>',
-            '<button type="button" data-ra-onb="search" style="background:#ebedf0;color:#382a21;border:1px solid rgba(255,255,255,0.7);box-shadow:3px 3px 6px rgba(163,173,188,0.4),-3px -3px 6px rgba(255,255,255,0.85);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;font-weight:600;">1. Buscar dirección</button>',
-            '<button type="button" data-ra-onb="draw" style="background:#e8a204;color:#ffffff;border:none;box-shadow:3px 3px 8px rgba(232, 162, 4,0.3);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;font-weight:600;">2. Dibujar cubierta</button>',
-            '<button type="button" data-ra-onb="close" style="background:#dfe3e8;color:#57606a;border:1px solid rgba(255,255,255,0.6);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;">Cerrar</button>'
-        ].join('');
-
-        card.addEventListener('click', function (ev) {
-            var target = ev.target && ev.target.closest ? ev.target.closest('[data-ra-onb]') : null;
-            if (!target) return;
-            var action = target.getAttribute('data-ra-onb');
-            if (action === 'search') triggerSearch();
-            else if (action === 'draw') triggerDrawRoof();
-            else if (action === 'close') close();
-        });
-
-        document.body.appendChild(card);
+        hide();
     }
 
     function init() {
