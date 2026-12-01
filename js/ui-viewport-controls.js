@@ -16,9 +16,17 @@
 
   // ── ESTADO Y VARIABLES DE MÓDULO ───────────────────────────────────────────
   let loadingHidden = false;
+  let hideRequested = false;
   let tilesLoadHideTimer = null;
   let tilesLoadIsError = false;
   let statusTimer = null;
+  const MIN_SPLASH_MS = 2600;
+  const splashStartAt = Date.now();
+  let visualPct = 12;
+  let targetPct = 28;
+  let latestMsg = 'Iniciando visor 3D...';
+  let progressTicker = null;
+  let hideDelayTimer = null;
 
   if (typeof global.isPhotorealisticTextureMode === 'undefined') {
     global.isPhotorealisticTextureMode = true;
@@ -128,52 +136,101 @@
   }
 
   // ── 2. PANTALLA DE CARGA E INDICADORES DE GEOMETRÍA 3D ──────────────────────
-  function setLoad(pct, msg) {
+  function applyVisualLoad(pct, msg) {
     const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
     const ldScreen = document.getElementById('ra-loading');
     const ldBar = document.getElementById('ld-bar');
     const ldMsg = document.getElementById('ld-msg');
     const ldPct = document.getElementById('ld-pct');
-    if (ldBar) ldBar.style.width = clamped + '%';
+    if (ldBar) ldBar.style.width = clamped.toFixed(1) + '%';
     if (ldPct) ldPct.textContent = Math.round(clamped) + '%';
     if (ldMsg && msg) ldMsg.textContent = msg;
     if (ldScreen) {
       ldScreen.style.setProperty('--ld-progress', String((clamped / 100).toFixed(3)));
-      if (clamped >= 100) ldScreen.classList.add('is-complete');
+      if (clamped >= 99.5) ldScreen.classList.add('is-complete');
     }
   }
 
-  function hideLoading() {
+  function startProgressTicker() {
+    if (progressTicker) return;
+    const ldScreen = document.getElementById('ra-loading');
+    if (ldScreen && !ldScreen._raSkipBound) {
+      ldScreen._raSkipBound = true;
+      ldScreen.addEventListener('click', () => {
+        if (hideRequested && !loadingHidden) {
+          executeIrisReveal();
+        }
+      });
+    }
+    progressTicker = setInterval(() => {
+      if (loadingHidden) {
+        clearInterval(progressTicker);
+        progressTicker = null;
+        return;
+      }
+      if (visualPct < targetPct) {
+        const step = Math.max(0.85, (targetPct - visualPct) * 0.055);
+        visualPct = Math.min(targetPct, visualPct + step);
+        applyVisualLoad(visualPct, latestMsg);
+      }
+    }, 32);
+  }
+
+  function executeIrisReveal() {
     if (loadingHidden) return;
     loadingHidden = true;
-    const ldScreen = document.getElementById('ra-loading');
-    if (ldScreen) {
-      ldScreen.style.setProperty('--ld-progress', '1');
-      ldScreen.classList.add('is-complete');
-      const ldBar = document.getElementById('ld-bar');
-      const ldPct = document.getElementById('ld-pct');
-      if (ldBar) ldBar.style.width = '100%';
-      if (ldPct) ldPct.textContent = '100%';
+    if (hideDelayTimer) {
+      clearTimeout(hideDelayTimer);
+      hideDelayTimer = null;
     }
-    const triggerReveal = () => {
-      try {
-        if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-          global.dispatchEvent(new CustomEvent('ra:app-reveal'));
-        }
-      } catch (_) {}
-      if (ldScreen) {
-        ldScreen.classList.add('fade-out');
-        setTimeout(() => {
-          if (ldScreen.parentNode) ldScreen.remove();
-        }, 1050);
+    if (progressTicker) {
+      clearInterval(progressTicker);
+      progressTicker = null;
+    }
+    visualPct = 100;
+    targetPct = 100;
+    applyVisualLoad(100, latestMsg);
+    const ldScreen = document.getElementById('ra-loading');
+    try {
+      if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        global.dispatchEvent(new CustomEvent('ra:app-reveal'));
       }
-    };
+    } catch (_) {}
     if (ldScreen) {
-      setTimeout(triggerReveal, 90);
-    } else {
-      triggerReveal();
+      ldScreen.classList.add('fade-out');
+      setTimeout(() => {
+        if (ldScreen.parentNode) ldScreen.remove();
+      }, 1350);
     }
   }
+
+  function setLoad(pct, msg) {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    targetPct = Math.max(targetPct, clamped);
+    if (msg) latestMsg = msg;
+    startProgressTicker();
+    applyVisualLoad(visualPct, latestMsg);
+  }
+
+  function hideLoading() {
+    if (loadingHidden || hideRequested) return;
+    hideRequested = true;
+    targetPct = 100;
+    startProgressTicker();
+    const elapsed = Date.now() - splashStartAt;
+    const holdBeforeIris = Math.max(260, MIN_SPLASH_MS - elapsed);
+    const ldScreen = document.getElementById('ra-loading');
+    if (ldScreen) {
+      ldScreen.classList.add('can-skip');
+    }
+    hideDelayTimer = setTimeout(() => {
+      visualPct = 100;
+      applyVisualLoad(100, latestMsg);
+      setTimeout(executeIrisReveal, 260);
+    }, holdBeforeIris);
+  }
+
+  startProgressTicker();
 
   function show3DTilesLoading(msg, pendingCount, opt) {
     const forceClearError = !!(opt && opt.forceClearError);

@@ -32,7 +32,7 @@ window.RA_App = window.RA_App || {};
   <link href="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 
   <script defer src="js/procedural-skybox.js?v=20261127_aaa1"></script>
-  <script defer src="js/ui-viewport-controls.js?v=20261130_orb1"></script>
+  <script defer src="js/ui-viewport-controls.js?v=20261130_orb2"></script>
   <script defer src="js/error-handler.js"></script>
 <script defer src="js/sanitizer.js?v=20261127_aaa1"></script>
   <script defer src="js/project-config.js?v=20261130_cad3"></script>
@@ -136,7 +136,7 @@ window.RA_App = window.RA_App || {};
 
   <link rel="stylesheet" href="css/theme-neumorphic.css?v=20261130_ui2">
   <link rel="stylesheet" href="css/responsive.css?v=20261130_orb1">
-  <link rel="stylesheet" href="css/kinetic-motion.css?v=20261130_orb1">
+  <link rel="stylesheet" href="css/kinetic-motion.css?v=20261130_orb2">
 </head>
 <body>
 
@@ -163,22 +163,29 @@ window.RA_App = window.RA_App || {};
           <svg class="ld-solar-arc-svg" viewBox="0 0 260 140" aria-hidden="true">
             <defs>
               <linearGradient id="ldArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35"/>
-                <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.9"/>
-                <stop offset="100%" stop-color="#FDE68A" stop-opacity="1"/>
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
+                <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#FEF08A" stop-opacity="1"/>
               </linearGradient>
               <radialGradient id="ldSunGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#FFFBEB" stop-opacity="1"/>
-                <stop offset="45%" stop-color="#F59E0B" stop-opacity="0.85"/>
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+                <stop offset="38%" stop-color="#FDE047" stop-opacity="0.95"/>
+                <stop offset="68%" stop-color="#F59E0B" stop-opacity="0.55"/>
                 <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
               </radialGradient>
             </defs>
-            <line x1="18" y1="122" x2="242" y2="122" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="3 4"/>
-            <path d="M 30 122 A 100 100 0 0 1 230 122" fill="none" stroke="rgba(245,158,11,0.16)" stroke-width="1.5"/>
-            <path class="ld-solar-arc-path" d="M 30 122 A 100 100 0 0 1 230 122" fill="none" stroke="url(#ldArcGrad)" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="18" y1="122" x2="242" y2="122" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
+            <path d="M 30 122 A 100 100 0 0 1 230 122" fill="none" stroke="rgba(251,191,36,0.2)" stroke-width="2"/>
+            <!-- Marcas horarias/angulares en la bóveda -->
+            <line x1="30" y1="118" x2="30" y2="126" stroke="rgba(56,189,248,0.55)" stroke-width="1.2"/>
+            <line x1="80" y1="31" x2="83" y2="38" stroke="rgba(251,191,36,0.45)" stroke-width="1.2"/>
+            <line x1="130" y1="17" x2="130" y2="25" stroke="rgba(253,230,138,0.65)" stroke-width="1.4"/>
+            <line x1="180" y1="31" x2="177" y2="38" stroke="rgba(251,191,36,0.45)" stroke-width="1.2"/>
+            <line x1="230" y1="118" x2="230" y2="126" stroke="rgba(251,191,36,0.55)" stroke-width="1.2"/>
+            <path class="ld-solar-arc-path" d="M 30 122 A 100 100 0 0 1 230 122" fill="none" stroke="url(#ldArcGrad)" stroke-width="3" stroke-linecap="round"/>
             <g class="ld-sun-mover">
-              <circle cx="0" cy="0" r="14" fill="url(#ldSunGlow)"/>
-              <circle cx="0" cy="0" r="4.2" fill="#FFFBEB"/>
+              <circle cx="0" cy="0" r="19" fill="url(#ldSunGlow)"/>
+              <circle cx="0" cy="0" r="5.5" fill="#FFFBEB"/>
             </g>
           </svg>
           <span class="ld-orbit-ring ring-1" aria-hidden="true"></span>
@@ -198,6 +205,7 @@ window.RA_App = window.RA_App || {};
         <span class="ld-pulse-dot" aria-hidden="true"></span>
         <div class="ld-msg" id="ld-msg">Iniciando visor 3D...</div>
       </div>
+      <div class="ld-skip-hint">Clic en pantalla para omitir intro</div>
     </div>
   </div>
 
