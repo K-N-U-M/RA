@@ -1470,10 +1470,13 @@ function wpSetSolarMonth(monthIdx) {
   const monthNames = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
   const badge = document.getElementById("solar-season-badge");
   if (badge) {
-    if (monthIdx === 11) badge.textContent = "❄️ SOLSTICIO INVIERNO (21 DIC)";
-    else if (monthIdx === 5) badge.textContent = "☀️ SOLSTICIO VERANO (21 JUN)";
-    else if (monthIdx === 2) badge.textContent = "🍂 EQUINOCCIO (21 MAR)";
-    else badge.textContent = "📅 21 " + monthNames[monthIdx];
+    if (monthIdx === 11) badge.innerHTML = '<i data-lucide="snowflake" class="icon-sm"></i> SOLSTICIO INVIERNO (21 DIC)';
+    else if (monthIdx === 5) badge.innerHTML = '<i data-lucide="sun" class="icon-sm"></i> SOLSTICIO VERANO (21 JUN)';
+    else if (monthIdx === 2) badge.innerHTML = '<i data-lucide="leaf" class="icon-sm"></i> EQUINOCCIO (21 MAR)';
+    else badge.innerHTML = '<i data-lucide="calendar" class="icon-sm"></i> 21 ' + monthNames[monthIdx];
+    if (typeof window !== "undefined" && window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons({ root: badge });
+    }
   }
 
   // Sincronizar dinámicamente horas reales de amanecer y ocaso en el HUD según coordenadas y mes

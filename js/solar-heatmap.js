@@ -557,22 +557,27 @@
     const altVal = (typeof solarPos.elevationDeg === "number") ? solarPos.elevationDeg : (typeof solarPos.alt === "number" ? solarPos.alt : 0);
     const azVal = (typeof solarPos.azimuthDeg === "number") ? solarPos.azimuthDeg : (typeof solarPos.azN === "number" ? solarPos.azN : 0);
 
-    let phaseLabel = "☀️ DÍA";
+    let phaseLabel = '<i data-lucide="sun" class="icon-sm"></i> DÍA';
     let altColor = "var(--amber-400)";
     if (altVal <= -6.0) {
-      phaseLabel = "🌙 NOCHE (Luna)";
+      phaseLabel = '<i data-lucide="moon" class="icon-sm"></i> NOCHE (Luna)';
       altColor = "#60a5fa";
     } else if (altVal <= 0.0) {
-      phaseLabel = "🌆 CREPÚSCULO";
+      phaseLabel = '<i data-lucide="sunset" class="icon-sm"></i> CREPÚSCULO';
       altColor = "#818cf8";
     } else if (altVal <= 8.0) {
-      phaseLabel = (azVal < 180) ? "🌅 AMANECER" : "🌇 ATARDECER";
+      phaseLabel = (azVal < 180)
+        ? '<i data-lucide="sunrise" class="icon-sm"></i> AMANECER'
+        : '<i data-lucide="sunset" class="icon-sm"></i> ATARDECER';
       altColor = "#f97316";
     }
 
     if (altEl) {
       altEl.innerHTML = altVal.toFixed(1) + "° <span style='font-size: 10px;font-weight:600;opacity:0.9;'>(" + phaseLabel + ")</span>";
       altEl.style.color = altColor;
+      if (typeof window !== "undefined" && window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons({ root: altEl });
+      }
     }
     if (azEl) azEl.textContent = azVal.toFixed(1) + "° (" + getCompassDirection(azVal) + ")";
 
