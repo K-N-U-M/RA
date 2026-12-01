@@ -1157,14 +1157,14 @@
     );
 
     // Reglas según nivel de desglose económico y visualización de precios de partida
-    if (cfg.economicBreakdown === 'turnkey_only' || cfg.itemPriceDisplay === 'included') {
+    if (cfg.itemPriceDisplay === 'included') {
       css.push(
         '.ra-econ-item-price { visibility: hidden !important; }',
         '.ra-econ-unit-price { display: none !important; }',
         '.ra-econ-item-row td:last-child { color: transparent !important; user-select: none !important; }',
         '.ra-econ-item-row td:last-child::after { content: "Incluido"; visibility: visible !important; color: #64748b !important; font-size: 10px !important; font-weight: 700 !important; }'
       );
-    } else if (cfg.economicBreakdown === 'chapters_units') {
+    } else if (cfg.economicBreakdown === 'chapters_units' || cfg.economicBreakdown === 'turnkey_only') {
       css.push(
         '.ra-econ-unit-price { display: none !important; }'
       );
@@ -3298,6 +3298,47 @@
         if (e && e.preventDefault) e.preventDefault();
         moveSectionBy(this.getAttribute('data-sec-id'), 1);
       };
+    });
+
+    // Eventos en pestaña Economía (sincronización bidireccional inmediata entre desglose y mostrar precios)
+    modal.querySelectorAll('input[name="pss-econ-breakdown"]').forEach(function(rad) {
+      rad.onchange = function() {
+        cfg.economicBreakdown = this.value;
+        cfg.itemPriceDisplay = (this.value === 'turnkey_only') ? 'included' : 'price';
+        saveState();
+        refreshModal(modal, onApplyCallback);
+      };
+    });
+
+    modal.querySelectorAll('input[name="pss-item-price-display"]').forEach(function(rad) {
+      rad.onchange = function() {
+        cfg.itemPriceDisplay = this.value;
+        if (this.value === 'price' && cfg.economicBreakdown === 'turnkey_only') {
+          cfg.economicBreakdown = 'chapters_units';
+        }
+        saveState();
+        refreshModal(modal, onApplyCallback);
+      };
+    });
+
+    modal.querySelectorAll('input[name="pss-installation-modality"]').forEach(function(rad) {
+      rad.onchange = function() {
+        if (this.value !== cfg.installationModality) {
+          applyModalityRulesToConfig(cfg, this.value);
+          saveState();
+          refreshModal(modal, onApplyCallback);
+        }
+      };
+    });
+
+    ['#pss-show-tax', '#pss-show-financing', '#pss-ref-grid-price'].forEach(function(sel) {
+      var el = modal.querySelector(sel);
+      if (el) {
+        el.addEventListener('change', function() {
+          collectCurrentTabInputsToState();
+          saveState();
+        });
+      }
     });
 
     // Botones de emisión y guardado
