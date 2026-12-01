@@ -31,8 +31,8 @@
     { id: 'energy_balance',      label: 'Balance Energético Mensual & Curvas 24h',      icon: _sSvg('chart', 16, '#38bdf8'),      desc: 'Tabla mensual de 12 meses, curvas horarias y cobertura solar' },
     { id: 'packages_comparison', label: 'Comparativa de 3 Planes de Inversión',         icon: _sSvg('trophy', 16, '#fbbf24'),     desc: 'Alternativas Esencial, Óptimo Recomendado e Independencia Total' },
     { id: 'economics',           label: 'Propuesta Económica & Desglose CAPEX',         icon: _sSvg('euro', 16, '#10b981'),       desc: 'Presupuesto llave en mano, partidas, impuestos y modalidades de pago' },
-    { id: 'financing',           label: 'Simulador de Financiación & Cuotas',           icon: _sSvg('euro', 16, '#38bdf8'),       desc: 'Comparativa de préstamo a 1, 5 y 10 años, interés total y retorno total' },
     { id: 'cashflow_25y',        label: 'Amortización a 25 Años & Garantías',           icon: _sSvg('trendUp', 16, '#34d399'),    desc: 'Flujo de caja acumulado, VAN, TIR, cronograma y cuadro de garantías' },
+    { id: 'financing',           label: 'Simulador de Financiación & Cuotas',           icon: _sSvg('euro', 16, '#38bdf8'),       desc: 'Comparativa de préstamo a 1, 5 y 10 años, interés total y retorno total' },
     { id: 'cel',                 label: 'Comunidad Energética Local (RDL 7/2026)',      icon: _sSvg('globe', 16, '#60a5fa'),      desc: 'Reparto de excedentes en radio de 5 km e ingresos por inyección CEL' },
     { id: 'closing',             label: 'Hoja de Decisión, Condiciones & Firma',        icon: _sSvg('edit', 16, '#c084fc'),       desc: 'Resumen de decisión ejecutiva, hitos de pago, validez y firmas' }
   ];
@@ -135,7 +135,7 @@
         sectionOrder: [
           'cover', 'summary', 'bill_audit', 'installation',
           'energy_balance', 'packages_comparison', 'economics',
-          'financing', 'cashflow_25y', 'cel', 'closing'
+          'cashflow_25y', 'financing', 'cel', 'closing'
         ],
         sectionsEnabled: {
           cover: true,
