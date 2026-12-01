@@ -786,25 +786,36 @@
 
   /* Presentación (#ra-loading) grande y cómoda en pantallas pequeñas */
   #ra-loading .ld-stage-card {
-    padding: 30px 24px 26px !important;
-    border-radius: 12px !important;
-    gap: 16px !important;
+    padding: 28px 22px 24px !important;
+    border-radius: 20px !important;
+    gap: 14px !important;
   }
 
   #ra-loading .ld-kicker {
-    font-size: 11px !important;
+    font-size: 9.5px !important;
+    letter-spacing: 0.16em !important;
   }
 
   #ra-loading .ld-logo-img {
-    height: 68px !important;
+    height: 66px !important;
+  }
+
+  #ra-loading .ld-solar-arc-svg {
+    width: 220px !important;
+    height: 120px !important;
+  }
+
+  #ra-loading .ld-title-editorial {
+    font-size: 11px !important;
+    letter-spacing: 0.24em !important;
   }
 
   #ra-loading .ld-sub {
-    font-size: 13px !important;
+    font-size: 11.5px !important;
   }
 
   #ra-loading .ld-msg {
-    font-size: 13.5px !important;
+    font-size: 12px !important;
   }
 
   #ra-loading .ld-orbit-ring.ring-1 {

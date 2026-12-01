@@ -32,7 +32,7 @@ window.RA_App = window.RA_App || {};
   <link href="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 
   <script defer src="js/procedural-skybox.js?v=20261127_aaa1"></script>
-  <script defer src="js/ui-viewport-controls.js?v=20261127_aaa1"></script>
+  <script defer src="js/ui-viewport-controls.js?v=20261130_orb1"></script>
   <script defer src="js/error-handler.js"></script>
 <script defer src="js/sanitizer.js?v=20261127_aaa1"></script>
   <script defer src="js/project-config.js?v=20261130_cad3"></script>
@@ -135,29 +135,65 @@ window.RA_App = window.RA_App || {};
   </style>
 
   <link rel="stylesheet" href="css/theme-neumorphic.css?v=20261130_ui2">
-  <link rel="stylesheet" href="css/responsive.css?v=20261129_mob3">
-  <link rel="stylesheet" href="css/kinetic-motion.css?v=20261130_ui1">
+  <link rel="stylesheet" href="css/responsive.css?v=20261130_orb1">
+  <link rel="stylesheet" href="css/kinetic-motion.css?v=20261130_orb1">
 </head>
 <body>
 
-  <!-- PANTALLA DE CARGA -->
-  <div id="ra-loading">
+  <!-- PANTALLA DE PRESENTACIÓN · AMANECER ORBITAL -->
+  <div id="ra-loading" role="status" aria-live="polite" aria-label="Cargando RA Visor Solar 3D">
     <div class="ld-ambient-layer" aria-hidden="true">
+      <div class="ld-starfield"></div>
       <div class="ld-grid-bg"></div>
+      <div class="ld-orbital-horizon"></div>
+      <div class="ld-eclipse-corona"></div>
+      <div class="ld-eclipse-core"></div>
+      <div class="ld-anamorphic-flare"></div>
       <div class="ld-orb ld-orb-1"></div>
       <div class="ld-orb ld-orb-2"></div>
+      <div class="ld-particles">
+        <span class="ld-p"></span><span class="ld-p"></span><span class="ld-p"></span><span class="ld-p"></span>
+        <span class="ld-p"></span><span class="ld-p"></span><span class="ld-p"></span><span class="ld-p"></span>
+      </div>
     </div>
     <div class="ld-stage-card">
-      <div class="ld-kicker">INGENIERÍA SOLAR 3D · FOTOGRAMETRÍA EN VIVO</div>
+      <div class="ld-kicker">AMANECER ORBITAL · INGENIERÍA SOLAR 3D</div>
       <div class="ld-brand-box">
         <div class="ld-orbit-wrap">
+          <svg class="ld-solar-arc-svg" viewBox="0 0 260 140" aria-hidden="true">
+            <defs>
+              <linearGradient id="ldArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35"/>
+                <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#FDE68A" stop-opacity="1"/>
+              </linearGradient>
+              <radialGradient id="ldSunGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFFBEB" stop-opacity="1"/>
+                <stop offset="45%" stop-color="#F59E0B" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <line x1="18" y1="122" x2="242" y2="122" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="3 4"/>
+            <path d="M 30 122 A 100 100 0 0 1 230 122" fill="none" stroke="rgba(245,158,11,0.16)" stroke-width="1.5"/>
+            <path class="ld-solar-arc-path" d="M 30 122 A 100 100 0 0 1 230 122" fill="none" stroke="url(#ldArcGrad)" stroke-width="2.2" stroke-linecap="round"/>
+            <g class="ld-sun-mover">
+              <circle cx="0" cy="0" r="14" fill="url(#ldSunGlow)"/>
+              <circle cx="0" cy="0" r="4.2" fill="#FFFBEB"/>
+            </g>
+          </svg>
           <span class="ld-orbit-ring ring-1" aria-hidden="true"></span>
           <span class="ld-orbit-ring ring-2" aria-hidden="true"><span class="ld-orbit-dot"></span></span>
-          <img src="assets/ra-logo.png?v=20261105b" alt="RA Renewal Architecture" class="ld-logo-img">
+          <div class="ld-logo-reveal">
+            <img src="assets/ra-logo.png?v=20261105b" alt="RA Renewal Architecture" class="ld-logo-img">
+          </div>
         </div>
-        <div class="ld-sub">Visor Planetario 3D · Suite Fotovoltaica</div>
+        <div class="ld-title-editorial">RENEWAL ARCHITECTURE</div>
+        <div class="ld-sub">Visor Planetario 3D · Fotogrametría &amp; Física Solar</div>
       </div>
-      <div class="ld-track"><div class="ld-bar" id="ld-bar"></div></div>
+      <div class="ld-progress-wrap">
+        <div class="ld-track"><div class="ld-bar" id="ld-bar"></div></div>
+        <span class="ld-pct" id="ld-pct">0%</span>
+      </div>
       <div class="ld-status-row">
         <span class="ld-pulse-dot" aria-hidden="true"></span>
         <div class="ld-msg" id="ld-msg">Iniciando visor 3D...</div>

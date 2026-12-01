@@ -129,26 +129,49 @@
 
   // ── 2. PANTALLA DE CARGA E INDICADORES DE GEOMETRÍA 3D ──────────────────────
   function setLoad(pct, msg) {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    const ldScreen = document.getElementById('ra-loading');
     const ldBar = document.getElementById('ld-bar');
     const ldMsg = document.getElementById('ld-msg');
-    if (ldBar) ldBar.style.width = pct + '%';
+    const ldPct = document.getElementById('ld-pct');
+    if (ldBar) ldBar.style.width = clamped + '%';
+    if (ldPct) ldPct.textContent = Math.round(clamped) + '%';
     if (ldMsg && msg) ldMsg.textContent = msg;
+    if (ldScreen) {
+      ldScreen.style.setProperty('--ld-progress', String((clamped / 100).toFixed(3)));
+      if (clamped >= 100) ldScreen.classList.add('is-complete');
+    }
   }
 
   function hideLoading() {
     if (loadingHidden) return;
     loadingHidden = true;
-    try {
-      if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-        global.dispatchEvent(new CustomEvent('ra:app-reveal'));
-      }
-    } catch (_) {}
     const ldScreen = document.getElementById('ra-loading');
     if (ldScreen) {
-      ldScreen.classList.add('fade-out');
-      setTimeout(() => {
-        if (ldScreen.parentNode) ldScreen.remove();
-      }, 950);
+      ldScreen.style.setProperty('--ld-progress', '1');
+      ldScreen.classList.add('is-complete');
+      const ldBar = document.getElementById('ld-bar');
+      const ldPct = document.getElementById('ld-pct');
+      if (ldBar) ldBar.style.width = '100%';
+      if (ldPct) ldPct.textContent = '100%';
+    }
+    const triggerReveal = () => {
+      try {
+        if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+          global.dispatchEvent(new CustomEvent('ra:app-reveal'));
+        }
+      } catch (_) {}
+      if (ldScreen) {
+        ldScreen.classList.add('fade-out');
+        setTimeout(() => {
+          if (ldScreen.parentNode) ldScreen.remove();
+        }, 1050);
+      }
+    };
+    if (ldScreen) {
+      setTimeout(triggerReveal, 90);
+    } else {
+      triggerReveal();
     }
   }
 
