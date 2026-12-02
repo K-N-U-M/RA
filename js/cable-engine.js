@@ -481,22 +481,47 @@
               linkedPlane = WP.planes[targetPoly.planeIdx];
             }
             if (linkedPlane && linkedPlane.normal && linkedPlane.uVec && linkedPlane.vVec) {
-              normal = Cesium.Cartesian3.clone(linkedPlane.normal);
-              uVec = Cesium.Cartesian3.clone(linkedPlane.uVec);
-              vVec = Cesium.Cartesian3.clone(linkedPlane.vVec);
+              var nMag = Cesium.Cartesian3.magnitude(linkedPlane.normal);
+              var uMag = Cesium.Cartesian3.magnitude(linkedPlane.uVec);
+              var vMag = Cesium.Cartesian3.magnitude(linkedPlane.vVec);
+              if (nMag > 1e-4 && uMag > 1e-4 && vMag > 1e-4) {
+                normal = Cesium.Cartesian3.normalize(linkedPlane.normal, new Cesium.Cartesian3());
+                uVec = Cesium.Cartesian3.normalize(linkedPlane.uVec, new Cesium.Cartesian3());
+                // Re-ortogonalizar uVec y vVec respecto a normal para garantizar base ortonormal estricta
+                var uDotN = Cesium.Cartesian3.dot(uVec, normal);
+                if (Math.abs(uDotN) > 0.01) {
+                  uVec = Cesium.Cartesian3.subtract(uVec, Cesium.Cartesian3.multiplyByScalar(normal, uDotN, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+                  if (Cesium.Cartesian3.magnitude(uVec) > 1e-4) Cesium.Cartesian3.normalize(uVec, uVec);
+                }
+                vVec = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(normal, uVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+              }
             }
           }
           // Si no hay plano ECEF directo, transformar roofInfo (ENU local) a ECEF mediante roofInfo.transform
-          if (!normal && targetPoly.roofInfo && targetPoly.roofInfo.normal && targetPoly.roofInfo.uVec && targetPoly.roofInfo.vVec) {
+          // NUNCA devolver ri.uVec/vVec/normal en ENU crudo como si fueran ECEF (causa proyecciones erráticas fuera del edificio).
+          if (!normal && targetPoly.roofInfo && targetPoly.roofInfo.normal && targetPoly.roofInfo.uVec && targetPoly.roofInfo.vVec &&
+              targetPoly.roofInfo.transform && Cesium.Matrix4 && typeof Cesium.Matrix4.multiplyByPointAsVector === 'function') {
             var ri = targetPoly.roofInfo;
-            if (ri.transform && Cesium.Matrix4 && typeof Cesium.Matrix4.multiplyByPointAsVector === 'function') {
-              normal = Cesium.Cartesian3.normalize(Cesium.Matrix4.multiplyByPointAsVector(ri.transform, ri.normal, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-              uVec = Cesium.Cartesian3.normalize(Cesium.Matrix4.multiplyByPointAsVector(ri.transform, ri.uVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-              vVec = Cesium.Cartesian3.normalize(Cesium.Matrix4.multiplyByPointAsVector(ri.transform, ri.vVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-            } else {
-              normal = Cesium.Cartesian3.clone(ri.normal);
-              uVec = Cesium.Cartesian3.clone(ri.uVec);
-              vVec = Cesium.Cartesian3.clone(ri.vVec);
+            normal = Cesium.Cartesian3.normalize(Cesium.Matrix4.multiplyByPointAsVector(ri.transform, ri.normal, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+            uVec = Cesium.Cartesian3.normalize(Cesium.Matrix4.multiplyByPointAsVector(ri.transform, ri.uVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+            vVec = Cesium.Cartesian3.normalize(Cesium.Matrix4.multiplyByPointAsVector(ri.transform, ri.vVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          }
+          // Fallback geométrico directo desde los vértices 3D reales del polígono (siempre en ECEF exacto)
+          if (!normal && Array.isArray(targetPoly.points) && targetPoly.points.length >= 3) {
+            var fp0 = this.toCartesian3(targetPoly.points[0]);
+            var fp1 = this.toCartesian3(targetPoly.points[1]);
+            var fp2 = this.toCartesian3(targetPoly.points[2]);
+            if (fp0 && fp1 && fp2) {
+              var fe1 = Cesium.Cartesian3.subtract(fp1, fp0, new Cesium.Cartesian3());
+              var fe2 = Cesium.Cartesian3.subtract(fp2, fp0, new Cesium.Cartesian3());
+              var fCross = Cesium.Cartesian3.cross(fe1, fe2, new Cesium.Cartesian3());
+              if (Cesium.Cartesian3.magnitude(fCross) > 1e-4 && Cesium.Cartesian3.magnitude(fe1) > 1e-4) {
+                normal = Cesium.Cartesian3.normalize(fCross, new Cesium.Cartesian3());
+                var fUp = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(fp0, new Cesium.Cartesian3());
+                if (Cesium.Cartesian3.dot(normal, fUp) < 0) Cesium.Cartesian3.negate(normal, normal);
+                uVec = Cesium.Cartesian3.normalize(fe1, new Cesium.Cartesian3());
+                vVec = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(normal, uVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+              }
             }
           }
         }
@@ -507,9 +532,9 @@
         var pIdx = (WP.activePlaneIdx >= 0 && WP.activePlaneIdx < WP.planes.length) ? WP.activePlaneIdx : 0;
         var pl = WP.planes[pIdx];
         if (pl && pl.normal && pl.uVec && pl.vVec) {
-          normal = Cesium.Cartesian3.clone(pl.normal);
-          uVec = Cesium.Cartesian3.clone(pl.uVec);
-          vVec = Cesium.Cartesian3.clone(pl.vVec);
+          normal = Cesium.Cartesian3.normalize(pl.normal, new Cesium.Cartesian3());
+          uVec = Cesium.Cartesian3.normalize(pl.uVec, new Cesium.Cartesian3());
+          vVec = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(normal, uVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
         }
       }
 
@@ -522,7 +547,69 @@
         vVec = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(normal, uVec, new Cesium.Cartesian3()), new Cesium.Cartesian3());
       }
 
-      return normal ? { normal: normal, uVec: uVec, vVec: vVec } : null;
+      if (!normal) return null;
+      var upAtRef = refPos
+        ? (Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(refPos, new Cesium.Cartesian3()) || Cesium.Cartesian3.UNIT_Z)
+        : Cesium.Cartesian3.UNIT_Z;
+      var isVertical = Math.abs(Cesium.Cartesian3.dot(normal, upAtRef)) < 0.35;
+      return { normal: normal, uVec: uVec, vVec: vVec, isVertical: isVertical };
+    },
+
+    /**
+     * Calcula los límites (uMin, uMax, vMin, vMax) de un faldón en su propia base (U, V)
+     * para garantizar que ningún quiebro, desvío o codo de cableado sobresalga al aire libre.
+     */
+    _getPolyUVBounds: function (polyObj, basis) {
+      if (!polyObj || !Array.isArray(polyObj.points) || polyObj.points.length < 3 || !basis || !basis.uVec || !basis.vVec) return null;
+      var origin = this.toCartesian3(polyObj.points[0]);
+      if (!origin) return null;
+      var uMin = Infinity, uMax = -Infinity, vMin = Infinity, vMax = -Infinity;
+      for (var i = 0; i < polyObj.points.length; i++) {
+        var pt = this.toCartesian3(polyObj.points[i]);
+        if (!pt) continue;
+        var d = Cesium.Cartesian3.subtract(pt, origin, new Cesium.Cartesian3());
+        var u = Cesium.Cartesian3.dot(d, basis.uVec);
+        var v = Cesium.Cartesian3.dot(d, basis.vVec);
+        if (u < uMin) uMin = u;
+        if (u > uMax) uMax = u;
+        if (v < vMin) vMin = v;
+        if (v > vMax) vMax = v;
+      }
+      if (!isFinite(uMin) || !isFinite(uMax)) return null;
+      return { origin: origin, uMin: uMin, uMax: uMax, vMin: vMin, vMax: vMax };
+    },
+
+    /**
+     * Limita un punto 3D intermedio al envolvente (U, V) de su faldón origen (preservando su componente normal N).
+     */
+    _clampPointToPolyBounds: function (pt, polyObj, basis, marginM) {
+      if (!pt || !polyObj || !basis || !basis.uVec || !basis.vVec || !basis.normal) return pt;
+      var bounds = this._getPolyUVBounds(polyObj, basis);
+      if (!bounds) return pt;
+      var m = (typeof marginM === 'number') ? marginM : 0.15;
+      var d = Cesium.Cartesian3.subtract(pt, bounds.origin, new Cesium.Cartesian3());
+      var u = Cesium.Cartesian3.dot(d, basis.uVec);
+      var v = Cesium.Cartesian3.dot(d, basis.vVec);
+      var n = Cesium.Cartesian3.dot(d, basis.normal);
+      var cu = Math.max(bounds.uMin - m, Math.min(bounds.uMax + m, u));
+      var cv = Math.max(bounds.vMin - m, Math.min(bounds.vMax + m, v));
+      if (Math.abs(cu - u) < 1e-4 && Math.abs(cv - v) < 1e-4) return pt;
+      var out = Cesium.Cartesian3.clone(bounds.origin);
+      Cesium.Cartesian3.add(out, Cesium.Cartesian3.multiplyByScalar(basis.uVec, cu, new Cesium.Cartesian3()), out);
+      Cesium.Cartesian3.add(out, Cesium.Cartesian3.multiplyByScalar(basis.vVec, cv, new Cesium.Cartesian3()), out);
+      Cesium.Cartesian3.add(out, Cesium.Cartesian3.multiplyByScalar(basis.normal, n, new Cesium.Cartesian3()), out);
+      return out;
+    },
+
+    /**
+     * Resuelve el desfase perpendicular correcto sobre cubierta horizontal o fachada vertical:
+     * en fachadas verticales evita offsets negativos que entierran los cables dentro del muro de hormigón.
+     */
+    _effectiveSurfaceOffset: function (rawOffset, basis) {
+      if (basis && basis.isVertical && rawOffset < 0) {
+        return Math.max(0.03, Math.abs(rawOffset) * 0.5);
+      }
+      return rawOffset;
     },
 
     /**
@@ -560,8 +647,9 @@
      * Esquiva obstáculos en cubierta (chimeneas, casetones, claraboyas) insertando
      * quiebros ortogonales a 90° con margen reglamentario (CTE DB-SI / UNE-EN 62548).
      */
-    detourAroundObstacles: function (positions, basis, marginMeters) {
+    detourAroundObstacles: function (positions, basis, marginMeters, polyObj) {
       if (!Array.isArray(positions) || positions.length < 2 || typeof Cesium === 'undefined') return positions;
+      if (basis && basis.isVertical) return positions;
       var obsList = (typeof global.obstacles !== 'undefined' && Array.isArray(global.obstacles))
         ? global.obstacles
         : ((typeof window !== 'undefined' && Array.isArray(window.obstacles)) ? window.obstacles : []);
@@ -576,7 +664,15 @@
       // Centroide de referencia de la cubierta o tramo para orientar los desvíos hacia el interior del paño
       var refCentroid = Cesium.Cartesian3.midpoint(positions[0], positions[positions.length - 1], new Cesium.Cartesian3());
       var WP = global.WP || (typeof window !== 'undefined' ? window.WP : null);
-      if (WP && Array.isArray(WP.polylines) && WP.polylines.length > 0) {
+      var targetPolyForBounds = polyObj || null;
+      if (targetPolyForBounds && Array.isArray(targetPolyForBounds.points) && targetPolyForBounds.points.length >= 3) {
+        var sumP = new Cesium.Cartesian3(0, 0, 0), cntP = 0;
+        for (var viT = 0; viT < targetPolyForBounds.points.length; viT++) {
+          var ptT = this.toCartesian3(targetPolyForBounds.points[viT]);
+          if (ptT) { Cesium.Cartesian3.add(sumP, ptT, sumP); cntP++; }
+        }
+        if (cntP > 0) refCentroid = Cesium.Cartesian3.divideByScalar(sumP, cntP, new Cesium.Cartesian3());
+      } else if (WP && Array.isArray(WP.polylines) && WP.polylines.length > 0) {
         var bestCDist = Infinity;
         for (var piC = 0; piC < WP.polylines.length; piC++) {
           var plC = WP.polylines[piC];
@@ -590,7 +686,7 @@
           if (cntC > 0) {
             var centC = Cesium.Cartesian3.divideByScalar(sumC, cntC, new Cesium.Cartesian3());
             var dCent = Cesium.Cartesian3.distance(positions[0], centC);
-            if (dCent < bestCDist) { bestCDist = dCent; refCentroid = centC; }
+            if (dCent < bestCDist) { bestCDist = dCent; refCentroid = centC; targetPolyForBounds = plC; }
           }
         }
       }
@@ -622,7 +718,7 @@
         var hits = [];
         for (var o = 0; o < obsList.length; o++) {
           var obs = obsList[o];
-          if (!obs) continue;
+          if (!obs || obs.deleted || obs.visible === false || obs.type === 'wind_turbine') continue;
           var obsCenter = this.toCartesian3(obs.cartesian || obs.center || obs.position);
           if (!obsCenter) continue;
 
@@ -640,8 +736,8 @@
             }
 
             // Radio efectivo direccional según semidimensiones y rotación del obstáculo
-            var halfW = (obs.w || 1.0) * 0.5;
-            var halfL = (obs.l || 1.0) * 0.5;
+            var halfW = Math.min(6.0, (obs.w || 1.0) * 0.5);
+            var halfL = Math.min(6.0, (obs.l || 1.0) * 0.5);
             var rotRad = ((obs.rot || 0) * Math.PI) / 180.0;
             var absCos = Math.abs(Math.cos(rotRad));
             var absSin = Math.abs(Math.sin(rotRad));
@@ -669,7 +765,7 @@
             var dotPerp = Cesium.Cartesian3.dot(vToSeg, perpDir);
             var defaultSign = (dotPerp >= 0) ? 1.0 : -1.0;
 
-            var detourDist = h.obsRadiusPerp + 0.15;
+            var detourDist = Math.min(h.obsRadiusPerp + 0.15, 3.5);
             var entryPt = Cesium.Cartesian3.add(pA, Cesium.Cartesian3.multiplyByScalar(segDir, entryT, new Cesium.Cartesian3()), new Cesium.Cartesian3());
             var exitPt = Cesium.Cartesian3.add(pA, Cesium.Cartesian3.multiplyByScalar(segDir, exitT, new Cesium.Cartesian3()), new Cesium.Cartesian3());
 
@@ -697,6 +793,10 @@
             var detourVec = Cesium.Cartesian3.multiplyByScalar(perpDir, useSign * detourDist, new Cesium.Cartesian3());
             var corner1 = Cesium.Cartesian3.add(entryPt, detourVec, new Cesium.Cartesian3());
             var corner2 = Cesium.Cartesian3.add(exitPt, detourVec, new Cesium.Cartesian3());
+            if (targetPolyForBounds) {
+              corner1 = this._clampPointToPolyBounds(corner1, targetPolyForBounds, basis, 0.15);
+              corner2 = this._clampPointToPolyBounds(corner2, targetPolyForBounds, basis, 0.15);
+            }
 
             newPositions.push(entryPt, corner1, corner2, exitPt);
             lastExitT = exitT;
@@ -935,17 +1035,16 @@
 
       // Trazado Manhattan Automático (adaptado a la estrategia de cubierta activa):
       var strategy = opts.strategy || (global.inverterEquipmentState && global.inverterEquipmentState.routingStrategy) || 'auto';
+      var effNormalOffset = this._effectiveSurfaceOffset(normalOffset, basis);
 
-      // P0: Elevación en normal sobre cubierta con desfase lateral para evitar colisión de strings
-      var p0 = this.elevatePoint(pStart, normalOffset, N);
-      if (Math.abs(lateralOffset) > 0.001) {
-        p0 = Cesium.Cartesian3.add(p0, Cesium.Cartesian3.multiplyByScalar(latVec, lateralOffset, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-      }
+      // P0: Anclado al borne del panel (el desfase lateral por carril se aplica SOLO UNA VEZ en offsetPath)
+      var p0 = this.elevatePoint(pStart, effNormalOffset, N);
 
       // Si se definió un punto de descenso (pilar o arista de estructura hacia equipo):
       var roofTarget = opts.descentPoint ? this.toCartesian3(opts.descentPoint) : pEnd;
       var WP = global.WP || (typeof window !== 'undefined' ? window.WP : null);
       var srcPolyIdx = (typeof opts.sourcePolyIdx === 'number' && opts.sourcePolyIdx >= 0) ? opts.sourcePolyIdx : null;
+      var srcPolyObj = (srcPolyIdx !== null && WP && Array.isArray(WP.polylines) && WP.polylines[srcPolyIdx]) ? WP.polylines[srcPolyIdx] : null;
 
       // Helper: encuentra el punto y arista exacta sobre el perímetro de un faldón más cercano a targetC3
       var findClosestEdgeOnPoly = function (polyObj, targetC3) {
@@ -1205,9 +1304,13 @@
         var directHeightDiff = Math.abs(Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(p0, pEnd, new Cesium.Cartesian3()), upCheck));
         var isNearSameRoofTarget = (srcPolyIdx !== null && targetPolyIdx === srcPolyIdx) || (directDistEnd < 4.5 && directHeightDiff < 1.25);
 
-        // Si el equipo destino está pegado al inicio del string (mismo faldón o alero inmediato),
-        // ir directo sobre el plano del tejado sin desviarse a un descentPoint lejano (evita rodeos en U como en S3:01).
-        var effRoofTarget = isNearSameRoofTarget ? pEnd : roofTarget;
+        // Si el equipo destino está por debajo del faldón, enrutar en cubierta directo hacia la arista/alero de bajada
+        // (evita llegar a un cornerEnd que sobresale y luego retroceder en U hasta eaveElev).
+        var preEaveHit = (!isNearSameRoofTarget && srcPolyObj) ? findClosestEdgeOnPoly(srcPolyObj, pEnd) : null;
+        var preHeightDiff = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(p0, pEnd, new Cesium.Cartesian3()), upCheck);
+        var effRoofTarget = isNearSameRoofTarget
+          ? pEnd
+          : ((preHeightDiff > 0.35 && preEaveHit && preEaveHit.point) ? preEaveHit.point : roofTarget);
 
         var roofPoints;
         if (!isNearSameRoofTarget && strategyIntermediate && Cesium.Cartesian3.distance(p0, strategyIntermediate) > 0.35) {
@@ -1218,7 +1321,7 @@
           var endRoof = Cesium.Cartesian3.add(midC2, Cesium.Cartesian3.multiplyByScalar(U, Cesium.Cartesian3.dot(disp2, U), new Cesium.Cartesian3()), new Cesium.Cartesian3());
           roofPoints = [p0, midC, strategyIntermediate, midC2, endRoof];
         } else {
-          var disp = Cesium.Cartesian3.subtract(effRoofTarget, pStart, new Cesium.Cartesian3());
+          var disp = Cesium.Cartesian3.subtract(effRoofTarget, p0, new Cesium.Cartesian3());
           var deltaU = Cesium.Cartesian3.dot(disp, U);
           var deltaV = Cesium.Cartesian3.dot(disp, V);
 
@@ -1228,9 +1331,9 @@
           var cornerEnd = Cesium.Cartesian3.add(cUV, Cesium.Cartesian3.multiplyByScalar(V, deltaV, new Cesium.Cartesian3()), new Cesium.Cartesian3());
 
           var chosenCorner = cUV;
-          if (srcPolyIdx !== null && WP && WP.polylines && WP.polylines[srcPolyIdx]) {
-            var hitUV = findClosestEdgeOnPoly(WP.polylines[srcPolyIdx], cUV);
-            var hitVU = findClosestEdgeOnPoly(WP.polylines[srcPolyIdx], cVU);
+          if (srcPolyObj) {
+            var hitUV = findClosestEdgeOnPoly(srcPolyObj, cUV);
+            var hitVU = findClosestEdgeOnPoly(srcPolyObj, cVU);
             if (hitUV && hitVU && (hitVU.dist + 0.15 < hitUV.dist)) {
               chosenCorner = cVU;
             }
@@ -1238,36 +1341,40 @@
           roofPoints = [p0, chosenCorner, cornerEnd];
         }
 
+        // Clamping estricto: ningún vértice intermedio en cubierta/fachada puede sobresalir al vacío fuera del faldón
+        if (srcPolyObj) {
+          for (var rci = 1; rci < roofPoints.length; rci++) {
+            roofPoints[rci] = this._clampPointToPolyBounds(roofPoints[rci], srcPolyObj, basis, 0.15);
+          }
+        }
+
         // Esquivar obstáculos en el plano de cubierta (si no se ha desactivado explícitamente)
         if (opts.avoidObstacles !== false) {
-          roofPoints = this.detourAroundObstacles(roofPoints, basis, opts.obstacleMargin || 0.50);
+          roofPoints = this.detourAroundObstacles(roofPoints, basis, opts.obstacleMargin || 0.50, srcPolyObj);
         }
         var lastRoofPoint = roofPoints[roofPoints.length - 1];
+        var roofPtCount = roofPoints.length;
 
         // Codo vertical: Transición hacia el equipo destino (bajante vertical por arista exterior / fachada + zanja ortogonal 90°)
         var up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pEnd, new Cesium.Cartesian3());
         var heightDiff = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(lastRoofPoint, pEnd, new Cesium.Cartesian3()), up);
         path = roofPoints.slice();
         if (heightDiff > 0.35 && !isNearSameRoofTarget) {
-          // Si estamos en una cubierta con polígono conocido, garantizar que la bajada se produce desde el alero exterior
           var dropOrigin = lastRoofPoint;
           var wallTangent = null;
-          if (srcPolyIdx !== null && WP && WP.polylines && WP.polylines[srcPolyIdx]) {
-            var eaveHit = findClosestEdgeOnPoly(WP.polylines[srcPolyIdx], pEnd);
-            if (eaveHit && eaveHit.point) {
-              if (eaveHit.ea && eaveHit.eb) {
-                var eEdge = Cesium.Cartesian3.subtract(eaveHit.eb, eaveHit.ea, new Cesium.Cartesian3());
-                eEdge = Cesium.Cartesian3.subtract(eEdge, Cesium.Cartesian3.multiplyByScalar(up, Cesium.Cartesian3.dot(eEdge, up), new Cesium.Cartesian3()), new Cesium.Cartesian3());
-                if (Cesium.Cartesian3.magnitude(eEdge) > 1e-4) {
-                  wallTangent = Cesium.Cartesian3.normalize(eEdge, eEdge);
-                }
+          if (preEaveHit && preEaveHit.point) {
+            if (preEaveHit.ea && preEaveHit.eb) {
+              var eEdge = Cesium.Cartesian3.subtract(preEaveHit.eb, preEaveHit.ea, new Cesium.Cartesian3());
+              eEdge = Cesium.Cartesian3.subtract(eEdge, Cesium.Cartesian3.multiplyByScalar(up, Cesium.Cartesian3.dot(eEdge, up), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+              if (Cesium.Cartesian3.magnitude(eEdge) > 1e-4) {
+                wallTangent = Cesium.Cartesian3.normalize(eEdge, eEdge);
               }
-              if (Cesium.Cartesian3.distance(eaveHit.point, lastRoofPoint) > 0.35) {
-                var eaveElev = this.elevatePoint(eaveHit.point, normalOffset + 0.05, N);
-                path.push(eaveElev);
-                dropOrigin = eaveElev;
-                heightDiff = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(dropOrigin, pEnd, new Cesium.Cartesian3()), up);
-              }
+            }
+            if (Cesium.Cartesian3.distance(preEaveHit.point, lastRoofPoint) > 0.35) {
+              var eaveElev = this.elevatePoint(preEaveHit.point, effNormalOffset + 0.05, N);
+              path.push(eaveElev);
+              dropOrigin = eaveElev;
+              heightDiff = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(dropOrigin, pEnd, new Cesium.Cartesian3()), up);
             }
           }
           // Respaldo: buscar tangente de fachada en buildings si no viene de faldón conocido
@@ -1315,7 +1422,10 @@
 
       // [AAA BANDEJA VIRTUAL PARALELA] Desplazamiento lateral por carril en tramos intermedios
       // manteniendo el punto inicial y final anclados exactamente a las cajas/equipos (convergencia limpia).
+      // En fachadas verticales usa la normal real del muro (N) en lugar de upLoc para evitar que los carriles
+      // sobresalgan perpendicularmente al aire libre.
       if (Math.abs(lateralOffset) > 0.005 && cleanPath.length >= 3) {
+        var clampedLatOff = Math.max(-0.26, Math.min(0.26, lateralOffset));
         var offsetPath = [cleanPath[0]];
         var lastGoodSide = Cesium.Cartesian3.clone(latVec);
         for (var k = 1; k < cleanPath.length - 1; k++) {
@@ -1324,19 +1434,21 @@
           var next = cleanPath[k + 1];
 
           var upLoc = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(curr, new Cesium.Cartesian3());
+          var isOnSurface = (typeof roofPtCount === 'number' && k < roofPtCount) || (basis && basis.isVertical);
+          var surfN = (isOnSurface && N) ? N : upLoc;
 
           var rawD1 = Cesium.Cartesian3.subtract(curr, prev, new Cesium.Cartesian3());
-          var dir1 = Cesium.Cartesian3.subtract(rawD1, Cesium.Cartesian3.multiplyByScalar(upLoc, Cesium.Cartesian3.dot(rawD1, upLoc), new Cesium.Cartesian3()), new Cesium.Cartesian3());
-          var d1Horiz = Cesium.Cartesian3.magnitude(dir1);
+          var dir1 = Cesium.Cartesian3.subtract(rawD1, Cesium.Cartesian3.multiplyByScalar(surfN, Cesium.Cartesian3.dot(rawD1, surfN), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var d1Plane = Cesium.Cartesian3.magnitude(dir1);
 
           var rawD2 = Cesium.Cartesian3.subtract(next, curr, new Cesium.Cartesian3());
-          var dir2 = Cesium.Cartesian3.subtract(rawD2, Cesium.Cartesian3.multiplyByScalar(upLoc, Cesium.Cartesian3.dot(rawD2, upLoc), new Cesium.Cartesian3()), new Cesium.Cartesian3());
-          var d2Horiz = Cesium.Cartesian3.magnitude(dir2);
+          var dir2 = Cesium.Cartesian3.subtract(rawD2, Cesium.Cartesian3.multiplyByScalar(surfN, Cesium.Cartesian3.dot(rawD2, surfN), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var d2Plane = Cesium.Cartesian3.magnitude(dir2);
 
           var side1 = null;
-          if (d1Horiz > 0.08) {
-            Cesium.Cartesian3.divideByScalar(dir1, d1Horiz, dir1);
-            side1 = Cesium.Cartesian3.cross(upLoc, dir1, new Cesium.Cartesian3());
+          if (d1Plane > 0.08) {
+            Cesium.Cartesian3.divideByScalar(dir1, d1Plane, dir1);
+            side1 = Cesium.Cartesian3.cross(surfN, dir1, new Cesium.Cartesian3());
             var s1Mag = Cesium.Cartesian3.magnitude(side1);
             if (s1Mag > 1e-4) {
               Cesium.Cartesian3.divideByScalar(side1, s1Mag, side1);
@@ -1346,9 +1458,9 @@
           if (!side1) side1 = Cesium.Cartesian3.clone(lastGoodSide);
 
           var side2 = null;
-          if (d2Horiz > 0.08) {
-            Cesium.Cartesian3.divideByScalar(dir2, d2Horiz, dir2);
-            side2 = Cesium.Cartesian3.cross(upLoc, dir2, new Cesium.Cartesian3());
+          if (d2Plane > 0.08) {
+            Cesium.Cartesian3.divideByScalar(dir2, d2Plane, dir2);
+            side2 = Cesium.Cartesian3.cross(surfN, dir2, new Cesium.Cartesian3());
             var s2Mag = Cesium.Cartesian3.magnitude(side2);
             if (s2Mag > 1e-4) {
               Cesium.Cartesian3.divideByScalar(side2, s2Mag, side2);
@@ -1364,7 +1476,10 @@
           } else {
             miter = side1;
           }
-          var shifted = Cesium.Cartesian3.add(curr, Cesium.Cartesian3.multiplyByScalar(miter, lateralOffset, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var shifted = Cesium.Cartesian3.add(curr, Cesium.Cartesian3.multiplyByScalar(miter, clampedLatOff, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          if (srcPolyObj && isOnSurface) {
+            shifted = this._clampPointToPolyBounds(shifted, srcPolyObj, basis, 0.15);
+          }
           offsetPath.push(shifted);
         }
         offsetPath.push(cleanPath[cleanPath.length - 1]);
@@ -1391,11 +1506,13 @@
       if (sanitized.length < 2) return [];
 
       // Despegue visual limpio contra el relieve irregular de fotogrametría 3D (+6 cm normal / +10 cm en Rayos X)
+      // En fachadas verticales despega hacia fuera del paramento (surfaceNormal) en lugar de hacia arriba.
       var isAudit = !!this.auditElevationMode && opts.isAuditEligible !== false;
       var liftM = isAudit ? 0.10 : 0.06;
+      var liftNormal = (opts.surfaceNormal && typeof opts.surfaceNormal.x === 'number') ? opts.surfaceNormal : null;
       var renderPositions = sanitized.map(function (pos) {
-        var up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pos, new Cesium.Cartesian3());
-        return Cesium.Cartesian3.add(pos, Cesium.Cartesian3.multiplyByScalar(up, liftM, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+        var dirLift = liftNormal || Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pos, new Cesium.Cartesian3());
+        return Cesium.Cartesian3.add(pos, Cesium.Cartesian3.multiplyByScalar(dirLift, liftM, new Cesium.Cartesian3()), new Cesium.Cartesian3());
       });
 
       var color = Cesium.Color.fromCssColorString(colorHex);
@@ -1749,8 +1866,10 @@
       // Elevar +1 cm por encima de la polilínea del cable para evitar z-fighting sobre fotogrametría 3D
       var isAudit = !!this.auditElevationMode;
       var liftM = isAudit ? 0.115 : 0.075;
-      var up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pC3, new Cesium.Cartesian3());
-      var liftedPos = Cesium.Cartesian3.add(pC3, Cesium.Cartesian3.multiplyByScalar(up, liftM, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+      var dirLift = (opts.surfaceNormal && typeof opts.surfaceNormal.x === 'number')
+        ? opts.surfaceNormal
+        : Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pC3, new Cesium.Cartesian3());
+      var liftedPos = Cesium.Cartesian3.add(pC3, Cesium.Cartesian3.multiplyByScalar(dirLift, liftM, new Cesium.Cartesian3()), new Cesium.Cartesian3());
 
       if (!window._raCableJunctionPoints) {
         window._raCableJunctionPoints = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection());
@@ -2175,19 +2294,49 @@
         var stringColor = (firstPanel && firstPanel.stringColor) || self.CONFIG.STRING_COLORS[sIdx % self.CONFIG.STRING_COLORS.length];
 
         // ── 5.1 LATIGUILLOS INTERMÓDULO (STRINGING 3D) ─────────────────────────
+        var WPstr = global.WP || (typeof window !== 'undefined' ? window.WP : null);
+        var getPolyObj = function (pIdxVal) {
+          return (typeof pIdxVal === 'number' && WPstr && Array.isArray(WPstr.polylines) && WPstr.polylines[pIdxVal])
+            ? WPstr.polylines[pIdxVal]
+            : null;
+        };
+        var getPanelBasis = function (pan) {
+          if (pan && typeof pan.polyIdx === 'number' && typeof rawPanels[0].polyIdx === 'number' && pan.polyIdx !== rawPanels[0].polyIdx) {
+            return self.getRoofOrthonormalBasis(self.toCartesian3(pan.center || (pan.corners && pan.corners[0])), pan.polyIdx) || basis;
+          }
+          return basis;
+        };
+        var getPanelStepAxis = function (pan, pBasis) {
+          if (pan && Array.isArray(pan.corners) && pan.corners.length === 4 && pBasis && pBasis.normal) {
+            var c0 = self.toCartesian3(pan.corners[0]);
+            var c1 = self.toCartesian3(pan.corners[1]);
+            if (c0 && c1) {
+              var e01 = Cesium.Cartesian3.subtract(c1, c0, new Cesium.Cartesian3());
+              e01 = Cesium.Cartesian3.subtract(e01, Cesium.Cartesian3.multiplyByScalar(pBasis.normal, Cesium.Cartesian3.dot(e01, pBasis.normal), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+              if (Cesium.Cartesian3.magnitude(e01) > 0.1) {
+                return Cesium.Cartesian3.normalize(e01, e01);
+              }
+            }
+          }
+          return (pBasis && pBasis.uVec) ? pBasis.uVec : null;
+        };
+
         var interModuleM = 0;
         if (sPanels.length > 1) {
           for (var p = 0; p < sPanels.length - 1; p++) {
             var pCur = sPanels[p];
             var pNext = sPanels[p + 1];
-            var pCurBasis = (p > 0 && typeof pCur.polyIdx === 'number' && typeof rawPanels[0].polyIdx === 'number' && pCur.polyIdx !== rawPanels[0].polyIdx)
-              ? self.getRoofOrthonormalBasis(self.toCartesian3(pCur.center || (pCur.corners && pCur.corners[0])), pCur.polyIdx)
-              : basis;
+            var pCurBasis = getPanelBasis(pCur);
+            var pNextBasis = getPanelBasis(pNext);
+            var sameFaldon = (pCur && pNext && pCur.polyIdx === pNext.polyIdx);
+            var curPolyObj = getPolyObj(pCur && pCur.polyIdx);
             var jA = self.toCartesian3(self._getJunctionBoxPos(pCur));
             var jB = self.toCartesian3(self._getJunctionBoxPos(pNext));
             if (jA && jB) {
-              var elevatedA = self.elevatePoint(jA, self.CONFIG.JUMPER_OFFSET, pCurBasis.normal);
-              var elevatedB = self.elevatePoint(jB, self.CONFIG.JUMPER_OFFSET, pCurBasis.normal);
+              var offA = self._effectiveSurfaceOffset(self.CONFIG.JUMPER_OFFSET, pCurBasis);
+              var offB = self._effectiveSurfaceOffset(self.CONFIG.JUMPER_OFFSET, pNextBasis);
+              var elevatedA = self.elevatePoint(jA, offA, pCurBasis.normal);
+              var elevatedB = self.elevatePoint(jB, offB, pNextBasis.normal);
               var directDist = Cesium.Cartesian3.distance(elevatedA, elevatedB);
 
               var jumperPts;
@@ -2208,12 +2357,20 @@
                 var footA = Cesium.Cartesian3.subtract(elevatedA, Cesium.Cartesian3.multiplyByScalar(upA, dropDistA, new Cesium.Cartesian3()), new Cesium.Cartesian3());
                 var footB = Cesium.Cartesian3.subtract(elevatedB, Cesium.Cartesian3.multiplyByScalar(upB, dropDistB, new Cesium.Cartesian3()), new Cesium.Cartesian3());
                 jumperPts = [elevatedA, footA, footB, elevatedB];
-              } else if (isRoofGapJump && pCurBasis && pCurBasis.uVec) {
-                var dispJ = Cesium.Cartesian3.subtract(elevatedB, elevatedA, new Cesium.Cartesian3());
-                var midJ = Cesium.Cartesian3.add(elevatedA, Cesium.Cartesian3.multiplyByScalar(pCurBasis.uVec, Cesium.Cartesian3.dot(dispJ, pCurBasis.uVec), new Cesium.Cartesian3()), new Cesium.Cartesian3());
-                jumperPts = self.detourAroundObstacles([elevatedA, midJ, elevatedB], pCurBasis, 0.52);
+              } else if (isRoofGapJump && sameFaldon && pCurBasis) {
+                var stepAxis = getPanelStepAxis(pCur, pCurBasis);
+                if (stepAxis) {
+                  var dispJ = Cesium.Cartesian3.subtract(elevatedB, elevatedA, new Cesium.Cartesian3());
+                  var midJ = Cesium.Cartesian3.add(elevatedA, Cesium.Cartesian3.multiplyByScalar(stepAxis, Cesium.Cartesian3.dot(dispJ, stepAxis), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+                  if (curPolyObj) midJ = self._clampPointToPolyBounds(midJ, curPolyObj, pCurBasis, 0.15);
+                  jumperPts = self.detourAroundObstacles([elevatedA, midJ, elevatedB], pCurBasis, 0.52, curPolyObj);
+                } else {
+                  jumperPts = self.detourAroundObstacles([elevatedA, elevatedB], pCurBasis, 0.45, curPolyObj);
+                }
               } else {
-                jumperPts = self.detourAroundObstacles([elevatedA, elevatedB], pCurBasis, 0.45);
+                jumperPts = sameFaldon
+                  ? self.detourAroundObstacles([elevatedA, elevatedB], pCurBasis, 0.45, curPolyObj)
+                  : [elevatedA, elevatedB];
               }
 
               var jLen = self.computePathLength(jumperPts);
@@ -2227,7 +2384,8 @@
               self._renderCablePrimitives(viewer, sState, jumperPts, {
                 name: 'Latiguillo ' + (isUndergroundTrench ? 'Subterráneo' : (isRoofGapJump ? 'Sobre Cubierta' : 'Intermódulo')) + ' ' + (p + 1) + '➔' + (p + 2) + ' String #' + (sIdx + 1),
                 colorHex: stringColor,
-                width: (isUndergroundTrench || isRoofGapJump) ? 4.2 : 3.5
+                width: (isUndergroundTrench || isRoofGapJump) ? 4.2 : 3.5,
+                surfaceNormal: (pCurBasis && pCurBasis.isVertical) ? pCurBasis.normal : null
               });
             }
           }
@@ -2237,16 +2395,15 @@
         // ── 5.1b NODOS CIRCULARES DE CONEXIÓN POR PLACA ───────────────────────
         for (var np = 0; np < sPanels.length; np++) {
           var npPanel = sPanels[np];
-          var npBasis = (np > 0 && typeof npPanel.polyIdx === 'number' && typeof rawPanels[0].polyIdx === 'number' && npPanel.polyIdx !== rawPanels[0].polyIdx)
-            ? self.getRoofOrthonormalBasis(self.toCartesian3(npPanel.center || (npPanel.corners && npPanel.corners[0])), npPanel.polyIdx)
-            : basis;
+          var npBasis = getPanelBasis(npPanel);
           var jNodePos = self.toCartesian3(self._getJunctionBoxPos(npPanel));
           if (jNodePos) {
-            var elNodePos = self.elevatePoint(jNodePos, self.CONFIG.JUMPER_OFFSET, npBasis.normal);
+            var elNodePos = self.elevatePoint(jNodePos, self._effectiveSurfaceOffset(self.CONFIG.JUMPER_OFFSET, npBasis), npBasis.normal);
             var nodeRole = (np === 0) ? 'start' : ((np === sPanels.length - 1) ? 'end' : 'mid');
             var connNode = self.addJunctionConnectionNode(viewer, elNodePos, {
               role: nodeRole,
-              ringColor: stringColor
+              ringColor: stringColor,
+              surfaceNormal: (npBasis && npBasis.isVertical) ? npBasis.normal : null
             });
             if (connNode) sState.dcCableEntities.push(connNode);
           }
@@ -2260,12 +2417,15 @@
           var isTrueLeapfrogShortTail = (activeTopo === 'leapfrog' && sPanels.length > 2 && termStartDist <= 2.6);
           if (isTrueLeapfrogShortTail) {
             // En leapfrog real, último y primer panel ya quedan contiguos: cerrar pareja sin duplicar 3ª línea sobre todo el vidrio
-            var elTailStart = self.elevatePoint(startPos, self.CONFIG.DC_RETURN_OFFSET, basis.normal);
-            var elTailEnd = self.elevatePoint(termPos, self.CONFIG.DC_RETURN_OFFSET, basis.normal);
+            var retOffTail = self._effectiveSurfaceOffset(self.CONFIG.DC_RETURN_OFFSET, basis);
+            var elTailStart = self.elevatePoint(startPos, retOffTail, basis.normal);
+            var elTailEnd = self.elevatePoint(termPos, retOffTail, basis.normal);
             returnPath = self.sanitizePositions([elTailEnd, elTailStart]);
           } else {
             var appendReturnSegment = function (targetPath, nextPt, prevPan, nextPan, curBasis) {
               var segBasis = curBasis || basis;
+              var segPolyObj = getPolyObj(nextPan && nextPan.polyIdx);
+              var isSameSegFaldon = (prevPan && nextPan && prevPan.polyIdx === nextPan.polyIdx);
               if (targetPath.length > 0) {
                 var prevPt = targetPath[targetPath.length - 1];
                 if (prevPan && nextPan && isSeparateGroundStructureJump(prevPan, nextPan)) {
@@ -2284,16 +2444,20 @@
                   targetPath.push(nextPt);
                   return;
                 }
-                if (segBasis && segBasis.uVec) {
+                if (isSameSegFaldon && segBasis) {
                   var segDist = Cesium.Cartesian3.distance(prevPt, nextPt);
                   if (segDist > 2.4) {
-                    var dispR = Cesium.Cartesian3.subtract(nextPt, prevPt, new Cesium.Cartesian3());
-                    var midR = Cesium.Cartesian3.add(prevPt, Cesium.Cartesian3.multiplyByScalar(segBasis.uVec, Cesium.Cartesian3.dot(dispR, segBasis.uVec), new Cesium.Cartesian3()), new Cesium.Cartesian3());
-                    var detR = self.detourAroundObstacles([prevPt, midR, nextPt], segBasis, 0.52);
-                    for (var dr = 1; dr < detR.length; dr++) targetPath.push(detR[dr]);
-                    return;
+                    var stepAxisR = getPanelStepAxis(prevPan || nextPan, segBasis);
+                    if (stepAxisR) {
+                      var dispR = Cesium.Cartesian3.subtract(nextPt, prevPt, new Cesium.Cartesian3());
+                      var midR = Cesium.Cartesian3.add(prevPt, Cesium.Cartesian3.multiplyByScalar(stepAxisR, Cesium.Cartesian3.dot(dispR, stepAxisR), new Cesium.Cartesian3()), new Cesium.Cartesian3());
+                      if (segPolyObj) midR = self._clampPointToPolyBounds(midR, segPolyObj, segBasis, 0.15);
+                      var detR = self.detourAroundObstacles([prevPt, midR, nextPt], segBasis, 0.52, segPolyObj);
+                      for (var dr = 1; dr < detR.length; dr++) targetPath.push(detR[dr]);
+                      return;
+                    }
                   }
-                  var detShort = self.detourAroundObstacles([prevPt, nextPt], segBasis, 0.45);
+                  var detShort = self.detourAroundObstacles([prevPt, nextPt], segBasis, 0.45, segPolyObj);
                   for (var ds = 1; ds < detShort.length; ds++) targetPath.push(detShort[ds]);
                   return;
                 }
@@ -2306,10 +2470,8 @@
               var rPanel = sPanels[r];
               var rPos = self.toCartesian3(self._getJunctionBoxPos(rPanel));
               if (rPos) {
-                var rBasis = (rPanel && typeof rPanel.polyIdx === 'number' && typeof rawPanels[0].polyIdx === 'number' && rPanel.polyIdx !== rawPanels[0].polyIdx)
-                  ? self.getRoofOrthonormalBasis(self.toCartesian3(rPanel.center || (rPanel.corners && rPanel.corners[0])), rPanel.polyIdx)
-                  : basis;
-                var elR = self.elevatePoint(rPos, self.CONFIG.DC_RETURN_OFFSET, rBasis.normal);
+                var rBasis = getPanelBasis(rPanel);
+                var elR = self.elevatePoint(rPos, self._effectiveSurfaceOffset(self.CONFIG.DC_RETURN_OFFSET, rBasis), rBasis.normal);
                 appendReturnSegment(returnPath, elR, prevRPanel, rPanel, rBasis);
                 prevRPanel = rPanel;
               }
@@ -2322,7 +2484,8 @@
             self._renderCablePrimitives(viewer, sState, returnPath, {
               name: (isTrueLeapfrogShortTail ? 'Cierre Par Anti-Bucle Leapfrog String #' : 'Retorno Compensado Anti-Bucle String #') + (sIdx + 1) + ' (UNE-EN 62305)',
               colorHex: self.CONFIG.COLOR_DC_RETURN,
-              width: 3.4
+              width: 3.4,
+              surfaceNormal: (basis && basis.isVertical) ? basis.normal : null
             });
           }
         }
@@ -2330,15 +2493,15 @@
         var targetForStringPos = (ctx.isParallelY && ctx.yBranchNodePos) ? ctx.yBranchNodePos : ctx.dcTargetPos;
         var targetForStringNeg = (ctx.isParallelY && ctx.yBranchNodeNeg) ? ctx.yBranchNodeNeg : ctx.dcTargetPos;
 
-        // ── 5.3 TIRADAS PRINCIPALES PAREADAS (HOMERUN EN BANDEJA PARALELA SEPARADA) ─
+        // ── 5.3 TIRADAS PRINCIPALES PAREADAS (HOMERUN EN BANDEJA PARALELA COMPACTA) ─
         var laneIndex = (sIdx % 6);
         var totalStrCount = (Array.isArray(allStrings) && allStrings.length > 0) ? allStrings.length : 1;
-        var stringBundleOffset = (laneIndex - Math.min(2.5, (totalStrCount - 1) / 2)) * 0.28;
+        var stringBundleOffset = (laneIndex - Math.min(2.5, (totalStrCount - 1) / 2)) * 0.065;
         var srcPolyIdxStr = (firstPanel && typeof firstPanel.polyIdx === 'number') ? firstPanel.polyIdx : null;
 
         var posPath = self.buildOrthogonalManhattanPath3D(startPos, targetForStringPos, {
           normalOffset: self.CONFIG.DC_POS_OFFSET + (sIdx % 2) * 0.012,
-          lateralOffset: stringBundleOffset + 0.09,
+          lateralOffset: stringBundleOffset + 0.025,
           descentPoint: descentPillar,
           sourcePolyIdx: srcPolyIdxStr,
           basis: basis,
@@ -2347,7 +2510,7 @@
 
         var negPath = self.buildOrthogonalManhattanPath3D(startPos, targetForStringNeg, {
           normalOffset: self.CONFIG.DC_NEG_OFFSET + (sIdx % 2) * 0.012,
-          lateralOffset: stringBundleOffset - 0.09,
+          lateralOffset: stringBundleOffset - 0.025,
           descentPoint: descentPillar,
           sourcePolyIdx: srcPolyIdxStr,
           isNeg: true,
@@ -2376,11 +2539,13 @@
           ctx.totalTrayM += localStub;
         }
 
+        var verticalSurfaceN = (basis && basis.isVertical) ? basis.normal : null;
         self._renderCablePrimitives(viewer, sState, posPath, {
           name: 'Acometida DC+ String #' + (sIdx + 1) + ' (Homerun Pareado)',
           colorHex: self.CONFIG.COLOR_DC_POS,
           width: 4.6,
-          radius: self.CONFIG.CABLE_RADIUS_DC
+          radius: self.CONFIG.CABLE_RADIUS_DC,
+          surfaceNormal: verticalSurfaceN
         }, {
           text: '⚡ String ' + (sIdx + 1) + ' (DC+/DC-) · ' + totalStrLen.toFixed(1) + ' m [Anti-Bucle]',
           borderColor: self.CONFIG.COLOR_DC_POS
@@ -2390,7 +2555,8 @@
           name: 'Acometida DC- String #' + (sIdx + 1) + ' (Homerun Pareado)',
           colorHex: self.CONFIG.COLOR_DC_NEG,
           width: 4.6,
-          radius: self.CONFIG.CABLE_RADIUS_DC
+          radius: self.CONFIG.CABLE_RADIUS_DC,
+          surfaceNormal: verticalSurfaceN
         });
 
         // ── 5.4 CONDUCTOR DE PUESTA A TIERRA EQUIPOTENCIAL DESDE ESTRUCTURA/PERFIL (ITC-BT-18) ──
@@ -2399,7 +2565,7 @@
         if (self._registerUniqueCluster(ctx.groundingClusterAnchors, groundStartPos, strRoofKey)) {
           var groundPath = self.buildOrthogonalManhattanPath3D(groundStartPos, ctx.dcTargetPos, {
             normalOffset: self.CONFIG.GROUND_OFFSET,
-            lateralOffset: stringBundleOffset + 0.18,
+            lateralOffset: stringBundleOffset + 0.08,
             descentPoint: descentPillar,
             sourcePolyIdx: srcPolyIdxStr,
             basis: basis,
@@ -2412,7 +2578,8 @@
             name: 'Bajante Principal Tierra Equipotencial Cu ' + ctx.earthSecMm2 + 'mm² (ITC-BT-18)',
             colorHex: self.CONFIG.COLOR_GROUNDING,
             width: 3.2,
-            radius: 0.010
+            radius: 0.010,
+            surfaceNormal: verticalSurfaceN
           });
         } else {
           ctx.totalGroundingM += railBondingM;
