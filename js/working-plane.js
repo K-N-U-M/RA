@@ -2064,10 +2064,15 @@ function wpAddPlanePoint(pos3D) {
     const bldList = (typeof buildings !== 'undefined' && Array.isArray(buildings))
       ? buildings
       : ((typeof window !== 'undefined' && Array.isArray(window.buildings)) ? window.buildings : []);
-    if (bldList.length > 0 && typeof Cesium !== 'undefined' && Cesium.Cartographic) {
-      const p1Carto = Cesium.Cartographic.fromCartesian(WP.planePts[0]);
-      if (p1Carto) {
-        const pt2D = { u: p1Carto.longitude, v: p1Carto.latitude };
+    if (bldList.length > 0 && planeData.tiltDeg <= 75 && typeof Cesium !== 'undefined' && Cesium.Cartographic) {
+      const cPts = [WP.planePts[0], WP.planePts[1], WP.planePts[2]]
+        .map(p => p ? Cesium.Cartographic.fromCartesian(p) : null)
+        .filter(Boolean);
+      if (cPts.length >= 3) {
+        const pt2D = {
+          u: (cPts[0].longitude + cPts[1].longitude + cPts[2].longitude) / 3,
+          v: (cPts[0].latitude + cPts[1].latitude + cPts[2].latitude) / 3
+        };
         for (let b = 0; b < bldList.length; b++) {
           const bld = bldList[b];
           if (bld && Array.isArray(bld.points) && bld.points.length >= 3) {

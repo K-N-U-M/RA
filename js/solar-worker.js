@@ -16,7 +16,7 @@ try {
   console.error('[solar-worker] Error cargando radiation-engine.js:', eRadImport);
 }
 try {
-  importScripts('polygon-shadow-math.js?v=20261126_f3');
+  importScripts('polygon-shadow-math.js?v=20261202_shd2');
 } catch (ePolyImport) {
   console.error('[solar-worker] Error cargando polygon-shadow-math.js:', ePolyImport);
 }
@@ -344,45 +344,77 @@ self.onmessage = async function(e) {
         const quads = [];
         if (hasObs && sDotN > 0.02) {
           const nz = Math.max(0.15, nVec.z || 1.0);
+          const maxObsShadowLen = 45.0; // Límite físico para evitar proyecciones infinitas
+          // Desplazamiento unitario de sombra en (U, V) por cada metro de altura vertical sobre el plano del faldón
+          const tPerM = nz / sDotN;
+          const dxPerM = -tPerM * sunVec.x;
+          const dyPerM = -tPerM * sunVec.y;
+          const dzPerM = 1.0 - tPerM * sunVec.z;
+          const dUPerM = dxPerM * uVec.x + dyPerM * uVec.y + dzPerM * uVec.z;
+          const dVPerM = dxPerM * vVec.x + dyPerM * vVec.y + dzPerM * vVec.z;
+          const magPerM = Math.hypot(dUPerM, dVPerM);
+
           faldon.obstacles2D.forEach(obs => {
             if (!obs || (obs.isBuilding ? !includeBuildings : !includeObstacles)) return;
-            const hObs = obs.height || 1.2;
-            const maxObsShadowLen = 45.0; // Límite físico para evitar proyecciones infinitas
-            const tRay = (hObs * nz) / sDotN;
-            let dx = -tRay * sunVec.x;
-            let dy = -tRay * sunVec.y;
-            let dz = hObs - tRay * sunVec.z;
-            const dMag = Math.hypot(dx, dy, dz);
-            if (dMag > maxObsShadowLen && dMag > 1e-4) {
-              const capScale = maxObsShadowLen / dMag;
-              dx *= capScale; dy *= capScale; dz *= capScale;
-            }
-            const dU = dx * uVec.x + dy * uVec.y + dz * uVec.z;
-            const dV = dx * vVec.x + dy * vVec.y + dz * vVec.z;
             const basePoly = obs.points2D || [];
-            if (basePoly.length >= 3) {
-              let obsCenterU = 0, obsCenterV = 0;
-              for (let bi = 0; bi < basePoly.length; bi++) {
-                obsCenterU += basePoly[bi].u;
-                obsCenterV += basePoly[bi].v;
-              }
-              obsCenterU /= basePoly.length;
-              obsCenterV /= basePoly.length;
-              const topPoly = basePoly.map(pt => ({ u: pt.u + dU, v: pt.v + dV }));
-              const hull = (typeof convexHull2D === 'function') ? convexHull2D([...basePoly, ...topPoly]) : null;
+            if (basePoly.length < 3) return;
+
+            const hObsFallback = obs.height || 1.2;
+            const vHeights = (Array.isArray(obs.vertexHeights) && obs.vertexHeights.length === basePoly.length)
+              ? obs.vertexHeights
+              : null;
+
+            let obsCenterU = 0, obsCenterV = 0;
+            for (let bi = 0; bi < basePoly.length; bi++) {
+              obsCenterU += basePoly[bi].u;
+              obsCenterV += basePoly[bi].v;
+            }
+            obsCenterU /= basePoly.length;
+            obsCenterV /= basePoly.length;
+
+            let anyCast = false;
+            const topPoly = basePoly.map((pt, idx) => {
+              const hV = vHeights ? Math.max(0, vHeights[idx] || 0) : Math.max(0, hObsFallback);
+              if (hV <= 0.02 || magPerM < 1e-5) return pt;
+              anyCast = true;
+              const rawLen = hV * magPerM;
+              const scale = (rawLen > maxObsShadowLen) ? (maxObsShadowLen / rawLen) : 1.0;
+              return {
+                u: pt.u + dUPerM * hV * scale,
+                v: pt.v + dVPerM * hV * scale
+              };
+            });
+            if (!anyCast) return;
+
+            if (basePoly.length <= 4 && typeof convexHull2D === 'function') {
+              const hull = convexHull2D([...basePoly, ...topPoly]);
               if (hull && hull.length >= 3) {
                 const q = precalcQuadAABB(hull);
                 q.obsCenterU = obsCenterU;
                 q.obsCenterV = obsCenterV;
                 quads.push(q);
-              } else {
-                for (let i = 0; i < basePoly.length; i++) {
-                  const next = (i + 1) % basePoly.length;
-                  const q = precalcQuadAABB([basePoly[i], basePoly[next], topPoly[next], topPoly[i]]);
-                  q.obsCenterU = obsCenterU;
-                  q.obsCenterV = obsCenterV;
-                  quads.push(q);
-                }
+                return;
+              }
+            }
+            // Polígonos >4 vértices (edificios en L / cóncavos) o fallback: proyectar caras laterales + tapa sin rellenar huecos cóncavos
+            if (typeof convexHull2D === 'function') {
+              const topHull = convexHull2D(topPoly);
+              if (topHull && topHull.length >= 3) {
+                const qt = precalcQuadAABB(topHull);
+                qt.obsCenterU = obsCenterU;
+                qt.obsCenterV = obsCenterV;
+                quads.push(qt);
+              }
+            }
+            for (let i = 0; i < basePoly.length; i++) {
+              const next = (i + 1) % basePoly.length;
+              const hA = vHeights ? (vHeights[i] || 0) : hObsFallback;
+              const hB = vHeights ? (vHeights[next] || 0) : hObsFallback;
+              if (hA > 0.02 || hB > 0.02) {
+                const q = precalcQuadAABB([basePoly[i], basePoly[next], topPoly[next], topPoly[i]]);
+                q.obsCenterU = obsCenterU;
+                q.obsCenterV = obsCenterV;
+                quads.push(q);
               }
             }
           });

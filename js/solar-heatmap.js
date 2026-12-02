@@ -975,7 +975,7 @@
         try { _activeHeatmapWorker.terminate(); } catch (_) {}
         _activeHeatmapWorker = null;
       }
-      worker = new Worker('js/solar-worker.js?v=20261119_shadow_fix3');
+      worker = new Worker('js/solar-worker.js?v=20261202_shd2');
       _activeHeatmapWorker = worker;
     } catch (err) {
       throw err;
@@ -1038,7 +1038,7 @@
           const invT = pInfo.invTransform || (pInfo.transform && typeof Cesium !== 'undefined' && Cesium.Matrix4 ? Cesium.Matrix4.inverse(pInfo.transform, new Cesium.Matrix4()) : null);
           const pNorm = pInfo.normal;
           obsList.forEach(obs => {
-            if (!obs || obs.deleted) return;
+            if (!obs || obs.deleted || obs.visible === false) return;
             let rawObsH = (typeof obs.h === 'number' ? obs.h : (obs.height || 1.2));
             if (obs.type === 'wind_turbine') {
               let turbineZ = 0;
@@ -1050,30 +1050,51 @@
               const mastH = Math.max(obs.mastHeight || rawObsH || 6.0, 1.0);
               rawObsH = (turbineZ + mastH) - roofZ;
               if (rawObsH <= 0.2) return;
-            } else {
-              // [AAA FÍSICA SOLAR] Evitar fuga de sombra entre vertientes opuestas:
-              // Calcular la cota real de la coronación del obstáculo respecto al plano inclinado del faldón activo.
-              if (invT && pNorm && typeof Cesium !== 'undefined' && Cesium.Cartesian3) {
-                let obsBaseC3 = obs.cartesian || null;
-                if (!obsBaseC3 && typeof getObstacleWorldBaseCorners3D === 'function') {
-                  const corners3D = getObstacleWorldBaseCorners3D(obs, 0.0);
-                  if (corners3D && corners3D.length > 0) obsBaseC3 = corners3D[0];
-                }
-                if (obsBaseC3) {
-                  const locBase = Cesium.Matrix4.multiplyByPoint(invT, obsBaseC3, new Cesium.Cartesian3());
-                  const signedDistToPlane = Cesium.Cartesian3.dot(locBase, pNorm);
-                  const upCos = Math.max(0.25, pNorm.z || 1.0);
-                  const effTopAbovePlane = signedDistToPlane + rawObsH * upCos;
-                  if (effTopAbovePlane <= effClearance + 0.12) return;
-                  rawObsH = Math.max(0.10, (effTopAbovePlane - effClearance) / upCos);
-                } else if (effClearance > 0) {
-                  if (rawObsH <= effClearance + 0.10) return;
-                  rawObsH = Math.max(0.10, rawObsH - effClearance);
-                }
-              } else if (effClearance > 0) {
-                if (rawObsH <= effClearance + 0.10) return;
-                rawObsH = Math.max(0.10, rawObsH - effClearance);
+              const ptsT = (typeof getObstaclePolygon2DForRoof === 'function')
+                ? getObstaclePolygon2DForRoof(obs, 0.0, pInfo)
+                : ((obs.points2D && obs.points2D[polyIdx]) || obs.poly2D);
+              if (ptsT && ptsT.length >= 3) {
+                obstacles2D.push({
+                  height: rawObsH,
+                  points2D: ptsT.map(pt => ({ u: pt.u, v: pt.v }))
+                });
               }
+              return;
+            }
+
+            // [AAA FÍSICA SOLAR] Proyectar las 4 esquinas superiores reales 3D del obstáculo sobre el plano inclinado:
+            // evita descartar muretes/casetones largos cuyo centro quede bajo la cumbrera mientras sus extremos sobresalen del alero.
+            if (typeof projectTopPoints3DToRoofPlane === 'function' && typeof getObstacleWorldBaseCorners3D === 'function' &&
+                typeof Cesium !== 'undefined' && Cesium.Cartesian3 && Cesium.Ellipsoid) {
+              const baseCorners3D = getObstacleWorldBaseCorners3D(obs, 0.0);
+              if (Array.isArray(baseCorners3D) && baseCorners3D.length >= 3) {
+                const topCorners3D = baseCorners3D.map(bc => {
+                  const upC = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(bc, new Cesium.Cartesian3());
+                  return Cesium.Cartesian3.add(bc, Cesium.Cartesian3.multiplyByScalar(upC, rawObsH, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+                });
+                const projObs = projectTopPoints3DToRoofPlane(topCorners3D, pInfo, effClearance);
+                if (projObs && projObs.points2D.length >= 3 && projObs.height > 0.05) {
+                  obstacles2D.push({
+                    height: projObs.height,
+                    vertexHeights: projObs.vertexHeights,
+                    points2D: projObs.points2D
+                  });
+                }
+                return;
+              }
+            }
+
+            // Fallback cuando no existen esquinas 3D del obstáculo
+            if (invT && pNorm && typeof Cesium !== 'undefined' && Cesium.Cartesian3 && obs.cartesian) {
+              const locBase = Cesium.Matrix4.multiplyByPoint(invT, obs.cartesian, new Cesium.Cartesian3());
+              const signedDistToPlane = Cesium.Cartesian3.dot(locBase, pNorm);
+              const upCos = Math.max(0.25, pNorm.z || 1.0);
+              const effTopAbovePlane = signedDistToPlane + rawObsH * upCos;
+              if (effTopAbovePlane <= effClearance + 0.08) return;
+              rawObsH = Math.max(0.10, (effTopAbovePlane - effClearance) / upCos);
+            } else if (effClearance > 0) {
+              if (rawObsH <= effClearance + 0.08) return;
+              rawObsH = Math.max(0.10, rawObsH - effClearance);
             }
             const pts = (typeof getObstaclePolygon2DForRoof === 'function')
               ? getObstaclePolygon2DForRoof(obs, 0.0, pInfo)
@@ -1099,6 +1120,7 @@
             if (bldObs && bldObs.points2D && bldObs.points2D.length >= 3 && bldObs.height > 0.05) {
               obstacles2D.push({
                 height: bldObs.height,
+                vertexHeights: Array.isArray(bldObs.vertexHeights) ? bldObs.vertexHeights.slice() : null,
                 points2D: bldObs.points2D.map(pt => ({ u: pt.u, v: pt.v })),
                 isBuilding: true,
                 buildingId: bld.id
@@ -1110,6 +1132,7 @@
                   if (seg && seg.points2D && seg.points2D.length >= 3 && seg.height > 0.05) {
                     obstacles2D.push({
                       height: seg.height,
+                      vertexHeights: Array.isArray(seg.vertexHeights) ? seg.vertexHeights.slice() : null,
                       points2D: seg.points2D.map(pt => ({ u: pt.u, v: pt.v })),
                       isBuilding: true,
                       isParapet: true,
