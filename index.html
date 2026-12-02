@@ -90,7 +90,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261201_est1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261202_ins1"></script>
+  <script defer src="js/working-plane.js?v=20261202_cat1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -135,7 +135,7 @@ window.RA_App = window.RA_App || {};
     .lucide { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; }
   </style>
 
-  <link rel="stylesheet" href="css/theme-neumorphic.css?v=20261201_ui4">
+  <link rel="stylesheet" href="css/theme-neumorphic.css?v=20261202_cat1">
   <link rel="stylesheet" href="css/responsive.css?v=20261130_orb1">
   <link rel="stylesheet" href="css/kinetic-motion.css?v=20261130_orb4">
 </head>
@@ -2688,30 +2688,22 @@ window.RA_App = window.RA_App || {};
 
 
 <div id="ra-equipment-catalog-modal" role="dialog" aria-modal="true" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);z-index:999999;align-items:center;justify-content:center;">
-  <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;width:860px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,0.8);overflow:hidden;color:#fff;">
+  <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;width:920px;max-width:95vw;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,0.8);overflow:hidden;color:#fff;">
     
     <!-- Cabecera del Modal -->
     <div style="padding:14px 20px;background:rgba(0,0,0,0.4);border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:18px;"><i data-lucide="settings" class="icon-sm"></i></span>
+        <span style="width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:rgba(232,162,4,0.12);color:#d97706;"><i data-lucide="settings" class="icon-sm"></i></span>
         <div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-weight:900;font-size:13px;color:#fff;letter-spacing:0.5px;">CATÁLOGO OFICIAL DE EQUIPOS FOTOVOLTAICOS</span>
-            <span class="card-tag" style="background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.35);color:#34d399;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:4px;display:inline-flex;align-items:center;gap:4px;" title="Fecha de último despliegue en producción / rama activa">
-              <i data-lucide="rocket" class="icon-sm" style="width:11px;height:11px;"></i> 
-            </span>
-          </div>
-          <div style="font-size: 10px;color:var(--text-slate-400);">Módulos Tier 1, Inversores, Baterías y Optimizadores / Microinversores</div>
+          <div style="font-weight:900;font-size:13px;color:#fff;letter-spacing:0.4px;">CATÁLOGO OFICIAL DE EQUIPOS FOTOVOLTAICOS</div>
+          <div style="font-size:10px;color:var(--text-slate-400);margin-top:1px;">Módulos Tier 1, Inversores, Baterías, Microinversores, Eólica y Estructuras</div>
         </div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button class="doc-mini-btn" onclick="resetEquipmentCatalogToDefault()" style="font-size: 10px;color:var(--text-slate-400);">↩ RESTAURAR FÁBRICA</button>
-        <button class="doc-modal-close" onclick="closeEquipmentCatalogModal()" aria-label="Cerrar catálogo de equipos"><i data-lucide="x" class="icon-sm"></i></button>
-      </div>
+      <button class="doc-modal-close" onclick="closeEquipmentCatalogModal()" aria-label="Cerrar catálogo de equipos"><i data-lucide="x" class="icon-sm"></i></button>
     </div>
 
-    <!-- Pestañas de Navegación del Catálogo (Sistema Dark CAD Segmented) -->
-    <div style="display:flex;gap:6px;padding:10px 16px;background:rgba(15,23,42,0.6);border-bottom:1px solid rgba(255,255,255,0.08);flex-wrap:wrap;align-items:center;">
+    <!-- Fila 1: Pestañas de Navegación del Catálogo (Carril Segmentado) -->
+    <div class="cat-tabs-track" style="display:flex;gap:5px;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.08);flex-wrap:wrap;align-items:center;">
       <button class="cat-nav-pill active" id="cat-tab-btn-modules" onclick="switchCatalogTab('modules')"><i data-lucide="sun" class="icon-sm"></i> MÓDULOS FV</button>
       <button class="cat-nav-pill" id="cat-tab-btn-inverters" onclick="switchCatalogTab('inverters')"><i data-lucide="zap" class="icon-sm"></i> INVERSORES</button>
       <button class="cat-nav-pill" id="cat-tab-btn-batteries" onclick="switchCatalogTab('batteries')"><i data-lucide="battery-charging" class="icon-sm"></i> BATERÍAS LFP</button>
@@ -2719,13 +2711,23 @@ window.RA_App = window.RA_App || {};
       <button class="cat-nav-pill" id="cat-tab-btn-wind_turbines" onclick="switchCatalogTab('wind_turbines')"><i data-lucide="wind" class="icon-sm"></i> AEROGENERADORES</button>
       <button class="cat-nav-pill" id="cat-tab-btn-structures" onclick="switchCatalogTab('structures')"><i data-lucide="layers" class="icon-sm"></i> ESTRUCTURAS</button>
       <button class="cat-nav-pill" id="cat-tab-btn-installation_costs" onclick="switchCatalogTab('installation_costs')"><i data-lucide="wrench" class="icon-sm"></i> INSTALACIÓN &amp; SOFT COSTS</button>
-      
-      <div style="width:1px;height:20px;background:rgba(255,255,255,0.12);margin:0 4px;"></div>
+    </div>
 
-      <button class="cat-nav-pill cat-nav-action action-add" id="cat-tab-btn-add_new" onclick="switchCatalogTab('add_new')"><i data-lucide="plus" class="icon-sm"></i> AÑADIR MANUAL</button>
-      <button class="cat-nav-pill cat-nav-action action-ai" id="cat-tab-btn-ai_import" onclick="switchCatalogTab('ai_import')"><i data-lucide="sparkles" class="icon-sm"></i> IMPORTAR CON IA</button>
-      <button class="cat-nav-pill cat-nav-action action-web" id="cat-tab-btn-ai_search" onclick="switchCatalogTab('ai_search')"><i data-lucide="globe" class="icon-sm"></i> BUSCADOR WEB IA</button>
-      <button class="cat-nav-pill cat-nav-action" id="cat-tab-btn-edit" onclick="switchCatalogTab('edit')" style="display:none;"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR EQUIPO</button>
+    <!-- Fila 2: Buscador Rápido + Acciones de Creación -->
+    <div class="cat-toolbar-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
+      <div id="cat-search-wrap" style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;max-width:340px;">
+        <div style="position:relative;flex:1;display:flex;align-items:center;">
+          <i data-lucide="search" class="icon-sm" style="position:absolute;left:9px;opacity:0.55;pointer-events:none;width:13px;height:13px;"></i>
+          <input type="text" id="cat-search-input" placeholder="Filtrar por marca, modelo o potencia..." oninput="if(typeof filterEquipmentCatalogRows==='function') filterEquipmentCatalogRows(this.value)" style="width:100%;padding:5px 10px 5px 28px;font-size:11px;border-radius:7px;" />
+        </div>
+        <span id="cat-search-count" style="font-size:10px;font-weight:700;opacity:0.65;white-space:nowrap;"></span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto;">
+        <button class="cat-nav-pill cat-nav-action action-add" id="cat-tab-btn-add_new" onclick="switchCatalogTab('add_new')"><i data-lucide="plus" class="icon-sm"></i> AÑADIR MANUAL</button>
+        <button class="cat-nav-pill cat-nav-action action-ai" id="cat-tab-btn-ai_import" onclick="switchCatalogTab('ai_import')"><i data-lucide="sparkles" class="icon-sm"></i> IMPORTAR CON IA</button>
+        <button class="cat-nav-pill cat-nav-action action-web" id="cat-tab-btn-ai_search" onclick="switchCatalogTab('ai_search')"><i data-lucide="globe" class="icon-sm"></i> BUSCADOR WEB IA</button>
+        <button class="cat-nav-pill cat-nav-action" id="cat-tab-btn-edit" onclick="switchCatalogTab('edit')" style="display:none;"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR EQUIPO</button>
+      </div>
     </div>
 
     <!-- Cuerpo con Tablas y Contenidos -->
@@ -3097,9 +3099,12 @@ window.RA_App = window.RA_App || {};
     </div>
 
     <!-- Pie del Modal -->
-    <div style="padding:10px 20px;background:rgba(0,0,0,0.5);border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;font-size: 10px;color:var(--text-slate-400);">
-      <span><i data-lucide="lock" class="icon-sm"></i> Los equipos personalizados se conservan localmente en tu navegador.</span>
-      <button class="doc-mini-btn" onclick="closeEquipmentCatalogModal()">CERRAR</button>
+    <div style="padding:10px 20px;background:rgba(0,0,0,0.5);border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;font-size: 10px;color:var(--text-slate-400);gap:10px;flex-wrap:wrap;">
+      <span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="lock" class="icon-sm"></i> Los equipos personalizados se conservan localmente en tu navegador.</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="doc-mini-btn" onclick="resetEquipmentCatalogToDefault()" style="font-size:10px;opacity:0.85;" title="Restablecer catálogo original de fábrica"><i data-lucide="rotate-ccw" class="icon-sm"></i> RESTAURAR FÁBRICA</button>
+        <button class="doc-mini-btn" onclick="closeEquipmentCatalogModal()" style="font-weight:800;">CERRAR</button>
+      </div>
     </div>
 
   </div>

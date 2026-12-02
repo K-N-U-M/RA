@@ -794,6 +794,17 @@
   border-color: rgba(163, 177, 198, 0.35) !important;
 }
 
+.cat-tabs-track {
+  background: var(--nm-surface-inset) !important;
+  box-shadow: var(--nm-shadow-in) !important;
+  border-color: rgba(163, 177, 198, 0.35) !important;
+}
+
+.cat-toolbar-row {
+  background: transparent !important;
+  border-color: rgba(163, 177, 198, 0.25) !important;
+}
+
 .cat-nav-pill {
   background: var(--nm-surface) !important;
   color: var(--nm-text-muted) !important;
@@ -805,8 +816,37 @@
   background: var(--nm-surface-elevated) !important;
   background-image: none !important;
   color: var(--nm-accent) !important;
-  border-color: rgba(232, 162, 4, 0.35) !important;
+  border-color: rgba(232, 162, 4, 0.45) !important;
   box-shadow: var(--nm-shadow-in) !important;
+}
+
+.cat-btn-icon {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.cat-btn-select,
+.cat-btn-apply {
+  min-width: 96px !important;
+  justify-content: center !important;
+}
+
+.cat-btn-active-row {
+  min-width: 96px !important;
+  justify-content: center !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #059669 !important;
+  border: 1px solid rgba(16, 185, 129, 0.45) !important;
+  font-weight: 800 !important;
+}
+
+.cat-row-active {
+  background: rgba(232, 162, 4, 0.08) !important;
 }
 
 .cat-table tbody tr:hover {
