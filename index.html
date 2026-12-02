@@ -90,11 +90,11 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261201_est1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261201_cad9"></script>
+  <script defer src="js/working-plane.js?v=20261202_ins1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
-  <script defer src="js/cad-events-controller.js?v=20261201_cad9"></script>
+  <script defer src="js/cad-events-controller.js?v=20261202_ins1"></script>
   <script defer src="js/cad-selection-suite.js?v=20261201_cad9"></script>
   <script defer src="js/cable-engine.js?v=20261201_lane1"></script>
   <script defer src="js/capture-mode.js?v=20261127_aaa1"></script>
@@ -1014,6 +1014,7 @@ window.RA_App = window.RA_App || {};
                   <button class="doc-mini-btn" onclick="wpStartMovePolyline(WP.selectedPolyIdx)" style="text-align:center;color:#38BDF8;background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.3);" title="Mover faldón con su contenido sobre el mismo plano"><i data-lucide="move" class="icon-sm"></i> MOVER</button>
                   <button class="doc-mini-btn" onclick="wpStartStampPolyline(WP.selectedPolyIdx)" style="text-align:center;color:var(--emerald-400);background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.3);" title="Duplicar faldón con su contenido (Ctrl+D)"><i data-lucide="copy" class="icon-sm"></i> DUPLICAR</button>
                 </div>
+                <button id="wp-btn-insert-poly-point" class="doc-mini-btn" onclick="wpStartInsertPolylinePoint(WP.selectedPolyIdx)" style="width:100%;text-align:center;margin-bottom:4px;color:#F59E0B;background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.35);font-weight:700;" title="Haz clic sobre cualquier borde o zona del faldón para añadir un nuevo punto"><i data-lucide="plus-circle" class="icon-sm"></i> AÑADIR PUNTO AL FALDÓN</button>
                 <button class="doc-mini-btn" onclick="wpDeleteSelectedPolyline()" style="display:none;width:100%;text-align:center;color:var(--rose-500);"><i data-lucide="trash-2" class="icon-sm"></i> BORRAR POLILÍNEA</button>
               </div>
 

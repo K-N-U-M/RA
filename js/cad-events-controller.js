@@ -548,6 +548,15 @@
       return;
     }
 
+    // Prioridad 1.6: Modo Añadir Punto al Faldón seleccionado
+    if (typeof WP !== "undefined" && WP && WP.mode === "insert-poly-vtx") {
+      const pos3D = get3DPosition(click.position);
+      if (typeof wpCommitInsertPolylinePoint === 'function') {
+        wpCommitInsertPolylinePoint(click.position, Cesium.defined(pos3D) ? pos3D : null);
+      }
+      return;
+    }
+
     if (typeof WP !== "undefined" && WP && WP.mode === "draw-poly") {
       // Cierre directo por clic en pantalla sobre el 1er vértice
       if (WP.activePolyPts && WP.activePolyPts.length >= 3) {
@@ -1030,6 +1039,9 @@
     if (typeof WP !== 'undefined' && WP && WP.mode === 'stamp-poly') {
       if (typeof wpCancelStampPolyline === 'function') wpCancelStampPolyline();
     }
+    if (typeof WP !== 'undefined' && WP && WP.mode === 'insert-poly-vtx') {
+      if (typeof wpCancelInsertPolylinePoint === 'function') wpCancelInsertPolylinePoint();
+    }
   }, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
   // --- DIRTY FLAG / RAF PATTERN PARA GIZMO (60 FPS LOCK) ---
   let _isGizmoDirty = false;
@@ -1315,6 +1327,16 @@
       const pos3D = get3DPosition(movement.endPosition);
       if (Cesium.defined(pos3D) && typeof wpUpdateStampPolylinePreview === 'function') {
         wpUpdateStampPolylinePreview(pos3D);
+      }
+      if (scene && scene.canvas) scene.canvas.style.cursor = 'crosshair';
+      return;
+    }
+
+    // Previsualización en tiempo real para Añadir Punto al Faldón
+    if (typeof WP !== 'undefined' && WP && WP.mode === 'insert-poly-vtx') {
+      const pos3D = get3DPosition(movement.endPosition);
+      if (typeof wpUpdateInsertPolylinePointPreview === 'function') {
+        wpUpdateInsertPolylinePointPreview(movement.endPosition, Cesium.defined(pos3D) ? pos3D : null);
       }
       if (scene && scene.canvas) scene.canvas.style.cursor = 'crosshair';
       return;
