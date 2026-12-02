@@ -1334,6 +1334,13 @@ function deleteUniversalSelectedObject() {
     deleteBuilding(target.id);
     return true;
   }
+  if (target.type === 'polyline' && typeof wpDeleteSelectedPolyline === 'function') {
+    if (typeof WP !== 'undefined' && WP && typeof target.polyIdx === 'number' && target.polyIdx >= 0) {
+      WP.selectedPolyIdx = target.polyIdx;
+    }
+    wpDeleteSelectedPolyline();
+    return true;
+  }
   if (target.type === 'panel' && typeof deleteSelectedPanel === 'function') {
     deleteSelectedPanel();
     return true;
