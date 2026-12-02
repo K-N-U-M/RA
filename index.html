@@ -4065,14 +4065,6 @@ window.RA_App = window.RA_App || {};
                 </div>
               </div>
             </div>
-            <div style="height:1px; background:rgba(255,255,255,0.05); margin:4px 0;"></div>
-            <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:4px 0;" title="Alterna entre escala relativa (verde = mejor módulo) y escala fija según % de pérdida">
-              <div style="display:flex;flex-direction:column;">
-                <span style="font-size:11px;font-weight:600;color:#e2e8f0;">Escala Relativa vs. Líder</span>
-                <span style="font-size:9.5px;color:#64748b;line-height:1.2;">Verde = mejor módulo (100%), Rojo = peor módulo</span>
-              </div>
-              <input type="checkbox" id="heatmap-relscale-toggle" style="accent-color:var(--emerald-500, #10b981);cursor:pointer;" onchange="if(window.ShadowSettings && typeof window.ShadowSettings.setRelativeColorScale === 'function') window.ShadowSettings.setRelativeColorScale(this.checked); else { window.raRelativeColorScale = this.checked; if(typeof wpReapplyHeatmapColors === 'function') wpReapplyHeatmapColors(); }">
-            </label>
           </div>
         </div>
         
