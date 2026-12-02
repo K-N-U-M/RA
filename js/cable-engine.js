@@ -2956,6 +2956,10 @@
           sState.dV_total_pct = Math.round((dVdcPctOpt + dVacPctOpt) * 100) / 100;
           sState.dcNonCompliantWarning = !engSSOT.isDcCompliant;
           sState.acNonCompliantWarning = !engSSOT.isAcCompliant;
+          sState.dcVoltageFail = (dVdcPctOpt > 1.5);
+          sState.acVoltageFail = (dVacPctOpt > 1.5);
+          sState.dcAmpacityFail = sState.dcNonCompliantWarning && !sState.dcVoltageFail;
+          sState.acAmpacityFail = sState.acNonCompliantWarning && !sState.acVoltageFail;
           sState.globalNonCompliantWarning = (sState.dV_total_pct > 2.5);
           sState.canonicalEngineering = engSSOT;
           if (sState.cableBreakdown) {
@@ -2974,18 +2978,25 @@
           if (statLacEl0) statLacEl0.textContent = (sState.L_ac_measured || 0).toFixed(1) + ' m';
           var statSecDcEl0 = document.getElementById('inverter-stat-sec-dc');
           if (statSecDcEl0) {
-            statSecDcEl0.textContent = sDcOpt + ' mm² · ΔV ' + dVdcPctOpt.toFixed(1) + '%' + (sState.dcNonCompliantWarning ? ' ⚠️ >1.5%' : '');
+            var dcSuffix0 = sState.dcVoltageFail ? ' (>1.5%)' : (sState.dcAmpacityFail ? ' (I > Iz)' : '');
+            statSecDcEl0.textContent = sDcOpt + ' mm² · ΔV ' + dVdcPctOpt.toFixed(1) + '%' + dcSuffix0;
             statSecDcEl0.style.color = sState.dcNonCompliantWarning ? '#ef4444' : '';
           }
           var statSecAcEl0 = document.getElementById('inverter-stat-sec-ac');
           if (statSecAcEl0) {
-            statSecAcEl0.textContent = sAcOpt + ' mm² · ΔV ' + dVacPctOpt.toFixed(1) + '%' + (sState.acNonCompliantWarning ? ' ⚠️ >1.5%' : '');
+            var acSuffix0 = sState.acVoltageFail ? ' (>1.5%)' : (sState.acAmpacityFail ? ' (I > Iz)' : '');
+            statSecAcEl0.textContent = sAcOpt + ' mm² · ΔV ' + dVacPctOpt.toFixed(1) + '%' + acSuffix0;
             statSecAcEl0.style.color = sState.acNonCompliantWarning ? '#ef4444' : '';
           }
           var statRebtBadge0 = document.getElementById('inverter-stat-rebt-badge');
           if (statRebtBadge0) {
-            if (sState.dcNonCompliantWarning || sState.acNonCompliantWarning) {
-              statRebtBadge0.textContent = '⚠️ ΔV > 1.5% NO CONFORME (DC ' + dVdcPctOpt.toFixed(1) + '% / AC ' + dVacPctOpt.toFixed(1) + '%)';
+            if (sState.dcVoltageFail || sState.acVoltageFail) {
+              statRebtBadge0.textContent = 'ΔV > 1.5% NO CONFORME (DC ' + dVdcPctOpt.toFixed(1) + '% / AC ' + dVacPctOpt.toFixed(1) + '%)';
+              statRebtBadge0.style.color = '#EF4444';
+              statRebtBadge0.style.background = 'rgba(239,68,68,0.15)';
+              statRebtBadge0.style.borderColor = 'rgba(239,68,68,0.35)';
+            } else if (sState.dcAmpacityFail || sState.acAmpacityFail) {
+              statRebtBadge0.textContent = 'Intensidad > Iz máx ' + sAcOpt + ' mm² (dividir en líneas paralelas)';
               statRebtBadge0.style.color = '#EF4444';
               statRebtBadge0.style.background = 'rgba(239,68,68,0.15)';
               statRebtBadge0.style.borderColor = 'rgba(239,68,68,0.35)';
@@ -3059,8 +3070,12 @@
         var dVMax = (2 * rho90 * lDcVal * iDcWorking) / sDcOpt;
         dVdcPctOpt = (dVMax / Math.max(vmpStr, 12.0)) * 100;
         sState.dcNonCompliantWarning = true;
+        sState.dcVoltageFail = (dVdcPctOpt > 1.5);
+        sState.dcAmpacityFail = !sState.dcVoltageFail;
       } else {
         sState.dcNonCompliantWarning = false;
+        sState.dcVoltageFail = false;
+        sState.dcAmpacityFail = false;
       }
 
       var numParallel = this.getDcTopologyInfo(strList.length).groups;
@@ -3095,8 +3110,8 @@
       var iAc = isMono ? (pAcKw * 1000) / (vAc * cosPAc) : (pAcKw * 1000) / (Math.sqrt(3) * vAc * cosPAc);
       var iAcDesign = 1.25 * iAc;
       var _elecSec = (global.RA && global.RA.Electrical && global.RA.Electrical.SECCIONES) || null;
-      var secAcAvail = (_elecSec && Array.isArray(_elecSec.ac)) ? _elecSec.ac : [2.5, 4, 6, 10, 16, 25, 35, 50, 70];
-      var imaxAcRVK  = (_elecSec && Array.isArray(_elecSec.acIz)) ? _elecSec.acIz : [29, 38, 49, 68, 91, 119, 146, 178, 226];
+      var secAcAvail = (_elecSec && Array.isArray(_elecSec.ac)) ? _elecSec.ac : [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
+      var imaxAcRVK  = (_elecSec && Array.isArray(_elecSec.acIz)) ? _elecSec.acIz : [29, 38, 49, 68, 91, 119, 146, 178, 226, 274, 317, 365, 417, 490];
       // La línea general AC hacia el contador es 1 único circuito colector (kGroupAcMain = 1.0);
       // cuando hay >1 inversor, las ramas individuales Inversor -> Subcuadro AC llevan kGroupAcBranch.
       var kGroupAcMain = 1.0;
@@ -3120,13 +3135,17 @@
       }
 
       if (!acCompliant) {
-        sAcOpt = secAcAvail[secAcAvail.length - 1]; // 70 mm²
+        sAcOpt = secAcAvail[secAcAvail.length - 1]; // 240 mm²
         var factorPhaseMax = isMono ? 2.0 : Math.sqrt(3);
         var dVaMax = factorPhaseMax * iAc * lAcVal * ((rho90 / sAcOpt) * cosPAc + xMeterAc * sinPAc);
         dVacPctOpt = (dVaMax / vAc) * 100;
         sState.acNonCompliantWarning = true;
+        sState.acVoltageFail = (dVacPctOpt > 1.5);
+        sState.acAmpacityFail = !sState.acVoltageFail;
       } else {
         sState.acNonCompliantWarning = false;
+        sState.acVoltageFail = false;
+        sState.acAmpacityFail = false;
       }
 
       var sAcBranchOpt = sAcOpt;
@@ -3173,20 +3192,27 @@
       if (statLacEl) statLacEl.textContent = (sState.L_ac_measured || 0).toFixed(1) + ' m';
       var statSecDcEl = document.getElementById('inverter-stat-sec-dc');
       if (statSecDcEl) {
-        statSecDcEl.textContent = sDcOpt + ' mm² · ΔV ' + dVdcPctOpt.toFixed(1) + '%' + (sState.dcNonCompliantWarning ? ' ⚠️ >1.5%' : '');
+        var dcSuffix = sState.dcVoltageFail ? ' (>1.5%)' : (sState.dcAmpacityFail ? ' (I > Iz)' : '');
+        statSecDcEl.textContent = sDcOpt + ' mm² · ΔV ' + dVdcPctOpt.toFixed(1) + '%' + dcSuffix;
         if (sState.dcNonCompliantWarning) statSecDcEl.style.color = '#ef4444';
         else statSecDcEl.style.color = '';
       }
       var statSecAcEl = document.getElementById('inverter-stat-sec-ac');
       if (statSecAcEl) {
-        statSecAcEl.textContent = sAcOpt + ' mm² · ΔV ' + dVacPctOpt.toFixed(1) + '%' + (sState.acNonCompliantWarning ? ' ⚠️ >1.5%' : '');
+        var acSuffix = sState.acVoltageFail ? ' (>1.5%)' : (sState.acAmpacityFail ? ' (I > Iz)' : '');
+        statSecAcEl.textContent = sAcOpt + ' mm² · ΔV ' + dVacPctOpt.toFixed(1) + '%' + acSuffix;
         if (sState.acNonCompliantWarning) statSecAcEl.style.color = '#ef4444';
         else statSecAcEl.style.color = '';
       }
       var statRebtBadge = document.getElementById('inverter-stat-rebt-badge');
       if (statRebtBadge) {
-        if (sState.dcNonCompliantWarning || sState.acNonCompliantWarning) {
-          statRebtBadge.textContent = '⚠️ ΔV > 1.5% NO CONFORME (DC ' + dVdcPctOpt.toFixed(1) + '% / AC ' + dVacPctOpt.toFixed(1) + '%)';
+        if (sState.dcVoltageFail || sState.acVoltageFail) {
+          statRebtBadge.textContent = 'ΔV > 1.5% NO CONFORME (DC ' + dVdcPctOpt.toFixed(1) + '% / AC ' + dVacPctOpt.toFixed(1) + '%)';
+          statRebtBadge.style.color = '#EF4444';
+          statRebtBadge.style.background = 'rgba(239,68,68,0.15)';
+          statRebtBadge.style.borderColor = 'rgba(239,68,68,0.35)';
+        } else if (sState.dcAmpacityFail || sState.acAmpacityFail) {
+          statRebtBadge.textContent = 'Intensidad > Iz máx ' + sAcOpt + ' mm² (dividir en líneas paralelas)';
           statRebtBadge.style.color = '#EF4444';
           statRebtBadge.style.background = 'rgba(239,68,68,0.15)';
           statRebtBadge.style.borderColor = 'rgba(239,68,68,0.35)';

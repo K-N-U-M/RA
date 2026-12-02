@@ -36,7 +36,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/ui-viewport-controls.js?v=20261130_orb3"></script>
   <script defer src="js/error-handler.js"></script>
 <script defer src="js/sanitizer.js?v=20261127_aaa1"></script>
-  <script defer src="js/project-config.js?v=20261130_cad3"></script>
+  <script defer src="js/project-config.js?v=20261202_chk1"></script>
   <script defer src="js/polygon-shadow-math.js?v=20261127_aaa1"></script>
   <script defer src="js/building-footprint-cad.js?v=20261130_cad8"></script>
   <script defer src="js/cable-routing-ui.js?v=20261127_aaa1"></script>
@@ -83,7 +83,7 @@ window.RA_App = window.RA_App || {};
 
 
   <script defer src="js/solar-materials.js?v=20261127_aaa1"></script>
-  <script defer src="js/electrical-engine.js?v=20261130_cad1"></script>
+  <script defer src="js/electrical-engine.js?v=20261202_chk1"></script>
   <script defer src="js/mppt-matrix-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/project-calcs.js?v=20261201_fin5"></script>
   <script defer src="js/undo-manager.js?v=20261201_del1"></script>
@@ -96,7 +96,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
   <script defer src="js/cad-events-controller.js?v=20261202_ins1"></script>
   <script defer src="js/cad-selection-suite.js?v=20261201_cad9"></script>
-  <script defer src="js/cable-engine.js?v=20261201_lane1"></script>
+  <script defer src="js/cable-engine.js?v=20261202_chk1"></script>
   <script defer src="js/capture-mode.js?v=20261127_aaa1"></script>
   <script defer src="js/measure-tool.js?v=20261127_aaa1"></script>
   <script defer src="js/project-hierarchy.js?v=20261201_cad9"></script>
@@ -1944,16 +1944,19 @@ window.RA_App = window.RA_App || {};
             <!-- CONTENEDOR DESPLEGABLE DE ALTERNATIVAS 1X VS NX -->
             <div id="step3-smart-inverter-recommendations" style="display:none;margin-bottom:6px;"></div>
 
-            <!-- CHECKLIST DE CONFORMIDAD RÁPIDA (ZERO-DOUBT) -->
-            <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size: 10px;">
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span style="font-weight:900;color:#fff;"><i data-lucide="check-circle-2" class="icon-sm" style="color:var(--emerald-400);"></i> CHECKLIST INGENIERÍA:</span>
+            <!-- CHECKLIST DE CONFORMIDAD RÁPIDA (ZERO-DOUBT + ACCIÓN 1-CLIC) -->
+            <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size: 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-weight:900;color:#fff;"><i data-lucide="check-circle-2" class="icon-sm" style="color:var(--emerald-400);"></i> CHECKLIST INGENIERÍA:</span>
+                </div>
+                <div style="display:flex;gap:5px;align-items:center;font-size: 10px;flex-wrap:wrap;">
+                  <span id="step4-chk-inverter" role="button" tabindex="0" onclick="if(typeof wpHandleChecklistBadgeClick==='function') wpHandleChecklistBadgeClick('inverter')" style="background:rgba(56,189,248,0.15);color:#38BDF8;padding:2px 6px;border-radius:4px;border:1px solid rgba(56,189,248,0.3);font-weight:700;cursor:pointer;"><i data-lucide="zap" class="icon-sm"></i> Inversor</span>
+                  <span id="step4-chk-strings" role="button" tabindex="0" onclick="if(typeof wpHandleChecklistBadgeClick==='function') wpHandleChecklistBadgeClick('strings')" style="background:rgba(245,158,11,0.15);color:var(--amber-400);padding:2px 6px;border-radius:4px;border:1px solid rgba(245,158,11,0.3);font-weight:700;cursor:pointer;"><i data-lucide="ruler" class="icon-sm"></i> Strings MPPT</span>
+                  <span id="step4-chk-rebt" role="button" tabindex="0" onclick="if(typeof wpHandleChecklistBadgeClick==='function') wpHandleChecklistBadgeClick('rebt')" style="background:rgba(16,185,129,0.15);color:#10B981;padding:2px 6px;border-radius:4px;border:1px solid rgba(16,185,129,0.3);font-weight:700;cursor:pointer;"><i data-lucide="shield-check" class="icon-sm"></i> REBT ≤ 1.5%</span>
+                </div>
               </div>
-              <div style="display:flex;gap:5px;align-items:center;font-size: 10px;">
-                <span id="step4-chk-inverter" style="background:rgba(56,189,248,0.15);color:#38BDF8;padding:2px 6px;border-radius:4px;border:1px solid rgba(56,189,248,0.3);font-weight:700;"><i data-lucide="zap" class="icon-sm"></i> Inversor</span>
-                <span id="step4-chk-strings" style="background:rgba(245,158,11,0.15);color:var(--amber-400);padding:2px 6px;border-radius:4px;border:1px solid rgba(245,158,11,0.3);font-weight:700;"><i data-lucide="ruler" class="icon-sm"></i> Strings MPPT</span>
-                <span id="step4-chk-rebt" style="background:rgba(16,185,129,0.15);color:#10B981;padding:2px 6px;border-radius:4px;border:1px solid rgba(16,185,129,0.3);font-weight:700;"><i data-lucide="shield-check" class="icon-sm"></i> REBT ≤ 1.5%</span>
-              </div>
+              <div id="step4-checklist-solutions-bar" style="display:none;flex-direction:column;gap:5px;padding-top:6px;border-top:1px dashed rgba(255,255,255,0.14);"></div>
             </div>
 
             <!-- BANDA SELECTORA MULTI-FALDÓN / SCOPE BAR CONTEXTUAL F1-FN -->

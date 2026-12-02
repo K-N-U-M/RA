@@ -983,11 +983,13 @@ function wpUpdateStep4Checklist() {
   const chkInv = document.getElementById('step4-chk-inverter');
   const chkStr = document.getElementById('step4-chk-strings');
   const chkRebt = document.getElementById('step4-chk-rebt');
-  if (!chkInv && !chkStr && !chkRebt) return;
+  const solBar = document.getElementById('step4-checklist-solutions-bar');
+  if (!chkInv && !chkStr && !chkRebt && !solBar) return;
 
   const cfg = window.solarProjectConfig || {};
   const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : ((typeof equipmentCatalog !== 'undefined') ? equipmentCatalog : null);
-  
+  const solItems = [];
+
   if (chkInv) {
     if (cfg.selectedTopology === 'microinverter') {
       const mi = catalog && catalog.microinverters && catalog.microinverters.find(i => i.id === cfg.selectedMicroinverterId);
@@ -997,36 +999,59 @@ function wpUpdateStep4Checklist() {
       chkInv.style.color = '#10B981';
       chkInv.style.background = 'rgba(16,185,129,0.15)';
       chkInv.style.borderColor = 'rgba(16,185,129,0.3)';
+      chkInv.title = 'Clic para ir al bloque de microinversores';
     } else {
-      const inv = catalog && catalog.inverters && catalog.inverters.find(i => i.id === cfg.selectedInverterId);
+      const inv = (catalog && catalog.inverters && catalog.inverters.find(i => i.id === cfg.selectedInverterId))
+        || (cfg.lastVirtualInverter && cfg.lastVirtualInverter.id === cfg.selectedInverterId ? cfg.lastVirtualInverter : null);
       const invCount = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.count) || 1;
       if (inv) {
-        chkInv.textContent = (invCount > 1 ? '✓ Inversores: ' + invCount + 'x ' + inv.kw + ' kW' : '✓ Inversor: ' + (inv.kw || 5.0) + ' kW');
-        chkInv.style.color = '#10B981';
-        chkInv.style.background = 'rgba(16,185,129,0.15)';
-        chkInv.style.borderColor = 'rgba(16,185,129,0.3)';
+        const isVirt = Boolean(inv.isVirtual);
+        chkInv.textContent = (isVirt ? 'Inversor (Ideal): ' : '✓ Inversor: ') + (invCount > 1 ? invCount + 'x ' : '') + (inv.kw || 5.0) + ' kW';
+        chkInv.style.color = isVirt ? '#F59E0B' : '#10B981';
+        chkInv.style.background = isVirt ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)';
+        chkInv.style.borderColor = isVirt ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.3)';
+        chkInv.title = isVirt ? 'Equipo auto-generado fuera de catálogo. Clic para añadirlo o elegir alternativa.' : 'Clic para revisar el inversor seleccionado';
       } else {
-        chkInv.textContent = '⚡ Inversor Pendiente';
+        chkInv.textContent = 'Inversor Pendiente';
         chkInv.style.color = '#F59E0B';
         chkInv.style.background = 'rgba(245,158,11,0.15)';
         chkInv.style.borderColor = 'rgba(245,158,11,0.3)';
+        chkInv.title = 'Clic para seleccionar inversor';
       }
     }
   }
 
+  let mpptConflicts = 0;
   if (chkStr) {
     if (cfg.selectedTopology === 'microinverter') {
-      chkStr.textContent = '✓ MLPE 2-en-1 (Sin Strings DC)';
+      chkStr.textContent = '✓ MLPE (Sin Strings DC)';
       chkStr.style.color = '#10B981';
       chkStr.style.background = 'rgba(16,185,129,0.15)';
       chkStr.style.borderColor = 'rgba(16,185,129,0.3)';
-      chkStr.title = '';
+      chkStr.title = 'Microinversores independientes por módulo';
+    } else if (cfg.selectedTopology === 'optimizer') {
+      chkStr.textContent = '✓ Optimizadores MLPE';
+      chkStr.style.color = '#10B981';
+      chkStr.style.background = 'rgba(16,185,129,0.15)';
+      chkStr.style.borderColor = 'rgba(16,185,129,0.3)';
+      chkStr.title = 'Optimizadores DC activos: permiten combinar orientaciones y longitudes distintas';
     } else if (cfg.mpptHomogeneity && !cfg.mpptHomogeneity.valid && cfg.mpptHomogeneity.violations && cfg.mpptHomogeneity.violations.length > 0) {
-      chkStr.textContent = '⚠️ Incompatibilidad MPPT (' + cfg.mpptHomogeneity.violations.length + ')';
+      mpptConflicts = cfg.mpptHomogeneity.violations.length;
+      chkStr.textContent = 'Incompatibilidad MPPT (' + mpptConflicts + ')';
       chkStr.style.color = '#EF4444';
       chkStr.style.background = 'rgba(239,68,68,0.15)';
-      chkStr.style.borderColor = 'rgba(239,68,68,0.3)';
-      chkStr.title = cfg.mpptHomogeneity.violations.map(v => v.msg).join('\n');
+      chkStr.style.borderColor = 'rgba(239,68,68,0.35)';
+      chkStr.title = cfg.mpptHomogeneity.violations.slice(0, 5).map(v => v.msg).join('\n') + '\n(Clic para ver soluciones)';
+      solItems.push(
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(239,68,68,0.10);border:1px solid rgba(239,68,68,0.32);border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#FCA5A5;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>' + mpptConflicts + ' choques MPPT:</b> Faldones distintos comparten canal.</span>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'optimizer\')" style="background:#F59E0B;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">+ Optimizadores DC</button>' +
+            '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'microinverter\')" style="background:#10B981;color:#fff;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Usar Microinversores</button>' +
+            '<button type="button" onclick="wpStepQuantity(\'inverters\', 1)" style="background:rgba(239,68,68,0.25);color:#FECACA;border:1px solid rgba(239,68,68,0.45);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer;">+1 Inversor</button>' +
+          '</div>' +
+        '</div>'
+      );
     } else {
       const limits = cfg.calculatedLimits;
       if (limits && limits.nMaxString >= (limits.nMinString || 5)) {
@@ -1034,13 +1059,13 @@ function wpUpdateStep4Checklist() {
         chkStr.style.color = '#10B981';
         chkStr.style.background = 'rgba(16,185,129,0.15)';
         chkStr.style.borderColor = 'rgba(16,185,129,0.3)';
-        chkStr.title = '';
+        chkStr.title = 'Ventana MPPT conforme';
       } else {
-        chkStr.textContent = '📏 Strings MPPT';
+        chkStr.textContent = 'Strings MPPT';
         chkStr.style.color = '#38BDF8';
         chkStr.style.background = 'rgba(56,189,248,0.15)';
         chkStr.style.borderColor = 'rgba(56,189,248,0.3)';
-        chkStr.title = '';
+        chkStr.title = 'Clic para inspeccionar strings';
       }
     }
   }
@@ -1053,32 +1078,121 @@ function wpUpdateStep4Checklist() {
       ? calculateGlobalVoltageDrop(dVdc, dVac)
       : { totalPct: Math.round((dVdc + dVac) * 100) / 100, valid: (dVdc + dVac) <= 2.5 };
     const totalDropPct = Number.isFinite(globalCheck.totalPct) ? globalCheck.totalPct : (dVdc + dVac);
-    const dcFail = Boolean((sState && sState.dcNonCompliantWarning) || (dVdc > 1.5));
-    const acFail = Boolean((sState && sState.acNonCompliantWarning) || (dVac > 1.5));
+    const dcVFail = Boolean((sState && sState.dcVoltageFail) || (dVdc > 1.5));
+    const acVFail = Boolean((sState && sState.acVoltageFail) || (dVac > 1.5));
+    const dcAmpFail = Boolean(sState && sState.dcAmpacityFail);
+    const acAmpFail = Boolean(sState && sState.acAmpacityFail);
+    const anyLegacyFail = Boolean(sState && (sState.dcNonCompliantWarning || sState.acNonCompliantWarning));
+    const voltageFail = dcVFail || acVFail;
+    const ampacityFail = !voltageFail && (dcAmpFail || acAmpFail || anyLegacyFail);
     const globalFail = Boolean((sState && sState.globalNonCompliantWarning) || !globalCheck.valid || (totalDropPct > 2.5));
-    // [AUD-2026 · H5/H6] Atribución canónica (el 1,5 % es criterio de proyecto) y sin código muerto.
-    if (dcFail || acFail) {
-      chkRebt.textContent = '⚠️ ΔV tramo > 1.5% (DC ' + dVdc.toFixed(1) + '% / AC ' + dVac.toFixed(1) + '%)';
+
+    if (voltageFail) {
+      chkRebt.textContent = 'ΔV tramo > 1.5% (DC ' + dVdc.toFixed(1) + '% / AC ' + dVac.toFixed(1) + '%)';
       chkRebt.style.color = '#EF4444';
       chkRebt.style.background = 'rgba(239,68,68,0.15)';
       chkRebt.style.borderColor = 'rgba(239,68,68,0.35)';
-      chkRebt.title = 'Caída de tensión en tramo supera el 1.5 % (criterio de proyecto · guía ITC-BT-40 / ITC-BT-19).';
-    } else if (globalFail) {
-      chkRebt.textContent = '⚠️ ΔV Total ' + totalDropPct.toFixed(1) + '% > 2.5%';
+      chkRebt.title = 'Caída de tensión en tramo supera el 1.5 % (criterio de proyecto). Clic para recalcular secciones.';
+      solItems.push(
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#FDE68A;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Caída de tensión alta:</b> Acerca cuadro/inversor o amplía sección de cable.</span>' +
+          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Secciones REBT</button>' +
+        '</div>'
+      );
+    } else if (ampacityFail) {
+      const curAcMm2 = (sState && sState.S_ac_recommended) ? sState.S_ac_recommended : 240;
+      chkRebt.textContent = 'Intensidad > Iz (' + curAcMm2 + ' mm² · ΔV OK)';
       chkRebt.style.color = '#F59E0B';
       chkRebt.style.background = 'rgba(245,158,11,0.15)';
       chkRebt.style.borderColor = 'rgba(245,158,11,0.35)';
-      chkRebt.title = 'La caída de tensión acumulada DC + AC (' + totalDropPct.toFixed(2) + '%) supera el 2.5 % (criterio de proyecto).';
+      chkRebt.title = 'La caída de tensión cumple (' + dVdc.toFixed(1) + '% / ' + dVac.toFixed(1) + '%), pero la corriente supera un único cable. Clic para recalcular.';
+      solItems.push(
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#FDE68A;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Corriente elevada:</b> ΔV cumple, pero requiere doble terna o líneas paralelas por inversor.</span>' +
+          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Cableado</button>' +
+        '</div>'
+      );
+    } else if (globalFail) {
+      chkRebt.textContent = 'ΔV Total ' + totalDropPct.toFixed(1) + '% > 2.5%';
+      chkRebt.style.color = '#F59E0B';
+      chkRebt.style.background = 'rgba(245,158,11,0.15)';
+      chkRebt.style.borderColor = 'rgba(245,158,11,0.35)';
+      chkRebt.title = 'La caída de tensión acumulada DC + AC (' + totalDropPct.toFixed(2) + '%) supera el 2.5 %. Clic para recalcular.';
+      solItems.push(
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#FDE68A;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>ΔV acumulada > 2.5%:</b> Recalcula secciones o reduce longitud de tirada.</span>' +
+          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Secciones</button>' +
+        '</div>'
+      );
     } else {
       chkRebt.textContent = '✓ ΔV ≤ 1.5% (Total ' + totalDropPct.toFixed(1) + '%)';
       chkRebt.style.color = '#10B981';
       chkRebt.style.background = 'rgba(16,185,129,0.15)';
       chkRebt.style.borderColor = 'rgba(16,185,129,0.3)';
-      chkRebt.title = '';
+      chkRebt.title = 'Cumple REBT (DC ' + dVdc.toFixed(1) + '% + AC ' + dVac.toFixed(1) + '%)';
+    }
+  }
+
+  if (solBar) {
+    if (solItems.length > 0) {
+      solBar.style.display = 'flex';
+      solBar.innerHTML = solItems.join('');
+    } else {
+      solBar.style.display = 'none';
+      solBar.innerHTML = '';
     }
   }
 }
 window.wpUpdateStep4Checklist = wpUpdateStep4Checklist;
+
+function wpApplyTopologyFixFromChecklist(topo) {
+  if (typeof step3SetTopology === 'function') {
+    step3SetTopology(topo);
+  }
+  if (typeof window.wpReassignStringsBalanced === 'function' && window.allRenderedPanels) {
+    try { window.wpReassignStringsBalanced(window.allRenderedPanels); } catch (_) {}
+  }
+  if (typeof window.wpCalculateAndRenderInverterCables === 'function') {
+    try { window.wpCalculateAndRenderInverterCables(); } catch (_) {}
+  }
+  wpUpdateStep4Checklist();
+  if (typeof window.showToast === 'function') {
+    const label = topo === 'microinverter' ? 'Microinversores MLPE' : 'Optimizadores DC';
+    window.showToast('SOLUCIÓN APLICADA', 'Topología cambiada a ' + label + '. Desbloqueados los conflictos MPPT.', 'success', 3200);
+  }
+}
+window.wpApplyTopologyFixFromChecklist = wpApplyTopologyFixFromChecklist;
+
+function wpFixRebtSectionFromChecklist() {
+  if (typeof window.wpCalculateAndRenderInverterCables === 'function') {
+    try { window.wpCalculateAndRenderInverterCables(); } catch (_) {}
+  }
+  wpUpdateStep4Checklist();
+  const rebtEl = document.getElementById('inverter-stat-rebt-badge') || document.getElementById('step4-sec-cableado');
+  if (rebtEl && typeof rebtEl.scrollIntoView === 'function') {
+    rebtEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+window.wpFixRebtSectionFromChecklist = wpFixRebtSectionFromChecklist;
+
+function wpHandleChecklistBadgeClick(kind) {
+  if (kind === 'inverter') {
+    const el = document.getElementById('step4-virtual-inverter-banner') || document.getElementById('step4-inverter-smart-assistant') || document.getElementById('step3-sel-inverter');
+    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (kind === 'strings') {
+    const solBar = document.getElementById('step4-checklist-solutions-bar');
+    const astEl = document.getElementById('step4-inverter-smart-assistant');
+    const target = (astEl && astEl.style.display !== 'none') ? astEl : (solBar || document.getElementById('step4-mppt-matrix-card'));
+    if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (kind === 'rebt') {
+    wpFixRebtSectionFromChecklist();
+  }
+}
+window.wpHandleChecklistBadgeClick = wpHandleChecklistBadgeClick;
 
 function _resolveProjectFieldTotals(catalog, mod, cfg, forcedCount, fallbackEst) {
   if (typeof window !== 'undefined' && window.RAModulesBreakdown && typeof window.RAModulesBreakdown.getEffectiveFieldTotals === 'function') {

@@ -26,8 +26,8 @@
     DV_MAX_TOTAL_PCT: 2.5,    // [C-02] Restricción vinculante DC+AC (criterio de proyecto)
     SEC_DC_AVAIL: [4, 6, 10, 16, 25, 35, 50, 70],
     IMAX_DC_ZZF:  [44, 58, 80, 107, 138, 171, 209, 256],
-    SEC_AC_AVAIL: [2.5, 4, 6, 10, 16, 25, 35, 50, 70],
-    IMAX_AC_RVK:  [29, 38, 49, 68, 91, 119, 146, 178, 226]
+    SEC_AC_AVAIL: [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240],
+    IMAX_AC_RVK:  [29, 38, 49, 68, 91, 119, 146, 178, 226, 274, 317, 365, 417, 490]
   };
 
   /**
@@ -2044,7 +2044,8 @@
     const isOversized = totalKwp < (totalInvNomKw * 0.50) && totalKwp >= 1.0;
 
     // Caso C: Incompatibilidad MPPT en Strings (IEC 62548) — BLOQUEO DE CONFIGURACIÓN
-    if (cfg.mpptHomogeneity && !cfg.mpptHomogeneity.valid && cfg.mpptHomogeneity.violations.length > 0) {
+    if (cfg.selectedTopology !== 'microinverter' && cfg.selectedTopology !== 'optimizer' && cfg.mpptHomogeneity && !cfg.mpptHomogeneity.valid && cfg.mpptHomogeneity.violations.length > 0) {
+      const vCount = cfg.mpptHomogeneity.violations.length;
       const v = cfg.mpptHomogeneity.violations[0];
       const mpptReq = Math.max(2, (currentInv.mppt || 1) + 1);
       const candidates = catalog.filter(inv => (inv.mppt || 1) >= mpptReq && (inv.kw * (inv.maxOverload || 1.35)) >= totalKwp);
@@ -2059,25 +2060,33 @@
         <div style="background:rgba(239,68,68,0.16);border:2px solid #EF4444;border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:0 0 12px rgba(239,68,68,0.25);">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <span style="font-size:10px;font-weight:900;color:#FCA5A5;display:flex;align-items:center;gap:4px;">
-              <i data-lucide="shield-alert" class="icon-sm"></i> ⛔ CONFIGURACIÓN BLOQUEADA (IEC 62548)
+              <i data-lucide="shield-alert" class="icon-sm"></i> CONFIGURACIÓN BLOQUEADA (IEC 62548)
             </span>
             <span class="card-tag" style="background:#EF4444;color:#fff;font-size: 9px;font-weight:900;">
-              CANAL MPPT ${v.mpptId}
+              ${vCount} CONFLICTO${vCount === 1 ? '' : 'S'} · MPPT ${v.mpptId}
             </span>
           </div>
           <div style="font-size: 10px;color:#FECACA;line-height:1.35;font-weight:600;">
             ${v.msg}
           </div>
           <div style="font-size: 9.5px;color:#CBD5E1;line-height:1.3;">
-            <b>Acción requerida para desbloquear Entrega (Paso 5):</b> Iguala el número de módulos por string en el faldón o añade canales MPPT independientes.
+            <b>Soluciones directas en 1 clic:</b> Usa optimizadores DC por módulo, microinversores independientes o divide en más canales MPPT.
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:2px;">
+            <button type="button" onclick="if(typeof wpApplyTopologyFixFromChecklist==='function') wpApplyTopologyFixFromChecklist('optimizer')" style="background:linear-gradient(135deg,#F59E0B,#D97706);border:none;color:#0F172A;font-size:9.5px;font-weight:900;padding:6px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;">
+              <i data-lucide="cpu" class="icon-sm"></i> Optimizadores DC
+            </button>
+            <button type="button" onclick="if(typeof wpApplyTopologyFixFromChecklist==='function') wpApplyTopologyFixFromChecklist('microinverter')" style="background:linear-gradient(135deg,#10B981,#059669);border:none;color:#fff;font-size:9.5px;font-weight:900;padding:6px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;">
+              <i data-lucide="grid" class="icon-sm"></i> Microinversores
+            </button>
           </div>
           ${bestInv && bestInv.id !== currentInv.id ? `
-            <button type="button" onclick="wpApplyRecommendedInverter('${bestInv.id}')" style="background:linear-gradient(135deg,#EF4444,#DC2626);border:none;color:#fff;font-size: 10px;font-weight:900;padding:6px 10px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 0 10px rgba(239,68,68,0.3);margin-top:2px;">
-              <i data-lucide="zap" class="icon-sm"></i> Cambiar a ${bestInv.brand} ${bestInv.kw} kW (${bestInv.mppt} MPPTs) en 1 Clic
+            <button type="button" onclick="wpApplyRecommendedInverter('${bestInv.id}')" style="background:rgba(239,68,68,0.25);border:1px solid #EF4444;color:#FECACA;font-size: 9.5px;font-weight:800;padding:5px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
+              <i data-lucide="zap" class="icon-sm"></i> Cambiar a ${bestInv.brand} ${bestInv.kw} kW (${bestInv.mppt} MPPTs)
             </button>
           ` : `
-            <button type="button" onclick="wpStepQuantity('inverters', 1)" style="background:linear-gradient(135deg,#EF4444,#DC2626);border:none;color:#fff;font-size: 10px;font-weight:900;padding:6px 10px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 0 10px rgba(239,68,68,0.3);margin-top:2px;">
-              <i data-lucide="plus-circle" class="icon-sm"></i> Añadir +1 Inversor para Habilitar Más Canales MPPT
+            <button type="button" onclick="wpStepQuantity('inverters', 1)" style="background:rgba(239,68,68,0.25);border:1px solid #EF4444;color:#FECACA;font-size: 9.5px;font-weight:800;padding:5px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
+              <i data-lucide="plus-circle" class="icon-sm"></i> Añadir +1 Inversor para más MPPTs
             </button>
           `}
         </div>
@@ -2756,8 +2765,8 @@
 
   const I_ac_design = 1.25 * I_ac;
   // [AUD-2026 · C-05] Misma fuente única que el tramo DC.
-  const SEC_AC_AVAIL = (_RA_SEC && Array.isArray(_RA_SEC.ac)) ? _RA_SEC.ac : [2.5, 4, 6, 10, 16, 25, 35, 50, 70];
-  const IMAX_AC_RVK  = (_RA_SEC && Array.isArray(_RA_SEC.acIz)) ? _RA_SEC.acIz : [29, 38, 49, 68, 91, 119, 146, 178, 226];
+  const SEC_AC_AVAIL = (_RA_SEC && Array.isArray(_RA_SEC.ac)) ? _RA_SEC.ac : [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
+  const IMAX_AC_RVK  = (_RA_SEC && Array.isArray(_RA_SEC.acIz)) ? _RA_SEC.acIz : [29, 38, 49, 68, 91, 119, 146, 178, 226, 274, 317, 365, 417, 490];
 
   let S_ac_opt = null;
   for (let i = 0; i < SEC_AC_AVAIL.length; i++) {
@@ -2962,7 +2971,13 @@
     rebtWarning: !isCompliantREBT ? (
       (dVdc_pct > 1.5)
         ? `REBT ITC-BT-40: Caída de tensión DC (${dVdc_pct.toFixed(2)}%) supera el 1.5% máximo permitido.`
-        : `REBT ITC-BT-40: Caída de tensión AC (${dVac_pct.toFixed(2)}%) supera el 1.5% máximo permitido.`
+        : ((dVac_pct > 1.5)
+            ? `REBT ITC-BT-40: Caída de tensión AC (${dVac_pct.toFixed(2)}%) supera el 1.5% máximo permitido.`
+            : (!isAcCompliant
+                ? `REBT ITC-BT-19: La corriente AC (${Math.round(I_ac_design)} A de diseño) supera la intensidad admisible de un único circuito de ${S_ac_opt} mm². Divide en líneas paralelas por inversor.`
+                : (!isDcCompliant
+                    ? `REBT ITC-BT-40: La corriente DC (${I_dc_design.toFixed(1)} A de diseño) supera la intensidad admisible del conductor de ${S_str_opt} mm².`
+                    : `REBT ITC-BT-40: Caída de tensión global DC+AC (${(dVdc_pct + dVac_pct).toFixed(2)}%) supera el 2.5% máximo.`)))
     ) : null,
     I_iga,
     dif_amp,
