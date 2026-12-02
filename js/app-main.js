@@ -3895,12 +3895,38 @@ function evaluateModuleLayouts(roof, module, cfg) {
 
       const hasWalkway = !!cfg.hasWalkway;
       const walkwayWidth = (typeof cfg.walkwayWidth === 'number') ? cfg.walkwayWidth : 0.80;
-      const midB = (bMin + bMax) / 2;
-      const canHaveWalkway = hasWalkway && ((bMax - bMin - 2 * setback) >= (walkwayWidth + 2 * halfB_base));
+      const walkwayInterval = (typeof cfg.walkwayInterval === 'number' && cfg.walkwayInterval > 0) ? cfg.walkwayInterval : 0;
+      const spanA = aMax - aMin - 2 * setback;
+      const spanB = bMax - bMin - 2 * setback;
+      const aisleCentersA = [];
+      const aisleCentersB = [];
+      if (hasWalkway) {
+        if (walkwayInterval > 0) {
+          if (spanB > walkwayInterval && spanB >= (walkwayWidth + 2 * halfB_base)) {
+            const nBlocksB = Math.ceil(spanB / walkwayInterval);
+            for (let k = 1; k < nBlocksB; k++) {
+              aisleCentersB.push((bMin + setback) + (k * spanB) / nBlocksB);
+            }
+          }
+          if (spanA > walkwayInterval && spanA >= (walkwayWidth + 2 * halfA_base)) {
+            const nBlocksA = Math.ceil(spanA / walkwayInterval);
+            for (let k = 1; k < nBlocksA; k++) {
+              aisleCentersA.push((aMin + setback) + (k * spanA) / nBlocksA);
+            }
+          }
+          // Fallback para cubiertas menores al intervalo configurado: 1 pasillo central
+          if (aisleCentersB.length === 0 && aisleCentersA.length === 0 && spanB >= (walkwayWidth + 2 * halfB_base)) {
+            aisleCentersB.push((bMin + bMax) / 2);
+          }
+        } else if (spanB >= (walkwayWidth + 2 * halfB_base)) {
+          aisleCentersB.push((bMin + bMax) / 2);
+        }
+      }
 
       for (let a = startA; a <= aMax - setback - halfA_base; a += rowPitch) {
+        if (aisleCentersA.length > 0 && aisleCentersA.some(cA => Math.abs(a - cA) < (walkwayWidth / 2 + halfA_base * 0.80))) continue;
         for (let b = startB; b <= bMax - setback - halfB_base; b += colPitch) {
-          if (canHaveWalkway && Math.abs(b - midB) < (walkwayWidth / 2 + halfB_base * 0.80)) continue;
+          if (aisleCentersB.length > 0 && aisleCentersB.some(cB => Math.abs(b - cB) < (walkwayWidth / 2 + halfB_base * 0.80))) continue;
           if (isEastWest) {
             for (const ewSign of [-1, 1]) {
               const ridgeOffset = ewSign * (halfA_base + 0.02);
@@ -5625,6 +5651,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
     panelFilter: defaultPanelFilter,
     hasWalkway: !!opts.hasWalkway,
     walkwayWidth: (typeof opts.walkwayWidth === 'number') ? opts.walkwayWidth : 0.80,
+    walkwayInterval: (typeof opts.walkwayInterval === 'number') ? opts.walkwayInterval : 0,
     filterCtx: {
       obstacles: obstacles,
       obsSetback: obsSetback,

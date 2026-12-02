@@ -48,21 +48,23 @@
     }
 
     const toast = document.createElement('div');
+    toast.className = 'ra-toast-card';
     toast.style.pointerEvents = 'auto';
     toast.style.display = 'flex';
     toast.style.alignItems = 'flex-start';
     toast.style.gap = '10px';
+    toast.style.width = 'min(92vw, 400px)';
     toast.style.padding = '10px 14px';
-    toast.style.borderRadius = '8px';
+    toast.style.borderRadius = '10px';
     toast.style.backdropFilter = 'blur(12px)';
     toast.style.webkitBackdropFilter = 'blur(12px)';
     toast.style.boxShadow = '6px 6px 14px rgba(163, 173, 188, 0.45), -6px -6px 14px rgba(255, 255, 255, 0.85)';
     toast.style.border = '1px solid rgba(255, 255, 255, 0.7)';
     toast.style.fontFamily = 'Inter, -apple-system, sans-serif';
     toast.style.color = '#382a21';
-    toast.style.transform = 'translateX(100%)';
+    toast.style.transform = 'translateY(-14px)';
     toast.style.opacity = '0';
-    toast.style.transition = 'all 0.28s cubic-bezier(0.16, 1, 0.3, 1)';
+    toast.style.transition = 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
     toast.style.cursor = 'pointer';
 
     let icon = '<i data-lucide="info" class="icon-sm"></i>';
@@ -100,9 +102,9 @@
     `;
 
     toast.onclick = () => {
-      toast.style.transform = 'translateX(100%)';
+      toast.style.transform = 'translateY(-14px)';
       toast.style.opacity = '0';
-      setTimeout(() => toast.remove(), 300);
+      setTimeout(() => toast.remove(), 260);
     };
 
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -112,25 +114,31 @@
         window.lucide.createIcons();
       }
     }
+
+    // Limitar pila a máximo 4 tarjetas de toast simultáneas
+    const existingCards = container.querySelectorAll('.ra-toast-card');
+    if (existingCards.length >= 4) {
+      existingCards[0].remove();
+    }
     container.appendChild(toast);
 
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => {
-        toast.style.transform = 'translateX(0)';
+        toast.style.transform = 'translateY(0)';
         toast.style.opacity = '1';
       });
     } else {
       setTimeout(() => {
-        toast.style.transform = 'translateX(0)';
+        toast.style.transform = 'translateY(0)';
         toast.style.opacity = '1';
       }, 16);
     }
 
     setTimeout(() => {
       if (toast.parentElement) {
-        toast.style.transform = 'translateX(100%)';
+        toast.style.transform = 'translateY(-14px)';
         toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
+        setTimeout(() => toast.remove(), 260);
       }
     }, duration);
   }
@@ -323,31 +331,92 @@
     }, delayMs || 600);
   }
 
-  // ── 3. ESTADO Y NOTIFICACIONES SUPERIORES (HUD) ─────────────────────────────
+  // ── 3. ESTADO Y NOTIFICACIONES UNIFICADAS EN CARRIL SUPERIOR CENTRAL ──────────
   function showStatus(msg, ms) {
-    const statusEl = document.getElementById('ra-status');
-    if (!statusEl) return;
-    const duration = (typeof ms === 'number' && ms > 0) ? ms : 5000;
-    const closeBtn = '<span onclick="hideStatus()" style="cursor:pointer; margin-left: 10px; padding-left: 10px; border-left: 1px solid #dfe3e8; font-size: 16px; line-height: 1; color: #57606a; display: flex; align-items: center;" title="Cerrar">&times;</span>';
+    const duration = (typeof ms === 'number' && ms > 0) ? ms : 4500;
     const raw = String(msg == null ? '' : msg);
     const safeMsg = raw
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
       .replace(/&lt;i\s+data-lucide=&quot;([a-z0-9-]+)&quot;(?:\s+class=&quot;([a-z0-9-\s]+)&quot;)?\s*&gt;&lt;\/i&gt;/gi, '<i data-lucide="$1" class="$2"></i>');
+
+    const container = document.getElementById('ra-toast-container');
+    if (container) {
+      let pill = document.getElementById('ra-unified-status-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'ra-unified-status-pill';
+        pill.className = 'ra-status-pill';
+        pill.style.pointerEvents = 'auto';
+        pill.style.display = 'flex';
+        pill.style.alignItems = 'center';
+        pill.style.gap = '8px';
+        pill.style.padding = '8px 14px';
+        pill.style.borderRadius = '999px';
+        pill.style.background = 'linear-gradient(135deg, rgba(243,245,248,0.96), rgba(235,237,240,0.96))';
+        pill.style.backdropFilter = 'blur(14px)';
+        pill.style.webkitBackdropFilter = 'blur(14px)';
+        pill.style.border = '1px solid rgba(255, 255, 255, 0.85)';
+        pill.style.boxShadow = '6px 6px 14px rgba(163, 173, 188, 0.42), -6px -6px 14px rgba(255, 255, 255, 0.85)';
+        pill.style.fontFamily = 'Inter, -apple-system, sans-serif';
+        pill.style.fontSize = '11.5px';
+        pill.style.fontWeight = '700';
+        pill.style.color = '#382a21';
+        pill.style.maxWidth = 'min(92vw, 440px)';
+        pill.style.transition = 'all 0.22s cubic-bezier(0.16, 1, 0.3, 1)';
+        pill.style.opacity = '0';
+        pill.style.transform = 'translateY(-10px)';
+        container.prepend(pill);
+      }
+
+      pill.innerHTML =
+        '<span style="display:flex;align-items:center;gap:6px;line-height:1.3;">' + safeMsg + '</span>' +
+        '<span onclick="hideStatus()" style="cursor:pointer;margin-left:6px;padding-left:8px;border-left:1px solid #cbd4e0;font-size:15px;line-height:1;color:#57606a;display:flex;align-items:center;" title="Cerrar">&times;</span>';
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        try {
+          window.lucide.createIcons({ root: pill });
+        } catch (e) {
+          window.lucide.createIcons();
+        }
+      }
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          pill.style.opacity = '1';
+          pill.style.transform = 'translateY(0)';
+        });
+      } else {
+        pill.style.opacity = '1';
+        pill.style.transform = 'translateY(0)';
+      }
+
+      const legacyStatusEl = document.getElementById('ra-status');
+      if (legacyStatusEl) legacyStatusEl.classList.remove('visible');
+
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(hideStatus, duration);
+      return;
+    }
+
+    // Fallback si no existe #ra-toast-container
+    const statusEl = document.getElementById('ra-status');
+    if (!statusEl) return;
+    const closeBtn = '<span onclick="hideStatus()" style="cursor:pointer; margin-left: 10px; padding-left: 10px; border-left: 1px solid #dfe3e8; font-size: 16px; line-height: 1; color: #57606a; display: flex; align-items: center;" title="Cerrar">&times;</span>';
     statusEl.innerHTML = '<div style="display:flex; align-items:center; gap:6px;">' + safeMsg + closeBtn + '</div>';
     statusEl.classList.add('visible');
-
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      try {
-        window.lucide.createIcons({ root: statusEl });
-      } catch (e) {
-        window.lucide.createIcons();
-      }
-    }
     clearTimeout(statusTimer);
     statusTimer = setTimeout(hideStatus, duration);
   }
 
   function hideStatus() {
+    clearTimeout(statusTimer);
+    const pill = document.getElementById('ra-unified-status-pill');
+    if (pill) {
+      pill.style.opacity = '0';
+      pill.style.transform = 'translateY(-10px)';
+      setTimeout(() => {
+        if (pill.parentElement && pill.style.opacity === '0') pill.remove();
+      }, 220);
+    }
     const statusEl = document.getElementById('ra-status');
     if (statusEl) statusEl.classList.remove('visible');
   }

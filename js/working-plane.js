@@ -4195,6 +4195,8 @@ function wpCommitStampPolyline(targetPos3D) {
     estructura: srcPoly.estructura ? JSON.parse(JSON.stringify(srcPoly.estructura)) : { tipo: 'coplanar', clearance: 0.05 },
     arrangementMode: srcPoly.arrangementMode || 'coplanar',
     hasWalkway: !!srcPoly.hasWalkway,
+    walkwayWidth: (typeof srcPoly.walkwayWidth === 'number') ? srcPoly.walkwayWidth : 0.80,
+    walkwayInterval: (typeof srcPoly.walkwayInterval === 'number') ? srcPoly.walkwayInterval : 0,
     obstacleSetback: srcPoly.obstacleSetback || 0,
     structureConfig: srcPoly.structureConfig ? JSON.parse(JSON.stringify(srcPoly.structureConfig)) : {},
     deletedPanels: (Array.isArray(srcPoly.deletedPanels) && srcPoly.deletedPanels.length > 0)
@@ -5099,14 +5101,53 @@ function wpPopulateFaldonCard() {
     btn.style.fontWeight  = isActive ? 'bold' : '';
   });
 
-  // ── Pasillo Central de Mantenimiento ──
+  // ── Pasillos de Mantenimiento (Periódico / RSCIEI) ──
   var walkwayBtn = document.getElementById('faldon-walkway-toggle-btn');
+  var walkwayCfg = document.getElementById('faldon-walkway-config');
+  var walkwayWSel = document.getElementById('faldon-walkway-width-sel');
+  var walkwayISel = document.getElementById('faldon-walkway-interval-sel');
+  var walkwayICustom = document.getElementById('faldon-walkway-interval-custom');
+  var walkwayDesc = document.getElementById('faldon-walkway-desc');
+  var hasW = !!poly.hasWalkway;
+  var wWidth = (typeof poly.walkwayWidth === 'number' && poly.walkwayWidth > 0) ? poly.walkwayWidth : 0.80;
+  var wInterval = (typeof poly.walkwayInterval === 'number' && poly.walkwayInterval >= 0) ? poly.walkwayInterval : 0;
+
   if (walkwayBtn) {
-    var hasW = !!poly.hasWalkway;
-    walkwayBtn.textContent = hasW ? '✓ SÍ (Pasillo 0.80m)' : 'NO (Cobertura total)';
+    walkwayBtn.textContent = hasW
+      ? ('✓ SÍ (' + wWidth.toFixed(2) + 'm · ' + (wInterval > 0 ? ('c/' + wInterval + 'm') : 'central') + ')')
+      : 'NO (Cobertura total)';
     walkwayBtn.style.color = hasW ? '#34D399' : 'var(--text-slate-400)';
     walkwayBtn.style.background = hasW ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.05)';
     walkwayBtn.style.borderColor = hasW ? 'rgba(16,185,129,0.4)' : '';
+  }
+  if (walkwayCfg) {
+    walkwayCfg.style.display = hasW ? 'flex' : 'none';
+  }
+  if (walkwayWSel) {
+    walkwayWSel.value = String(wWidth);
+  }
+  if (walkwayISel) {
+    var presetVals = ['0', '10', '15', '25', '45'];
+    var strI = String(Math.round(wInterval));
+    if (presetVals.indexOf(strI) !== -1) {
+      walkwayISel.value = strI;
+      if (walkwayICustom) walkwayICustom.style.display = 'none';
+    } else {
+      walkwayISel.value = 'custom';
+      if (walkwayICustom) {
+        walkwayICustom.style.display = 'inline-block';
+        walkwayICustom.value = String(wInterval);
+      }
+    }
+  }
+  if (walkwayDesc) {
+    if (!hasW) {
+      walkwayDesc.textContent = 'Cobertura total sin pasillos internos de mantenimiento.';
+    } else if (wInterval > 0) {
+      walkwayDesc.textContent = 'Pasillos de ' + wWidth.toFixed(2) + ' m cada ≤ ' + wInterval + ' m en ambos ejes (islas máx. ' + wInterval + '×' + wInterval + ' m).';
+    } else {
+      walkwayDesc.textContent = '1 pasillo central libre de ' + wWidth.toFixed(2) + ' m para paso y limpieza.';
+    }
   }
 
   // ── Controles personalizados (sliders) ──
@@ -5540,6 +5581,7 @@ function wpGetFaldonOrientationComparison(poly) {
             (poly.moduleId || '') + '_' +
             (poly.hasWalkway ? 'w1' : 'w0') + '_' +
             (poly.walkwayWidth || 0.8) + '_' +
+            (typeof poly.walkwayInterval === 'number' ? poly.walkwayInterval : 0) + '_' +
             (poly.obstacleSetback || 0) + '_' +
             (poly.lockRowPitch ? ('lk' + (poly.lockedRowPitchM || 1)) : 'lk0') + '_' +
             ((poly.estructura && poly.estructura.tipo) || '');
@@ -5608,38 +5650,88 @@ function wpGetFaldonOrientationComparison(poly) {
 }
 window.wpGetFaldonOrientationComparison = wpGetFaldonOrientationComparison;
 
-function wpTogglePolyWalkway(polyIdx) {
-  var pIdx = (typeof polyIdx === 'number' && polyIdx >= 0) ? polyIdx : WP.selectedPolyIdx;
-  if (!WP.polylines || !WP.polylines[pIdx]) return;
-  var poly = WP.polylines[pIdx];
-  poly.hasWalkway = !poly.hasWalkway;
-  if (poly.hasWalkway && !poly.walkwayWidth) poly.walkwayWidth = 0.80;
-
+function _wpRefreshFaldonWalkway(poly, statusMsg) {
   if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) {
     roofPanelsCache.sig = '';
   }
   var fnInfo = (typeof computeSinglePolylineRoofInfo === 'function')
     ? computeSinglePolylineRoofInfo
     : (typeof window !== 'undefined' && typeof window.computeSinglePolylineRoofInfo === 'function' ? window.computeSinglePolylineRoofInfo : null);
-  if (fnInfo) {
+  if (fnInfo && poly) {
     poly.roofInfo = fnInfo(poly.points, poly);
   }
   if (typeof window.wpInvalidateHeatmap === 'function') {
-    window.wpInvalidateHeatmap(poly.hasWalkway ? 'Pasillo de mantenimiento activado (0.80m)' : 'Pasillo de mantenimiento desactivado');
+    window.wpInvalidateHeatmap(statusMsg || 'Configuración de pasillos actualizada');
   }
   if (typeof wpFastRenderSimulatedPanels === 'function') wpFastRenderSimulatedPanels();
   wpPopulateFaldonCard();
   if (typeof wpUpdateStep3UI === 'function') wpUpdateStep3UI();
+}
 
-  showStatus(poly.hasWalkway ? '🚶 PASILLO CENTRAL DE MANTENIMIENTO (0.80m) ACTIVADO' : 'PASILLO CENTRAL DESACTIVADO (COBERTURA TOTAL)', 2200);
+function wpTogglePolyWalkway(polyIdx) {
+  var pIdx = (typeof polyIdx === 'number' && polyIdx >= 0) ? polyIdx : WP.selectedPolyIdx;
+  if (!WP.polylines || !WP.polylines[pIdx]) return;
+  var poly = WP.polylines[pIdx];
+  poly.hasWalkway = !poly.hasWalkway;
+  if (poly.hasWalkway) {
+    if (!poly.walkwayWidth) poly.walkwayWidth = 0.80;
+    if (typeof poly.walkwayInterval !== 'number') poly.walkwayInterval = 15;
+  }
+
+  var msg = poly.hasWalkway
+    ? ('Pasillo activado (' + poly.walkwayWidth.toFixed(2) + 'm' + (poly.walkwayInterval > 0 ? ', cada ' + poly.walkwayInterval + 'm' : ', central') + ')')
+    : 'Pasillo de mantenimiento desactivado';
+  _wpRefreshFaldonWalkway(poly, msg);
+  showStatus(poly.hasWalkway ? ('🚶 ' + msg.toUpperCase()) : 'PASILLOS DESACTIVADOS (COBERTURA TOTAL)', 2200);
 }
 window.wpTogglePolyWalkway = wpTogglePolyWalkway;
+
+function wpSetPolyWalkwayConfig(polyIdx, widthM, intervalM) {
+  var pIdx = (typeof polyIdx === 'number' && polyIdx >= 0) ? polyIdx : WP.selectedPolyIdx;
+  if (!WP.polylines || !WP.polylines[pIdx]) return;
+  var poly = WP.polylines[pIdx];
+  if (typeof widthM === 'number' && !isNaN(widthM)) {
+    poly.walkwayWidth = Math.max(0.40, Math.min(3.00, widthM));
+  }
+  if (typeof intervalM === 'number' && !isNaN(intervalM)) {
+    poly.walkwayInterval = intervalM <= 0 ? 0 : Math.max(4, Math.min(120, Math.round(intervalM)));
+  }
+  poly.hasWalkway = true;
+  var w = (typeof poly.walkwayWidth === 'number') ? poly.walkwayWidth : 0.80;
+  var iv = (typeof poly.walkwayInterval === 'number') ? poly.walkwayInterval : 0;
+  var msg = 'Pasillos: ' + w.toFixed(2) + 'm · ' + (iv > 0 ? ('cada ' + iv + 'm') : '1 central');
+  _wpRefreshFaldonWalkway(poly, msg);
+  showStatus('🚶 ' + msg.toUpperCase(), 2000);
+}
+window.wpSetPolyWalkwayConfig = wpSetPolyWalkwayConfig;
+
+function wpOnWalkwayIntervalSelect(polyIdx, val) {
+  var customInput = document.getElementById('faldon-walkway-interval-custom');
+  if (val === 'custom') {
+    if (customInput) {
+      customInput.style.display = 'inline-block';
+      customInput.focus();
+      var num = parseFloat(customInput.value);
+      if (!isNaN(num) && num >= 4) {
+        wpSetPolyWalkwayConfig(polyIdx, null, num);
+      }
+    }
+    return;
+  }
+  if (customInput) customInput.style.display = 'none';
+  var parsed = parseFloat(val);
+  if (!isNaN(parsed)) {
+    wpSetPolyWalkwayConfig(polyIdx, null, parsed);
+  }
+}
+window.wpOnWalkwayIntervalSelect = wpOnWalkwayIntervalSelect;
 
 function wpApplyPolyWalkwayToAll(polyIdx) {
   var pIdx = (typeof polyIdx === 'number' && polyIdx >= 0) ? polyIdx : WP.selectedPolyIdx;
   if (!WP.polylines || !WP.polylines[pIdx]) return;
   var state = !!WP.polylines[pIdx].hasWalkway;
   var width = WP.polylines[pIdx].walkwayWidth || 0.80;
+  var interval = (typeof WP.polylines[pIdx].walkwayInterval === 'number') ? WP.polylines[pIdx].walkwayInterval : 0;
   var fnInfo = (typeof computeSinglePolylineRoofInfo === 'function')
     ? computeSinglePolylineRoofInfo
     : (typeof window !== 'undefined' && typeof window.computeSinglePolylineRoofInfo === 'function' ? window.computeSinglePolylineRoofInfo : null);
@@ -5648,6 +5740,7 @@ function wpApplyPolyWalkwayToAll(polyIdx) {
     if (p) {
       p.hasWalkway = state;
       p.walkwayWidth = width;
+      p.walkwayInterval = interval;
       if (fnInfo) {
         p.roofInfo = fnInfo(p.points, p);
       }
@@ -5658,7 +5751,10 @@ function wpApplyPolyWalkwayToAll(polyIdx) {
   wpPopulateFaldonCard();
   if (typeof wpUpdateStep3UI === 'function') wpUpdateStep3UI();
   if (typeof showToast === 'function') {
-    showToast('PASILLOS PROPAGADOS', (state ? 'Pasillo de 0.80m aplicado a todos los faldones.' : 'Pasillos desactivados en todos los faldones.'), 'info', 2500);
+    var desc = state
+      ? ('Pasillos de ' + width.toFixed(2) + 'm (' + (interval > 0 ? 'cada ' + interval + 'm' : 'central') + ') aplicados a todos los faldones.')
+      : 'Pasillos desactivados en todos los faldones.';
+    showToast('PASILLOS PROPAGADOS', desc, 'info', 2500);
   }
 }
 window.wpApplyPolyWalkwayToAll = wpApplyPolyWalkwayToAll;
