@@ -1103,6 +1103,21 @@
                 isBuilding: true,
                 buildingId: bld.id
               });
+            } else if (typeof getBuildingParapetObstacles2DForRoof === 'function') {
+              const parapetSegs = getBuildingParapetObstacles2DForRoof(bld, pInfo, poly);
+              if (Array.isArray(parapetSegs) && parapetSegs.length > 0) {
+                parapetSegs.forEach(seg => {
+                  if (seg && seg.points2D && seg.points2D.length >= 3 && seg.height > 0.05) {
+                    obstacles2D.push({
+                      height: seg.height,
+                      points2D: seg.points2D.map(pt => ({ u: pt.u, v: pt.v })),
+                      isBuilding: true,
+                      isParapet: true,
+                      buildingId: bld.id
+                    });
+                  }
+                });
+              }
             }
           });
         }

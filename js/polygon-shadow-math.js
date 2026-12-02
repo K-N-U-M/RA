@@ -104,7 +104,11 @@ function getBuildingPolygon2DForRoof(building, roof, poly) {
   avgBaseHeight /= rawCartoList.length;
 
   const bldHeight = Math.max(building.height || 6.0, 1.0);
-  const coronacionHeight = avgBaseHeight + bldHeight;
+  const rType = building.roofType || 'flat';
+  const parH = (typeof building.parapetHeight === 'number' && building.parapetHeight > 0) ? building.parapetHeight : 0;
+  const hasParapet = parH > 0.05 && (rType === 'flat' || rType === 'l_shape');
+  const roofHeight = avgBaseHeight + bldHeight;
+  const coronacionHeight = roofHeight + (hasParapet ? parH : 0);
 
   let roofZ = avgBaseHeight;
   let roofCenterCarto = null;
@@ -147,7 +151,7 @@ function getBuildingPolygon2DForRoof(building, roof, poly) {
     const bldPoly2D = rawCartoList.map(c => ({ u: c.longitude, v: c.latitude }));
     if (typeof isPointInPolygon2D === 'function' && isPointInPolygon2D(roofPt2D, bldPoly2D)) {
       // Si la cota de la cubierta está a la coronación o por encima del edificio (con holgura de 2.5m hacia abajo o cualquier altura superior)
-      if (roofZ >= (coronacionHeight - 2.5)) {
+      if (roofZ >= (roofHeight - 2.5)) {
         isSameBuilding = true;
       }
     }
@@ -155,12 +159,12 @@ function getBuildingPolygon2DForRoof(building, roof, poly) {
 
   let effectiveHeight = 0;
   if (isSameBuilding) {
-    // Un edificio jamás arroja sombra masiva sobre los paneles de su propia cubierta superior.
-    // Solo un parapeto o casetón perimetral proyecta sombras locales internas, si se modela como obstáculo.
+    // El volumen macizo del edificio no sombrea su propia cubierta superior;
+    // sus petos/pretiles perimetrales se proyectan de forma independiente mediante getBuildingParapetObstacles2DForRoof.
     return null;
   } else {
     // Para un edificio colindante o vecino, la altura efectiva que arroja sombra sobre este tejado
-    // es la diferencia entre la coronación del edificio vecino y la cota de la cubierta baja
+    // es la diferencia entre la coronación (incluyendo pretil si existe) y la cota de la cubierta baja
     effectiveHeight = coronacionHeight - roofZ;
   }
 
@@ -218,38 +222,267 @@ function getBuildingPolygon2DForRoof(building, roof, poly) {
   };
 }
 
+/**
+ * Extrae los muros perimetrales del pretil/peto de un edificio de cubierta plana (o L plana/mixta)
+ * como obstáculos lineales 2D en el plano local (U, V) del faldón para el motor de sombras y heatmap.
+ */
+function getBuildingParapetObstacles2DForRoof(building, roof, poly) {
+  if (!building || !building.points || building.points.length < 3 || !roof) return [];
+
+  const rType = building.roofType || 'flat';
+  const lDesign = (building.lParams && building.lParams.roofDesign) || building.lRoofDesign || '';
+  const rendersParapet = (rType === 'flat') || (rType === 'l_shape' && (lDesign === 'l_stepped' || lDesign === 'l_mixed' || lDesign === 'l_flat'));
+  if (!rendersParapet) return [];
+
+  const parH = (typeof building.parapetHeight === 'number' && building.parapetHeight > 0) ? building.parapetHeight : 0;
+  if (parH <= 0.05) return [];
+
+  // Descartar planos verticales de fachada (el pretil de coronación no proyecta sombras 2D sobre la fachada vertical)
+  const pNorm = roof.normal || null;
+  if ((pNorm && Math.abs(pNorm.z) < 0.25) || (typeof roof.tiltDeg === 'number' && roof.tiltDeg > 75)) {
+    return [];
+  }
+
+  // Deduplicar vértices y garantizar orientación CCW (idéntico a buildings.js)
+  const rawCartos = [];
+  for (let i = 0; i < building.points.length; i++) {
+    const p = building.points[i];
+    if (!p) continue;
+    const c = Cesium.Cartographic.fromCartesian(p);
+    if (!c || !isFinite(c.longitude) || !isFinite(c.latitude)) continue;
+    if (rawCartos.length > 0) {
+      const prev = rawCartos[rawCartos.length - 1];
+      if (Math.hypot(c.longitude - prev.longitude, c.latitude - prev.latitude) < 1e-7) continue;
+    }
+    rawCartos.push(c);
+  }
+  if (rawCartos.length > 2) {
+    const first = rawCartos[0], last = rawCartos[rawCartos.length - 1];
+    if (Math.hypot(first.longitude - last.longitude, first.latitude - last.latitude) < 1e-7) rawCartos.pop();
+  }
+  if (rawCartos.length < 3) return [];
+
+  let signedArea = 0;
+  for (let i = 0; i < rawCartos.length; i++) {
+    const j = (i + 1) % rawCartos.length;
+    signedArea += (rawCartos[i].longitude * rawCartos[j].latitude - rawCartos[j].longitude * rawCartos[i].latitude);
+  }
+  if (signedArea < 0) rawCartos.reverse();
+
+  let avgBaseHeight = 0;
+  rawCartos.forEach(c => { avgBaseHeight += (c.height || 0); });
+  avgBaseHeight /= rawCartos.length;
+
+  const bldHeight = Math.max(building.height || 6.0, 1.0);
+  const roofHeight = avgBaseHeight + bldHeight;
+  const parW = (typeof building.parapetWidth === 'number' && building.parapetWidth > 0) ? building.parapetWidth : 0.25;
+  const wallTopHeight = roofHeight + parH;
+
+  let roofZ = roofHeight;
+  let roofCenterCarto = null;
+  if (roof.carto && typeof roof.carto.height === 'number') {
+    roofZ = roof.carto.height;
+    roofCenterCarto = roof.carto;
+  } else if (roof.center && typeof Cesium !== 'undefined' && Cesium.Cartographic) {
+    const c = Cesium.Cartographic.fromCartesian(roof.center);
+    if (c) { roofZ = c.height; roofCenterCarto = c; }
+  } else if (roof.origin && typeof Cesium !== 'undefined' && Cesium.Cartographic) {
+    const c = Cesium.Cartographic.fromCartesian(roof.origin);
+    if (c) { roofZ = c.height; roofCenterCarto = c; }
+  } else if (poly && poly.points && poly.points.length > 0 && typeof Cesium !== 'undefined' && Cesium.Cartographic) {
+    const c = Cesium.Cartographic.fromCartesian(poly.points[0]);
+    if (c) { roofZ = c.height; roofCenterCarto = c; }
+  }
+
+  // Solo aplicar a la cubierta del propio edificio (los colindantes ya se simulan como volumen completo)
+  let isSameBuilding = false;
+  if (roof.buildingId && roof.buildingId === building.id) {
+    isSameBuilding = true;
+  } else if (poly && poly.buildingId && poly.buildingId === building.id) {
+    isSameBuilding = true;
+  } else if (typeof roof.planeIdx === 'number' && typeof WP !== 'undefined' && WP && WP.planes && WP.planes[roof.planeIdx] && WP.planes[roof.planeIdx].buildingId === building.id) {
+    isSameBuilding = true;
+  } else if (poly && typeof poly.planeIdx === 'number' && typeof WP !== 'undefined' && WP && WP.planes && WP.planes[poly.planeIdx] && WP.planes[poly.planeIdx].buildingId === building.id) {
+    isSameBuilding = true;
+  } else if (roofCenterCarto) {
+    const roofPt2D = { u: roofCenterCarto.longitude, v: roofCenterCarto.latitude };
+    const bldPoly2D = rawCartos.map(c => ({ u: c.longitude, v: c.latitude }));
+    if (typeof isPointInPolygon2D === 'function' && isPointInPolygon2D(roofPt2D, bldPoly2D) && roofZ >= (roofHeight - 2.5)) {
+      isSameBuilding = true;
+    }
+  }
+  if (!isSameBuilding) return [];
+
+  // Altura libre de montaje de los paneles sobre la cubierta
+  const effClearance = (poly && poly.estructura && typeof poly.estructura.clearance === 'number')
+    ? poly.estructura.clearance
+    : ((poly && poly.modStructure === 'pergola')
+      ? 1.80
+      : ((roof && roof.estructura && typeof roof.estructura.clearance === 'number') ? roof.estructura.clearance : 0));
+
+  // Calcular anillo interior del pretil (idéntico al offset CCW de buildings.js)
+  const R_EARTH = 6378137.0;
+  const N = rawCartos.length;
+  const innerCartos = [];
+  for (let i = 0; i < N; i++) {
+    const c0 = rawCartos[(i - 1 + N) % N], c1 = rawCartos[i], c2 = rawCartos[(i + 1) % N];
+    const p0x = c0.longitude * R_EARTH * Math.cos(c0.latitude), p0y = c0.latitude * R_EARTH;
+    const p1x = c1.longitude * R_EARTH * Math.cos(c1.latitude), p1y = c1.latitude * R_EARTH;
+    const p2x = c2.longitude * R_EARTH * Math.cos(c2.latitude), p2y = c2.latitude * R_EARTH;
+    const dx1 = p1x - p0x, dy1 = p1y - p0y; const len1 = Math.hypot(dx1, dy1) || 1;
+    const nx1 = -dy1 / len1, ny1 = dx1 / len1;
+    const dx2 = p2x - p1x, dy2 = p2y - p1y; const len2 = Math.hypot(dx2, dy2) || 1;
+    const nx2 = -dy2 / len2, ny2 = dx2 / len2;
+    let nx = nx1 + nx2, ny = ny1 + ny2; const nlen = Math.hypot(nx, ny);
+    if (nlen > 1e-6) {
+      nx /= nlen; ny /= nlen;
+      let dot = nx * nx1 + ny * ny1;
+      if (dot < 0.25) dot = 0.25;
+      const disp = Math.min(parW / dot, parW * 4.0);
+      const ox = p1x + nx * disp, oy = p1y + ny * disp;
+      innerCartos.push({
+        longitude: ox / (R_EARTH * Math.cos(c1.latitude)),
+        latitude: oy / R_EARTH
+      });
+    } else {
+      innerCartos.push({ longitude: c1.longitude, latitude: c1.latitude });
+    }
+  }
+
+  const uVec = roof.uVec || new Cesium.Cartesian3(1, 0, 0);
+  const vVec = roof.vVec || new Cesium.Cartesian3(0, 1, 0);
+  const roofOrigin = roof.origin || roof.center || (roof.points && roof.points[0]) || building.points[0];
+  let invT = roof.invTransform || null;
+  if (!invT && roof.transform && typeof Cesium !== 'undefined' && Cesium.Matrix4) {
+    invT = Cesium.Matrix4.inverse(roof.transform, new Cesium.Matrix4());
+  }
+  if (!invT && roofOrigin && typeof Cesium !== 'undefined' && Cesium.Transforms && Cesium.Matrix4) {
+    invT = Cesium.Matrix4.inverse(Cesium.Transforms.eastNorthUpToFixedFrame(roofOrigin), new Cesium.Matrix4());
+  }
+  let originCarto = null;
+  if (!invT && roofOrigin && typeof Cesium !== 'undefined' && Cesium.Cartographic) {
+    originCarto = Cesium.Cartographic.fromCartesian(roofOrigin);
+  }
+
+  const projectCartoAtZ = (c, z) => {
+    if (invT) {
+      const pt3D = Cesium.Cartesian3.fromRadians(c.longitude, c.latitude, z);
+      const locPt = Cesium.Matrix4.multiplyByPoint(invT, pt3D, new Cesium.Cartesian3());
+      return {
+        u: Cesium.Cartesian3.dot(locPt, uVec),
+        v: Cesium.Cartesian3.dot(locPt, vVec)
+      };
+    } else if (originCarto) {
+      const locEnu = new Cesium.Cartesian3(
+        (c.longitude - originCarto.longitude) * R_EARTH * Math.cos(originCarto.latitude),
+        (c.latitude - originCarto.latitude) * R_EARTH,
+        z - (originCarto.height || 0)
+      );
+      return {
+        u: Cesium.Cartesian3.dot(locEnu, uVec),
+        v: Cesium.Cartesian3.dot(locEnu, vVec)
+      };
+    }
+    return { u: 0, v: 0 };
+  };
+
+  const segments = [];
+  const upCos = pNorm ? Math.max(0.25, pNorm.z || 1.0) : 1.0;
+
+  for (let i = 0; i < N; i++) {
+    const nextI = (i + 1) % N;
+    const oA = rawCartos[i], oB = rawCartos[nextI];
+    const iA = innerCartos[i], iB = innerCartos[nextI];
+
+    const midLon = (oA.longitude + oB.longitude) * 0.5;
+    const midLat = (oA.latitude + oB.latitude) * 0.5;
+
+    let effH = 0;
+    let baseZ = roofZ + effClearance;
+    if (invT && pNorm && typeof Cesium !== 'undefined' && Cesium.Cartesian3) {
+      const topMid3D = Cesium.Cartesian3.fromRadians(midLon, midLat, wallTopHeight);
+      const locTopMid = Cesium.Matrix4.multiplyByPoint(invT, topMid3D, new Cesium.Cartesian3());
+      const signedTopAbovePlane = Cesium.Cartesian3.dot(locTopMid, pNorm);
+      const effAbovePanels = signedTopAbovePlane - effClearance;
+      if (effAbovePanels <= 0.05) continue;
+      effH = effAbovePanels / upCos;
+      baseZ = wallTopHeight - effH;
+    } else {
+      effH = (wallTopHeight - roofZ) - effClearance;
+      if (effH <= 0.05) continue;
+    }
+
+    const wallQuad = [
+      projectCartoAtZ(oA, baseZ),
+      projectCartoAtZ(oB, baseZ),
+      projectCartoAtZ(iB, baseZ),
+      projectCartoAtZ(iA, baseZ)
+    ];
+
+    segments.push({
+      height: effH,
+      points2D: wallQuad,
+      isBuilding: true,
+      isParapet: true,
+      buildingId: building.id
+    });
+  }
+
+  return segments;
+}
+
 function getBuildingShadowPolygons2DForRoof(building, roof, sU, sV, shadowLenPerM, poly) {
   const bldObs = getBuildingPolygon2DForRoof(building, roof, poly);
-  if (!bldObs) return null;
-
-  const effectiveHeight = bldObs.height;
-  // Limitar longitud de sombra para evitar planos infinitos o aberrantes con sol rasante
   const maxShadowLen = Math.min(shadowLenPerM || 0, 50.0);
-  const shadowLen = Math.min(effectiveHeight * maxShadowLen, 120.0);
   const SHADOW_OFFSET_START_M = 0.05;
-  if (shadowLen <= SHADOW_OFFSET_START_M || !isFinite(shadowLen)) return null;
 
-  const basePoly = bldObs.points2D;
-  const deltaUStart = sU * SHADOW_OFFSET_START_M;
-  const deltaVStart = sV * SHADOW_OFFSET_START_M;
-  const startShadowPoly = basePoly.map(p => ({ u: p.u + deltaUStart, v: p.v + deltaVStart }));
+  if (bldObs) {
+    const effectiveHeight = bldObs.height;
+    const shadowLen = Math.min(effectiveHeight * maxShadowLen, 120.0);
+    if (shadowLen <= SHADOW_OFFSET_START_M || !isFinite(shadowLen)) return null;
 
-  const deltaU = sU * shadowLen;
-  const deltaV = sV * shadowLen;
-  const topShadowPoly = basePoly.map(p => ({ u: p.u + deltaU, v: p.v + deltaV }));
+    const basePoly = bldObs.points2D;
+    const deltaUStart = sU * SHADOW_OFFSET_START_M;
+    const deltaVStart = sV * SHADOW_OFFSET_START_M;
+    const startShadowPoly = basePoly.map(p => ({ u: p.u + deltaUStart, v: p.v + deltaVStart }));
 
-  // Silueta unificada convexa: Elimina solapamientos internos y artefactos
-  const unifiedShadow = (typeof convexHull2D === 'function')
-    ? convexHull2D([...startShadowPoly, ...topShadowPoly])
-    : null;
-  if (!unifiedShadow || unifiedShadow.length < 3) return null;
+    const deltaU = sU * shadowLen;
+    const deltaV = sV * shadowLen;
+    const topShadowPoly = basePoly.map(p => ({ u: p.u + deltaU, v: p.v + deltaV }));
 
-  return [unifiedShadow];
+    const unifiedShadow = (typeof convexHull2D === 'function')
+      ? convexHull2D([...startShadowPoly, ...topShadowPoly])
+      : null;
+    if (!unifiedShadow || unifiedShadow.length < 3) return null;
+
+    return [unifiedShadow];
+  }
+
+  // Si es el mismo edificio, proyectar sombras de los muros de su pretil/peto perimetral
+  const parapetSegs = getBuildingParapetObstacles2DForRoof(building, roof, poly);
+  if (!parapetSegs || parapetSegs.length === 0) return null;
+
+  const outQuads = [];
+  for (let si = 0; si < parapetSegs.length; si++) {
+    const seg = parapetSegs[si];
+    const shadowLen = Math.min(seg.height * maxShadowLen, 45.0);
+    if (shadowLen <= 0.02 || !isFinite(shadowLen)) continue;
+    const basePoly = seg.points2D;
+    const deltaU = sU * shadowLen;
+    const deltaV = sV * shadowLen;
+    const topShadowPoly = basePoly.map(p => ({ u: p.u + deltaU, v: p.v + deltaV }));
+    const unified = (typeof convexHull2D === 'function')
+      ? convexHull2D([...basePoly, ...topShadowPoly])
+      : null;
+    if (unified && unified.length >= 3) outQuads.push(unified);
+  }
+  return outQuads.length > 0 ? outQuads : null;
 }
 if (typeof window !== 'undefined') {
   if (typeof getObstaclePolygon2DForRoof === 'function') window.getObstaclePolygon2DForRoof = getObstaclePolygon2DForRoof;
   window.getObstacleShadowPolygons2DForRoof = getObstacleShadowPolygons2DForRoof;
   window.getBuildingPolygon2DForRoof = getBuildingPolygon2DForRoof;
+  window.getBuildingParapetObstacles2DForRoof = getBuildingParapetObstacles2DForRoof;
   window.getBuildingShadowPolygons2DForRoof = getBuildingShadowPolygons2DForRoof;
 }
 
