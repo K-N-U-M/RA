@@ -777,7 +777,7 @@ function getUniversalSelectedTarget() {
   }
 
   // F. Plano de Trabajo Activo (LCS Transformable: Traslación U/V/Z, Rotación Pitch/Yaw)
-  if (curStep === 1 || window.wpIsPlaneGizmoEnabled) {
+  if ((curStep === 1 && typeof WP !== 'undefined' && WP && WP.isPlaneSelected) || window.wpIsPlaneGizmoEnabled) {
     if (typeof wpGetActivePlane === 'function') {
       const actPl = wpGetActivePlane();
       if (actPl && actPl.pts3D && actPl.pts3D.length >= 3 && actPl.normal) {

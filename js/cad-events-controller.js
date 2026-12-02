@@ -983,6 +983,7 @@
         const pId = (typeof pickedObj.id === 'string') ? pickedObj.id : (typeof pickedObj.id.id === 'string' ? pickedObj.id.id : '');
         if (pId === 'wp_active_plane_border') {
           if (typeof clearAllCADSelection === 'function') clearAllCADSelection(false);
+          WP.isPlaneSelected = true;
           renderTriad2D();
           showStatus('<i data-lucide="compass" class="icon-sm"></i> ' + (actPl.name || 'PLANO DE TRABAJO').toUpperCase() + ' SELECCIONADO', 2000);
           return;

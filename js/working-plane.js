@@ -64,6 +64,7 @@ window.WP = window.WP || {
   selectedPolyIdx: 0,         // Polilínea seleccionada para edición
   selectedVtxIdx: -1,         // Vértice seleccionado para edición
   selectedPlaneVtxIdx: -1,    // Vértice maestro del plano activo seleccionado (0, 1, 2)
+  isPlaneSelected: false,     // Si el plano activo está seleccionado explícitamente en escena
   showPlaneVertices: true,    // Visibilidad de vértices maestros y contorno de planos
   
   cursorPos: undefined,
@@ -1787,10 +1788,12 @@ function wpSelectActivePlane(idx, shouldFly) {
       } else {
         // Aislamiento estricto: este plano no tiene polilíneas creadas aún
         WP.selectedPolyIdx = -1;
+        WP.isPlaneSelected = true;
         polygonPoints = [];
       }
     } else {
       WP.selectedPolyIdx = -1;
+      WP.isPlaneSelected = true;
       polygonPoints = [];
     }
 
@@ -2097,6 +2100,7 @@ function wpAddPlanePoint(pos3D) {
     if (window.RAundo && typeof window.RAundo.snapPlanes === 'function') window.RAundo.snapPlanes('Crear ' + planeObj.name);
     WP.planes.push(planeObj);
     WP.activePlaneIdx = WP.planes.length - 1;
+    WP.isPlaneSelected = true;
     WP.planePts = [];
     WP.activePolyPts = [];
     if (typeof polygonPoints !== 'undefined') polygonPoints = [];
