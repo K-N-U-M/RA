@@ -16,7 +16,7 @@ try {
   console.error('[solar-worker] Error cargando radiation-engine.js:', eRadImport);
 }
 try {
-  importScripts('polygon-shadow-math.js?v=20261202_shd2');
+  importScripts('polygon-shadow-math.js?v=20261202_shd3');
 } catch (ePolyImport) {
   console.error('[solar-worker] Error cargando polygon-shadow-math.js:', ePolyImport);
 }

@@ -253,6 +253,10 @@ function _getRoofCentroidCarto(roof, poly) {
 function getBuildingPolygon2DForRoof(building, roof, poly) {
   if (!building || !building.points || building.points.length < 3) return null;
   if (!roof) return null;
+  const pNorm = roof.normal || null;
+  if ((pNorm && Math.abs(pNorm.z) < 0.25) || (typeof roof.tiltDeg === 'number' && roof.tiltDeg > 75)) {
+    return null;
+  }
 
   const rawCartoList = [];
   building.points.forEach(p => {
