@@ -1336,8 +1336,6 @@
       position: static !important;
       top: auto !important;
       right: auto !important;
-      width: 48px !important;
-      height: 48px !important;
       border-radius: 50% !important;
       flex-shrink: 0;
     }
@@ -2757,30 +2755,6 @@ body.ra-capture-mode-active .ra-status-hud {
   }
   #ra-rosa-rumbo {
     font-size: 10px !important;
-  }
-
-  #ra-solar-fab-btn {
-    top: 76px !important;
-    right: 10px !important;
-    transform: scale(0.82) !important;
-    transform-origin: top right !important;
-    z-index: 850 !important;
-  }
-  #ra-outliner-fab-btn {
-    display: flex !important;
-    top: 122px !important;
-    right: 10px !important;
-    transform: scale(0.82) !important;
-    transform-origin: top right !important;
-    z-index: 850 !important;
-  }
-  #ra-bom-fab-btn {
-    display: flex !important;
-    top: 168px !important;
-    right: 10px !important;
-    transform: scale(0.82) !important;
-    transform-origin: top right !important;
-    z-index: 850 !important;
   }
   .ra-fab-tooltip {
     display: none !important;
