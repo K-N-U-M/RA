@@ -3873,16 +3873,21 @@ function evaluateModuleLayouts(roof, module, cfg) {
     const isExplicitAz = (!isEastWest && cfg.moduleAzimuthSur !== undefined && cfg.moduleAzimuthSur !== "" && cfg.moduleAzimuthSur !== "auto");
     const directAzDeg = isExplicitAz ? parseFloat(cfg.moduleAzimuthSur) : 0;
     const directAngleRad = degToRad(directAzDeg);
-    // Con estructura inclinada (deltaTilt ≥ 1°) el eje A del módulo DEBE coincidir con el azimut de captación:
-    // alinear la retícula a la arista del faldón (ángulo 0 = eje u, horizontal paralelo a cumbrera) haría
-    // bascular el módulo lateralmente (Este/Oeste) en lugar de hacia el sol.
     const alignToPlane = coplanar && (cfg.alignToPlane !== false) && !isExplicitAz && !isEastWest && !(isOptimal && (slopeDeg <= flatThreshold || !isSouthQuadrant));
     const anglesToTest = alignToPlane
       ? [0]
       : (isEastWest ? [azAngle] : (isExplicitAz ? [azAngle] : ((coplanar || (isOptimal && slopeDeg > flatThreshold && isSouthQuadrant)) ? uniqueAngles : [azAngle])));
 
-    // Generador de rejilla para un (ángulo, faseA, faseB) — antes duplicado inline en cada candidato
-    const generateGrid = (ang, poA, poB) => {
+    let bestWinAng = anglesToTest[0] || 0;
+    let bestWinPoA = 0;
+    let bestWinPoB = 0;
+
+    const reqShiftA = (typeof cfg.matrixShiftA === 'number') ? cfg.matrixShiftA : ((typeof cfg.matrixShiftU === 'number') ? cfg.matrixShiftU : 0);
+    const reqShiftB = (typeof cfg.matrixShiftB === 'number') ? cfg.matrixShiftB : ((typeof cfg.matrixShiftV === 'number') ? cfg.matrixShiftV : 0);
+    const shiftLockCount = (cfg.shiftLockCount !== false);
+
+    // Generador de rejilla para un (ángulo, faseA, faseB, shiftA, shiftB)
+    const generateGrid = (ang, poA, poB, applyShiftA = 0, applyShiftB = 0) => {
       const AuvN = v3(Math.cos(ang), Math.sin(ang), 0);
       const BuvN = v3(-Math.sin(ang), Math.cos(ang), 0);
       const aMin = Math.min(...poly.map(p => p.u * AuvN.x + p.v * AuvN.y));
@@ -3890,10 +3895,18 @@ function evaluateModuleLayouts(roof, module, cfg) {
       const bMin = Math.min(...poly.map(p => p.u * BuvN.x + p.v * BuvN.y));
       const bMax = Math.max(...poly.map(p => p.u * BuvN.x + p.v * BuvN.y));
       const currentCenters = [];
-      const shiftA = (typeof cfg.matrixShiftA === 'number') ? cfg.matrixShiftA : ((typeof cfg.matrixShiftU === 'number') ? cfg.matrixShiftU : 0);
-      const shiftB = (typeof cfg.matrixShiftB === 'number') ? cfg.matrixShiftB : ((typeof cfg.matrixShiftV === 'number') ? cfg.matrixShiftV : 0);
-      const startA = aMin + setback + halfA_base + poA * rowPitch + shiftA;
-      const startB = bMin + setback + halfB_base + poB * colPitch + shiftB;
+      const baseStartA = aMin + setback + halfA_base + poA * rowPitch;
+      const baseStartB = bMin + setback + halfB_base + poB * colPitch;
+      let startA = baseStartA + applyShiftA;
+      let startB = baseStartB + applyShiftB;
+
+      // Si el usuario desplaza libremente más allá de 1 paso, permitir filas anteriores para no perder el lado opuesto
+      if (applyShiftA > 0.001 && rowPitch > 0.1) {
+        startA -= Math.ceil(applyShiftA / rowPitch) * rowPitch;
+      }
+      if (applyShiftB > 0.001 && colPitch > 0.1) {
+        startB -= Math.ceil(applyShiftB / colPitch) * colPitch;
+      }
 
       const hasWalkway = !!cfg.hasWalkway;
       const walkwayWidth = (typeof cfg.walkwayWidth === 'number') ? cfg.walkwayWidth : 0.80;
@@ -3925,9 +3938,18 @@ function evaluateModuleLayouts(roof, module, cfg) {
         }
       }
 
-      for (let a = startA; a <= aMax - setback - halfA_base; a += rowPitch) {
+      const maxAAllowed = aMax - setback - halfA_base;
+      const maxBAllowed = bMax - setback - halfB_base;
+      const minAAllowed = aMin + setback + halfA_base - (isEastWest ? (halfA_base + 0.02) : 0);
+      const minBAllowed = bMin + setback + halfB_base;
+
+      for (let a = startA; a <= maxAAllowed + rowPitch; a += rowPitch) {
+        if (a < minAAllowed - 0.01) continue;
+        if (a > maxAAllowed + (isEastWest ? (halfA_base + 0.05) : 0.01)) break;
         if (aisleCentersA.length > 0 && aisleCentersA.some(cA => Math.abs(a - cA) < (walkwayWidth / 2 + halfA_base * 0.80))) continue;
-        for (let b = startB; b <= bMax - setback - halfB_base; b += colPitch) {
+        for (let b = startB; b <= maxBAllowed + colPitch; b += colPitch) {
+          if (b < minBAllowed - 0.01) continue;
+          if (b > maxBAllowed + 0.01) break;
           if (aisleCentersB.length > 0 && aisleCentersB.some(cB => Math.abs(b - cB) < (walkwayWidth / 2 + halfB_base * 0.80))) continue;
           if (isEastWest) {
             for (const ewSign of [-1, 1]) {
@@ -3972,38 +3994,126 @@ function evaluateModuleLayouts(roof, module, cfg) {
       return { centers: currentCenters, AuvN, BuvN };
     };
 
+    // Paso 1: Resolver siempre la rejilla base canónica (shift=0,0) para fijar ángulo y fase sin saltos
     if (twoStage) {
-      // Etapa 1: mejor ángulo con fase (0,0)
       let bestAng = anglesToTest[0];
       let bestAngCount = -1;
       for (const ang of anglesToTest) {
-        const g = generateGrid(ang, 0, 0);
+        const g = generateGrid(ang, 0, 0, 0, 0);
         if (g.centers.length > bestAngCount) { bestAngCount = g.centers.length; bestAng = ang; }
       }
-      // Etapa 2: refinar las 25 fases solo para el ángulo ganador
       for (const poA of phaseOffsets) {
         for (const poB of phaseOffsets) {
-          const g = generateGrid(bestAng, poA, poB);
+          const g = generateGrid(bestAng, poA, poB, 0, 0);
           if (g.centers.length > bestAngleCenters.length) {
             bestAngleCenters = g.centers;
             bestAuvN = g.AuvN;
             bestBuvN = g.BuvN;
+            bestWinAng = bestAng;
+            bestWinPoA = poA;
+            bestWinPoB = poB;
           }
         }
       }
     } else {
-      // Búsqueda exhaustiva original (cubiertas pequeñas: el coste es irrelevante)
       for (const ang of anglesToTest) {
         for (const poA of phaseOffsets) {
           for (const poB of phaseOffsets) {
-            const g = generateGrid(ang, poA, poB);
+            const g = generateGrid(ang, poA, poB, 0, 0);
             if (g.centers.length > bestAngleCenters.length) {
               bestAngleCenters = g.centers;
               bestAuvN = g.AuvN;
               bestBuvN = g.BuvN;
+              bestWinAng = ang;
+              bestWinPoA = poA;
+              bestWinPoB = poB;
             }
           }
         }
+      }
+    }
+
+    // Paso 2: Calcular holgura geométrica exacta del bloque base [minA..maxA] x [minB..maxB] sin perder placas
+    const canTranslateAllCenters = (centersList, dA, dB) => {
+      if (!centersList || centersList.length === 0) return true;
+      const du = dA * bestAuvN.x + dB * bestBuvN.x;
+      const dv = dA * bestAuvN.y + dB * bestBuvN.y;
+      for (let i = 0; i < centersList.length; i++) {
+        const bc = centersList[i];
+        const tCorners = bc.corners.map(pt => ({ u: pt.u + du, v: pt.v + dv }));
+        if (!isPanelFullyContainedInPolygon2D(tCorners, poly, setback)) return false;
+        if (cfg.panelFilter) {
+          const f = cfg.panelFilter({ u: bc.u + du, v: bc.v + dv }, tCorners, dims, cfg.filterCtx || {});
+          if (!f.accept) return false;
+        }
+      }
+      return true;
+    };
+
+    const findAxisLimit = (axis, sign, maxSearchM) => {
+      if (bestAngleCenters.length === 0) return 0;
+      let lo = 0;
+      let hi = maxSearchM;
+      for (let step = 0; step < 11; step++) {
+        const mid = (lo + hi) * 0.5;
+        const ok = (axis === 'A')
+          ? canTranslateAllCenters(bestAngleCenters, sign * mid, 0)
+          : canTranslateAllCenters(bestAngleCenters, 0, sign * mid);
+        if (ok) lo = mid;
+        else hi = mid;
+      }
+      return Math.floor(lo * 100) / 100; // precisión exacta al centímetro sin pasarse
+    };
+
+    const maxSearchSpanA = Math.max(2.0, rowPitch + 0.5);
+    const maxSearchSpanB = Math.max(2.0, colPitch + 0.5);
+    const maxA = findAxisLimit('A', 1, maxSearchSpanA);
+    const minA = -findAxisLimit('A', -1, maxSearchSpanA);
+    const maxB = findAxisLimit('B', 1, maxSearchSpanB);
+    const minB = -findAxisLimit('B', -1, maxSearchSpanB);
+
+    let appliedShiftA = reqShiftA;
+    let appliedShiftB = reqShiftB;
+    let wasClamped = false;
+
+    // Paso 3: Aplicar traslación CAD pura manteniendo la fase bloqueada
+    if (Math.abs(reqShiftA) > 1e-5 || Math.abs(reqShiftB) > 1e-5) {
+      if (shiftLockCount && bestAngleCenters.length > 0) {
+        let clampedA = Math.max(minA, Math.min(maxA, reqShiftA));
+        let clampedB = Math.max(minB, Math.min(maxB, reqShiftB));
+        if (Math.abs(clampedA - reqShiftA) > 0.001 || Math.abs(clampedB - reqShiftB) > 0.001) {
+          wasClamped = true;
+        }
+        // En movimiento diagonal simultáneo (A+B), verificar esquina combinada por búsqueda binaria si hace falta
+        if ((Math.abs(clampedA) > 1e-4 && Math.abs(clampedB) > 1e-4) && !canTranslateAllCenters(bestAngleCenters, clampedA, clampedB)) {
+          let loT = 0, hiT = 1;
+          for (let s = 0; s < 10; s++) {
+            const mT = (loT + hiT) * 0.5;
+            if (canTranslateAllCenters(bestAngleCenters, clampedA * mT, clampedB * mT)) loT = mT;
+            else hiT = mT;
+          }
+          clampedA = Math.round(clampedA * loT * 100) / 100;
+          clampedB = Math.round(clampedB * loT * 100) / 100;
+          wasClamped = true;
+        }
+        appliedShiftA = clampedA;
+        appliedShiftB = clampedB;
+        const du = appliedShiftA * bestAuvN.x + appliedShiftB * bestBuvN.x;
+        const dv = appliedShiftA * bestAuvN.y + appliedShiftB * bestBuvN.y;
+        bestAngleCenters = bestAngleCenters.map(bc => ({
+          a: bc.a + appliedShiftA,
+          b: bc.b + appliedShiftB,
+          u: bc.u + du,
+          v: bc.v + dv,
+          corners: bc.corners.map(pt => ({ u: pt.u + du, v: pt.v + dv })),
+          isShaded: bc.isShaded,
+          isEastWest: bc.isEastWest,
+          ewSide: bc.ewSide
+        }));
+      } else {
+        // Modo libre (shiftLockCount === false): traslada manteniendo ángulo/fase bloqueados y recorta solo lo que salga del polígono
+        const shiftedGrid = generateGrid(bestWinAng, bestWinPoA, bestWinPoB, reqShiftA, reqShiftB);
+        bestAngleCenters = shiftedGrid.centers;
       }
     }
 
@@ -4025,6 +4135,15 @@ function evaluateModuleLayouts(roof, module, cfg) {
       footprintA: footprintA,
       gapBetweenRowsM: Math.max(rowPitch - footprintA, 0),
       centers: bestAngleCenters,
+      shiftBounds: {
+        minA: minA,
+        maxA: maxA,
+        minB: minB,
+        maxB: maxB,
+        appliedA: appliedShiftA,
+        appliedB: appliedShiftB,
+        clamped: wasClamped
+      },
       frame: { Lu: bestAuvN.x, Lv: bestAuvN.y, Ln: 0, Wu: bestBuvN.x, Wv: bestBuvN.y, nMod, W, Ldir }
     });
   }
@@ -5647,6 +5766,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
     alignToPlane: (opts.alignToPlane !== undefined) ? !!opts.alignToPlane : true,
     matrixShiftA: (typeof opts.matrixShiftA === 'number') ? opts.matrixShiftA : ((typeof opts.matrixShiftU === 'number') ? opts.matrixShiftU : 0),
     matrixShiftB: (typeof opts.matrixShiftB === 'number') ? opts.matrixShiftB : ((typeof opts.matrixShiftV === 'number') ? opts.matrixShiftV : 0),
+    shiftLockCount: (opts.shiftLockCount !== false),
     lockRowPitch: !!(opts && opts.lockRowPitch),
     lockedRowPitchM: (opts && typeof opts.lockedRowPitchM === 'number') ? opts.lockedRowPitchM : 0,
     rowPitchDesignWindowH: (opts && typeof opts.rowPitchDesignWindowH === 'number') ? opts.rowPitchDesignWindowH : 2.0,
@@ -5797,6 +5917,8 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
     colPitch: best ? best.colPitch : 0,
     footprintA: best ? best.footprintA : 0,
     gapBetweenRowsM: best ? best.gapBetweenRowsM : 0,
+    shiftBounds: best ? (best.shiftBounds || null) : null,
+    shiftLockCount: (opts.shiftLockCount !== false),
     ignore3DTilesShadows: !!opts.ignore3DTilesShadows,
     layouts: layouts
   };
@@ -5852,7 +5974,7 @@ function computeRoofPanelsData() {
       const plIdxVal = typeof poly.planeIdx === "number" ? poly.planeIdx : -1;
       const shA = (poly.matrixShiftA || 0).toFixed(3);
       const shB = (poly.matrixShiftB || 0).toFixed(3);
-      const singlePolySig = `${ptsSig}|${modId}|${arrMode}|${azSur}|${tiltVal}|${orPref}|${stType}|al:${alPlaneVal}|pIdx:${plIdxVal}|shd:${shadingStrategy}|sb:${setbackVal}|obs:${obstacles.length}|shA:${shA}|shB:${shB}|ign3D:${!!poly.ignore3DTilesShadows}`;
+      const singlePolySig = `${ptsSig}|${modId}|${arrMode}|${azSur}|${tiltVal}|${orPref}|${stType}|al:${alPlaneVal}|pIdx:${plIdxVal}|shd:${shadingStrategy}|sb:${setbackVal}|obs:${obstacles.length}|shA:${shA}|shB:${shB}|slk:${poly.shiftLockCount !== false ? 1 : 0}|ign3D:${!!poly.ignore3DTilesShadows}`;
 
       let pInfo;
       const hasPreserveFlag = poly._preserveImportedPanels || poly._fromProjectImport || (typeof window !== 'undefined' && window._raImportInProgress);

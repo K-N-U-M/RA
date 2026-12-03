@@ -5847,72 +5847,187 @@ if (lbl) lbl.textContent = (val === "auto" || val === "") ? "Auto (faldón)" : (
 }
 
 // ── DESPLAZAMIENTO Y AJUSTE DE PRECISIÓN DE PLACAS POR FALDÓN ─────────────────
+let _wpShiftUndoActive = false;
+let _wpShiftUndoTimer = null;
+let _wpShiftDownstreamTimer = null;
+
+function _wpBeginShiftTransaction() {
+  if (typeof window !== 'undefined' && window.RAundo && !_wpShiftUndoActive) {
+    if (typeof window.RAundo.beginDrag === 'function') {
+      window.RAundo.beginDrag('polyline');
+      _wpShiftUndoActive = true;
+    }
+  }
+  if (_wpShiftUndoTimer) clearTimeout(_wpShiftUndoTimer);
+  _wpShiftUndoTimer = setTimeout(() => {
+    _wpShiftUndoTimer = null;
+    if (_wpShiftUndoActive && typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.commitDrag === 'function') {
+      window.RAundo.commitDrag('Desplazar matriz de placas');
+    }
+    _wpShiftUndoActive = false;
+  }, 600);
+}
+
+function _wpScheduleShiftDownstreamSync(polyIdx) {
+  if (typeof window !== 'undefined' && typeof window.wpInvalidateHeatmap === 'function') {
+    window.wpInvalidateHeatmap('Desplazamiento de matriz de placas');
+  }
+  if (_wpShiftDownstreamTimer) clearTimeout(_wpShiftDownstreamTimer);
+  _wpShiftDownstreamTimer = setTimeout(() => {
+    _wpShiftDownstreamTimer = null;
+    if (typeof recalculateSolarYield === 'function') recalculateSolarYield();
+    if (typeof wpCalculateAndRenderInverterCables === 'function') wpCalculateAndRenderInverterCables();
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+  }, 260);
+}
+
+function _wpApplyPolylineShiftInternal(polyIdx, nextA, nextB, opts) {
+  opts = opts || {};
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (!WP.polylines || !WP.polylines[polyIdx]) return;
+  const poly = WP.polylines[polyIdx];
+
+  _wpBeginShiftTransaction();
+
+  const reqA = Math.round((Number(nextA) || 0) * 1000) / 1000;
+  const reqB = Math.round((Number(nextB) || 0) * 1000) / 1000;
+
+  poly.matrixShiftA = reqA;
+  poly.matrixShiftB = reqB;
+  poly.matrixShiftU = reqA;
+  poly.matrixShiftV = reqB;
+  delete poly._calcSig;
+
+  if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = '';
+  if (typeof computeSinglePolylineRoofInfo === 'function') {
+    poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
+  }
+
+  // Si la holgura geométrica bloqueó el desplazamiento para no perder placas, sincronizar el valor real aplicado
+  const sb = (poly.roofInfo && poly.roofInfo.shiftBounds) ? poly.roofInfo.shiftBounds : null;
+  if (sb && poly.shiftLockCount !== false && sb.clamped) {
+    poly.matrixShiftA = poly.matrixShiftU = sb.appliedA;
+    poly.matrixShiftB = poly.matrixShiftV = sb.appliedB;
+    if (typeof showStatus === 'function') {
+      const aCm = Math.round((sb.appliedA || 0) * 100);
+      const bCm = Math.round((sb.appliedB || 0) * 100);
+      showStatus(`🔒 Tope alcanzado sin perder módulos (${aCm >= 0 ? '+' : ''}${aCm} / ${bCm >= 0 ? '+' : ''}${bCm} cm)`, 2000);
+    }
+  }
+
+  if (typeof wpFastRenderSimulatedPanels === 'function') {
+    wpFastRenderSimulatedPanels(true, polyIdx);
+  }
+  if (typeof wpUpdateFaldonShiftUI === 'function') {
+    wpUpdateFaldonShiftUI(polyIdx, { skipFocusedInput: !!opts.fromTyping });
+  }
+  // Actualizar métricas rápidas del faldón sin machacar el foco si se está escribiendo
+  const polyPanelsLen = (poly.roofInfo && Array.isArray(poly.roofInfo.panels)) ? poly.roofInfo.panels.length : 0;
+  const statsEl = document.getElementById('faldon-card-stats');
+  if (statsEl) {
+    const wpVal = (typeof wpGetPolyWp === 'function') ? wpGetPolyWp(poly) : 450;
+    const kwVal = (polyPanelsLen * wpVal / 1000).toFixed(2);
+    statsEl.innerHTML = polyPanelsLen + ' mods <span style="font-size: 10px;color:var(--amber-400);margin-left:4px;">· ' + kwVal + ' kWp</span>';
+  }
+  if (typeof wpUpdateLayoutFastMetrics === 'function') {
+    wpUpdateLayoutFastMetrics();
+  }
+  if (typeof renderTriad2D === 'function' && Array.isArray(window.selectedPanelIndices) && window.selectedPanelIndices.length > 0) {
+    renderTriad2D();
+  }
+  _wpScheduleShiftDownstreamSync(polyIdx);
+}
+
 function wpShiftPolylinePanels(polyIdx, deltaA, deltaB) {
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   if (!WP.polylines || !WP.polylines[polyIdx]) return;
   const poly = WP.polylines[polyIdx];
-
-  const oldShiftA = poly.matrixShiftA || 0;
-  const oldShiftB = poly.matrixShiftB || 0;
-  const newShiftA = Math.round((oldShiftA + (deltaA || 0)) * 1000) / 1000;
-  const newShiftB = Math.round((oldShiftB + (deltaB || 0)) * 1000) / 1000;
-
-  poly.matrixShiftA = newShiftA;
-  poly.matrixShiftB = newShiftB;
-  poly.matrixShiftU = newShiftA; // alias para interoperabilidad
-  poly.matrixShiftV = newShiftB;
-
-  if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = '';
-  if (typeof computeSinglePolylineRoofInfo === 'function') {
-    poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
-  }
-  if (typeof wpFastRenderSimulatedPanels === 'function') {
-    wpFastRenderSimulatedPanels(true, polyIdx);
-  }
-  if (typeof wpUpdateFaldonShiftUI === 'function') {
-    wpUpdateFaldonShiftUI(polyIdx);
-  }
-  if (typeof wpPopulateFaldonCard === 'function') {
-    wpPopulateFaldonCard();
-  }
-  if (typeof wpUpdateLayoutFastMetrics === 'function') {
-    wpUpdateLayoutFastMetrics();
-  }
-  if (typeof window.selectAllPanelsInPolyline === 'function') {
-    window.selectAllPanelsInPolyline(polyIdx);
-  }
+  const oldA = poly.matrixShiftA || 0;
+  const oldB = poly.matrixShiftB || 0;
+  _wpApplyPolylineShiftInternal(polyIdx, oldA + (deltaA || 0), oldB + (deltaB || 0), { fromTyping: false });
 }
 window.wpShiftPolylinePanels = wpShiftPolylinePanels;
+
+function wpSetFaldonShiftExact(polyIdx, axis, cmVal, isRealtime) {
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (!WP.polylines || !WP.polylines[polyIdx]) return;
+  const poly = WP.polylines[polyIdx];
+  const raw = String(cmVal == null ? '' : cmVal).trim();
+  if (isRealtime && (raw === '' || raw === '-' || raw === '+')) return;
+  const parsedCm = raw === '' ? 0 : parseFloat(raw);
+  if (isNaN(parsedCm)) return;
+  const metersVal = Math.round(parsedCm) / 100.0;
+  const curA = poly.matrixShiftA || 0;
+  const curB = poly.matrixShiftB || 0;
+  if (axis === 'A') {
+    _wpApplyPolylineShiftInternal(polyIdx, metersVal, curB, { fromTyping: !!isRealtime });
+  } else {
+    _wpApplyPolylineShiftInternal(polyIdx, curA, metersVal, { fromTyping: !!isRealtime });
+  }
+}
+window.wpSetFaldonShiftExact = wpSetFaldonShiftExact;
+
+function wpSetFaldonShiftLock(polyIdx, locked) {
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (!WP.polylines || !WP.polylines[polyIdx]) return;
+  const poly = WP.polylines[polyIdx];
+  poly.shiftLockCount = !!locked;
+  _wpApplyPolylineShiftInternal(polyIdx, poly.matrixShiftA || 0, poly.matrixShiftB || 0, { fromTyping: false });
+}
+window.wpSetFaldonShiftLock = wpSetFaldonShiftLock;
+
+function wpShiftPolylinePanelsByCamera(polyIdx, screenRightM, screenUpM) {
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (!WP.polylines || !WP.polylines[polyIdx]) return;
+  const poly = WP.polylines[polyIdx];
+  const pInfo = poly.roofInfo;
+  const samplePanel = (pInfo && Array.isArray(pInfo.panels) && pInfo.panels[0]) ? pInfo.panels[0] : null;
+  const cam = (typeof viewer !== 'undefined' && viewer && viewer.camera) ? viewer.camera : null;
+
+  if (cam && cam.rightWC && cam.upWC && pInfo && pInfo.uVec && pInfo.vVec && samplePanel && samplePanel.frame && typeof Cesium !== 'undefined') {
+    const f = samplePanel.frame;
+    const uV = pInfo.uVec;
+    const vV = pInfo.vVec;
+    const aWorld = Cesium.Cartesian3.normalize(new Cesium.Cartesian3(
+      f.Lu * uV.x + f.Lv * vV.x,
+      f.Lu * uV.y + f.Lv * vV.y,
+      f.Lu * uV.z + f.Lv * vV.z
+    ), new Cesium.Cartesian3());
+    const bWorld = Cesium.Cartesian3.normalize(new Cesium.Cartesian3(
+      f.Wu * uV.x + f.Wv * vV.x,
+      f.Wu * uV.y + f.Wv * vV.y,
+      f.Wu * uV.z + f.Wv * vV.z
+    ), new Cesium.Cartesian3());
+
+    const rA = Cesium.Cartesian3.dot(aWorld, cam.rightWC);
+    const uA = Cesium.Cartesian3.dot(aWorld, cam.upWC);
+    const rB = Cesium.Cartesian3.dot(bWorld, cam.rightWC);
+    const uB = Cesium.Cartesian3.dot(bWorld, cam.upWC);
+
+    let dA = 0;
+    let dB = 0;
+    if (Math.abs(screenRightM) > 1e-6) {
+      if (Math.abs(rA) >= Math.abs(rB)) dA += (rA >= 0 ? 1 : -1) * screenRightM;
+      else dB += (rB >= 0 ? 1 : -1) * screenRightM;
+    }
+    if (Math.abs(screenUpM) > 1e-6) {
+      if (Math.abs(uA) >= Math.abs(uB)) dA += (uA >= 0 ? 1 : -1) * screenUpM;
+      else dB += (uB >= 0 ? 1 : -1) * screenUpM;
+    }
+    wpShiftPolylinePanels(polyIdx, dA, dB);
+    return;
+  }
+  wpShiftPolylinePanels(polyIdx, screenRightM, screenUpM);
+}
+window.wpShiftPolylinePanelsByCamera = wpShiftPolylinePanelsByCamera;
 
 function wpResetPolylinePanelsShift(polyIdx) {
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   if (!WP.polylines || !WP.polylines[polyIdx]) return;
-  const poly = WP.polylines[polyIdx];
-
-  poly.matrixShiftA = 0;
-  poly.matrixShiftB = 0;
-  poly.matrixShiftU = 0;
-  poly.matrixShiftV = 0;
-
-  if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = '';
-  if (typeof computeSinglePolylineRoofInfo === 'function') {
-    poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
+  if (typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.snapPolylines === 'function') {
+    window.RAundo.snapPolylines('Centrar desplazamiento de faldón');
   }
-  if (typeof wpFastRenderSimulatedPanels === 'function') {
-    wpFastRenderSimulatedPanels(true, polyIdx);
-  }
-  if (typeof wpUpdateFaldonShiftUI === 'function') {
-    wpUpdateFaldonShiftUI(polyIdx);
-  }
-  if (typeof wpPopulateFaldonCard === 'function') {
-    wpPopulateFaldonCard();
-  }
-  if (typeof wpUpdateLayoutFastMetrics === 'function') {
-    wpUpdateLayoutFastMetrics();
-  }
-  if (typeof window.selectAllPanelsInPolyline === 'function') {
-    window.selectAllPanelsInPolyline(polyIdx);
-  }
+  _wpApplyPolylineShiftInternal(polyIdx, 0, 0, { fromTyping: false });
 }
 window.wpResetPolylinePanelsShift = wpResetPolylinePanelsShift;
 
@@ -6047,18 +6162,48 @@ function wpResetFaldonPanels(polyIdx) {
 }
 window.wpResetFaldonPanels = wpResetFaldonPanels;
 
-function wpUpdateFaldonShiftUI(polyIdx) {
+function wpUpdateFaldonShiftUI(polyIdx, opts) {
+  opts = opts || {};
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   const poly = (WP.polylines && WP.polylines[polyIdx]) ? WP.polylines[polyIdx] : null;
+  const valA = poly ? (poly.matrixShiftA || 0) : 0;
+  const valB = poly ? (poly.matrixShiftB || 0) : 0;
+  const cmA = Math.round(valA * 100);
+  const cmB = Math.round(valB * 100);
+
   const shAEl = document.getElementById('faldon-shift-long-val');
   const shBEl = document.getElementById('faldon-shift-trans-val');
-  if (shAEl) {
-    const valA = poly ? (poly.matrixShiftA || 0) : 0;
-    shAEl.textContent = (valA >= 0 ? '+' : '') + (valA * 100).toFixed(0) + ' cm';
+  if (shAEl) shAEl.textContent = (cmA >= 0 ? '+' : '') + cmA + ' cm';
+  if (shBEl) shBEl.textContent = (cmB >= 0 ? '+' : '') + cmB + ' cm';
+
+  const numAEl = document.getElementById('faldon-shift-long-num');
+  if (numAEl && (!opts.skipFocusedInput || document.activeElement !== numAEl)) {
+    numAEl.value = cmA;
   }
-  if (shBEl) {
-    const valB = poly ? (poly.matrixShiftB || 0) : 0;
-    shBEl.textContent = (valB >= 0 ? '+' : '') + (valB * 100).toFixed(0) + ' cm';
+  const numBEl = document.getElementById('faldon-shift-trans-num');
+  if (numBEl && (!opts.skipFocusedInput || document.activeElement !== numBEl)) {
+    numBEl.value = cmB;
+  }
+
+  const lockChk = document.getElementById('faldon-shift-lock-chk');
+  if (lockChk && poly) {
+    lockChk.checked = (poly.shiftLockCount !== false);
+  }
+
+  const badgeEl = document.getElementById('faldon-shift-margin-badge');
+  if (badgeEl) {
+    const sb = (poly && poly.roofInfo && poly.roofInfo.shiftBounds) ? poly.roofInfo.shiftBounds : null;
+    if (sb) {
+      const mMinA = Math.round((sb.minA || 0) * 100);
+      const mMaxA = Math.round((sb.maxA || 0) * 100);
+      const mMinB = Math.round((sb.minB || 0) * 100);
+      const mMaxB = Math.round((sb.maxB || 0) * 100);
+      badgeEl.textContent = `Holgura A[${mMinA}..+${mMaxA}] · B[${mMinB}..+${mMaxB}] cm`;
+      badgeEl.style.color = (sb.clamped && poly && poly.shiftLockCount !== false) ? '#FBBF24' : '#34D399';
+    } else {
+      badgeEl.textContent = 'Margen: —';
+      badgeEl.style.color = '#94A3B8';
+    }
   }
 }
 window.wpUpdateFaldonShiftUI = wpUpdateFaldonShiftUI;

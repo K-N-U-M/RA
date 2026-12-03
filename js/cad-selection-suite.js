@@ -647,14 +647,13 @@
           }
         }
       } else if (!e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-        // Desplazamiento de precisión de placas (Opción 2) si hay placas seleccionadas o faldón activo
+        // Desplazamiento de precisión de placas SOLO cuando hay placas seleccionadas (evita mover por accidente)
         const hasSelectedPanels = (Array.isArray(global.selectedPanelIndices) && global.selectedPanelIndices.length > 0) || (typeof global.selectedPanelIndex === 'number' && global.selectedPanelIndex >= 0);
         const activePolyIdx = (global.WP && typeof global.WP.selectedPolyIdx === 'number') ? global.WP.selectedPolyIdx : -1;
 
-        if ((hasSelectedPanels || activePolyIdx >= 0) && typeof global.wpShiftPolylinePanels === 'function') {
-          // Determinar target polyIdx
+        if (hasSelectedPanels && typeof global.wpShiftPolylinePanels === 'function') {
           let targetPoly = activePolyIdx;
-          if (targetPoly < 0 && hasSelectedPanels && Array.isArray(global.allRenderedPanels)) {
+          if (targetPoly < 0 && Array.isArray(global.allRenderedPanels)) {
             const firstIdx = (global.selectedPanelIndices && global.selectedPanelIndices.length > 0) ? global.selectedPanelIndices[0] : global.selectedPanelIndex;
             const p = global.allRenderedPanels[firstIdx];
             if (p && typeof p.polyIdx === 'number') targetPoly = p.polyIdx;
@@ -665,15 +664,19 @@
             e.stopPropagation();
 
             const step = e.shiftKey ? 0.10 : 0.01; // 10cm con Shift, 1cm por defecto
-            let deltaA = 0;
-            let deltaB = 0;
+            let screenRightM = 0;
+            let screenUpM = 0;
 
-            if (e.key === 'ArrowLeft') deltaA = -step;
-            else if (e.key === 'ArrowRight') deltaA = step;
-            else if (e.key === 'ArrowUp') deltaB = step;
-            else if (e.key === 'ArrowDown') deltaB = -step;
+            if (e.key === 'ArrowLeft') screenRightM = -step;
+            else if (e.key === 'ArrowRight') screenRightM = step;
+            else if (e.key === 'ArrowUp') screenUpM = step;
+            else if (e.key === 'ArrowDown') screenUpM = -step;
 
-            global.wpShiftPolylinePanels(targetPoly, deltaA, deltaB);
+            if (typeof global.wpShiftPolylinePanelsByCamera === 'function') {
+              global.wpShiftPolylinePanelsByCamera(targetPoly, screenRightM, screenUpM);
+            } else {
+              global.wpShiftPolylinePanels(targetPoly, screenRightM, screenUpM);
+            }
             return;
           }
         }

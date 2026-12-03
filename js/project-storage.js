@@ -158,6 +158,7 @@ function raExportProjectData() {
         orientationPref: poly.orientationPref || 'portrait',
         matrixShiftA: (typeof poly.matrixShiftA === 'number') ? poly.matrixShiftA : 0,
         matrixShiftB: (typeof poly.matrixShiftB === 'number') ? poly.matrixShiftB : 0,
+        shiftLockCount: (poly.shiftLockCount !== false),
         modTilt: poly.modTilt || 'auto',
         modAzimuth: poly.modAzimuth || 'auto',
         lockRowPitch: !!poly.lockRowPitch,
@@ -1184,6 +1185,7 @@ async function raImportProjectData(projectData, options = {}) {
           matrixShiftB: (typeof poly.matrixShiftB === 'number') ? poly.matrixShiftB : ((typeof poly.matrixShiftV === 'number') ? poly.matrixShiftV : 0),
           matrixShiftU: (typeof poly.matrixShiftA === 'number') ? poly.matrixShiftA : ((typeof poly.matrixShiftU === 'number') ? poly.matrixShiftU : 0),
           matrixShiftV: (typeof poly.matrixShiftB === 'number') ? poly.matrixShiftB : ((typeof poly.matrixShiftV === 'number') ? poly.matrixShiftV : 0),
+          shiftLockCount: (poly.shiftLockCount !== false),
           deletedPanels: Array.isArray(poly.deletedPanels) ? poly.deletedPanels.map(dp => ({
             panelId: dp.panelId || null,
             layoutIndex: (typeof dp.layoutIndex === 'number') ? dp.layoutIndex : null,

@@ -90,18 +90,18 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261203_perm1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261203_az1"></script>
+  <script defer src="js/working-plane.js?v=20261203_shf1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
   <script defer src="js/structure-renderer-3d.js?v=20261203_st1"></script>
   <script defer src="js/cad-events-controller.js?v=20261202_des1"></script>
-  <script defer src="js/cad-selection-suite.js?v=20261201_cad9"></script>
+  <script defer src="js/cad-selection-suite.js?v=20261203_shf1"></script>
   <script defer src="js/cable-engine.js?v=20261202_cbl1"></script>
   <script defer src="js/capture-mode.js?v=20261127_aaa1"></script>
   <script defer src="js/measure-tool.js?v=20261127_aaa1"></script>
   <script defer src="js/project-hierarchy.js?v=20261201_cad9"></script>
-  <script defer src="js/project-storage.js?v=20261203_cl1"></script>
+  <script defer src="js/project-storage.js?v=20261203_shf1"></script>
   <script defer src="js/company-branding.js?v=20261130_env1"></script>
   <script defer src="js/ui-outliner.js?v=20261130_out3"></script>
   <script defer src="js/bill-auditor.js?v=20261203_cl1"></script>
@@ -129,7 +129,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/mobile-ux.js?v=20261129_mob3"></script>
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
-  <script defer src="js/app-main.js?v=20261203_st1"></script>
+  <script defer src="js/app-main.js?v=20261203_shf1"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261203_dock2">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
@@ -1469,53 +1469,66 @@ window.RA_App = window.RA_App || {};
                         <input type="number" id="cfg-obstacle-setback" value="0.50" step="0.10" min="0.1" max="2.0" class="field-input" style="width:58px;font-size:10px;" oninput="if(typeof recalculateLayoutAndObstacles==='function') recalculateLayoutAndObstacles();">
                       </div>
                     </div>
-                  <!-- DESPLAZAMIENTO Y AJUSTE MILIMÉTRICO DE PLACAS FV (Ejes Longitudinal y Transversal) -->
+                  </div>
+                  <!-- DESPLAZAMIENTO Y AJUSTE MILIMÉTRICO DE PLACAS FV (Siempre visible en Coplanar, Óptimo y Personalizado) -->
                   <div id="faldon-panel-nudge-box" style="background:rgba(0,0,0,0.30);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:5px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                      <span style="font-size:10px;font-weight:700;color:#38BDF8;display:flex;align-items:center;gap:4px;">
-                        <i data-lucide="move" class="icon-sm"></i> DESPLAZAMIENTO DE PRECISIÓN:
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                      <span style="font-size:10px;font-weight:700;color:#38BDF8;display:flex;align-items:center;gap:4px;white-space:nowrap;">
+                        <i data-lucide="move" class="icon-sm"></i> DESPLAZAMIENTO:
                       </span>
-                      <button type="button" class="doc-mini-btn" style="padding:1px 6px;font-size:9.5px;font-weight:800;background:rgba(56,189,248,0.18);color:#38BDF8;border-color:rgba(56,189,248,0.4);" onclick="selectAllPanelsInCurrentFaldon()" title="Seleccionar todas las placas de este faldón (Ctrl+A o doble clic en 3D)">
-                        <i data-lucide="check-square" class="icon-sm"></i> SELECCIONAR TODAS (Ctrl+A)
+                      <button type="button" class="doc-mini-btn" style="padding:2px 6px;font-size:9px;font-weight:800;background:rgba(56,189,248,0.18);color:#38BDF8;border-color:rgba(56,189,248,0.4);white-space:nowrap;" onclick="selectAllPanelsInCurrentFaldon()" title="Seleccionar todas las placas de este faldón (Ctrl+A o doble clic en 3D)">
+                        <i data-lucide="check-square" class="icon-sm"></i> SEL. TODAS (Ctrl+A)
                       </button>
                     </div>
 
                     <!-- Eje Longitudinal (A) -->
-                    <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.06);">
-                      <div style="display:flex;align-items:center;gap:4px;">
-                        <span style="font-size:9.5px;color:#94A3B8;font-weight:600;">Longitudinal (A):</span>
-                        <span id="faldon-shift-long-val" style="font-size:10.5px;font-weight:800;color:#FBBF24;font-family:monospace;">0 cm</span>
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.06);gap:4px;">
+                      <div style="display:flex;align-items:center;gap:3px;">
+                        <span style="font-size:9.5px;color:#94A3B8;font-weight:600;white-space:nowrap;">Eje A:</span>
+                        <input id="faldon-shift-long-num" type="number" step="1" value="0" style="width:44px;font-size:10px;padding:1px 3px;background:#0F172A;color:#FBBF24;border:1px solid rgba(245,158,11,0.35);border-radius:4px;text-align:right;font-weight:800;font-family:monospace;" oninput="if(typeof wpSetFaldonShiftExact==='function') wpSetFaldonShiftExact(WP.selectedPolyIdx, 'A', this.value, true);" onchange="if(typeof wpSetFaldonShiftExact==='function') wpSetFaldonShiftExact(WP.selectedPolyIdx, 'A', this.value, false);" />
+                        <span style="font-size:9.5px;color:#FBBF24;font-weight:700;">cm</span>
+                        <span id="faldon-shift-long-val" style="display:none;">0 cm</span>
                       </div>
                       <div style="display:flex;gap:2px;">
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, -0.10, 0)" title="Mover -10 cm longitudinal">-10cm</button>
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, -0.01, 0)" title="Mover -1 cm longitudinal">-1cm</button>
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0.01, 0)" title="Mover +1 cm longitudinal">+1cm</button>
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0.10, 0)" title="Mover +10 cm longitudinal">+10cm</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, -0.10, 0)" title="Mover -10 cm eje A">-10</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, -0.01, 0)" title="Mover -1 cm eje A">-1</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0.01, 0)" title="Mover +1 cm eje A">+1</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0.10, 0)" title="Mover +10 cm eje A">+10</button>
                       </div>
                     </div>
 
                     <!-- Eje Transversal (B) -->
-                    <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.06);">
-                      <div style="display:flex;align-items:center;gap:4px;">
-                        <span style="font-size:9.5px;color:#94A3B8;font-weight:600;">Transversal (B):</span>
-                        <span id="faldon-shift-trans-val" style="font-size:10.5px;font-weight:800;color:#38BDF8;font-family:monospace;">0 cm</span>
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);padding:3px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.06);gap:4px;">
+                      <div style="display:flex;align-items:center;gap:3px;">
+                        <span style="font-size:9.5px;color:#94A3B8;font-weight:600;white-space:nowrap;">Eje B:</span>
+                        <input id="faldon-shift-trans-num" type="number" step="1" value="0" style="width:44px;font-size:10px;padding:1px 3px;background:#0F172A;color:#38BDF8;border:1px solid rgba(56,189,248,0.35);border-radius:4px;text-align:right;font-weight:800;font-family:monospace;" oninput="if(typeof wpSetFaldonShiftExact==='function') wpSetFaldonShiftExact(WP.selectedPolyIdx, 'B', this.value, true);" onchange="if(typeof wpSetFaldonShiftExact==='function') wpSetFaldonShiftExact(WP.selectedPolyIdx, 'B', this.value, false);" />
+                        <span style="font-size:9.5px;color:#38BDF8;font-weight:700;">cm</span>
+                        <span id="faldon-shift-trans-val" style="display:none;">0 cm</span>
                       </div>
                       <div style="display:flex;gap:2px;">
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, -0.10)" title="Mover -10 cm transversal">-10cm</button>
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, -0.01)" title="Mover -1 cm transversal">-1cm</button>
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, 0.01)" title="Mover +1 cm transversal">+1cm</button>
-                        <button type="button" class="doc-mini-btn" style="padding:1px 5px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, 0.10)" title="Mover +10 cm transversal">+10cm</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, -0.10)" title="Mover -10 cm eje B">-10</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, -0.01)" title="Mover -1 cm eje B">-1</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, 0.01)" title="Mover +1 cm eje B">+1</button>
+                        <button type="button" class="doc-mini-btn" style="padding:1px 4px;font-size:9px;font-weight:700;" onclick="wpShiftPolylinePanels(WP.selectedPolyIdx, 0, 0.10)" title="Mover +10 cm eje B">+10</button>
                       </div>
                     </div>
 
+                    <!-- Seguro anti-pérdida de módulos + Margen libre disponible -->
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;padding-top:2px;">
+                      <label for="faldon-shift-lock-chk" style="display:flex;align-items:center;gap:4px;font-size:9px;color:#CBD5E1;cursor:pointer;user-select:none;" title="Limita el desplazamiento al margen libre del faldón para no perder ninguna placa al acercarte al borde">
+                        <input id="faldon-shift-lock-chk" type="checkbox" checked style="accent-color:#10B981;cursor:pointer;margin:0;" onchange="if(typeof wpSetFaldonShiftLock==='function') wpSetFaldonShiftLock(WP.selectedPolyIdx, this.checked);" />
+                        <span>Sin perder placas</span>
+                      </label>
+                      <span id="faldon-shift-margin-badge" style="font-size:9px;color:#34D399;font-family:monospace;font-weight:700;">Margen: ±0 cm</span>
+                    </div>
+
                     <!-- Botón Centrar / Restablecer + atajo de teclado explicativo -->
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
-                      <span style="font-size:9px;color:#94A3B8;">⌨ Flechas: ±1cm (Shift: ±10cm)</span>
-                      <button type="button" class="doc-mini-btn" style="padding:1px 7px;font-size:9px;font-weight:700;background:rgba(239,68,68,0.12);color:#F87171;border-color:rgba(239,68,68,0.3);" onclick="wpResetPolylinePanelsShift(WP.selectedPolyIdx)" title="Restablecer posición por defecto">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1px;">
+                      <span style="font-size:9px;color:#94A3B8;">⌨ Con sel.: Flechas ±1cm (Shift ±10cm)</span>
+                      <button type="button" class="doc-mini-btn" style="padding:1px 7px;font-size:9px;font-weight:700;background:rgba(239,68,68,0.12);color:#F87171;border-color:rgba(239,68,68,0.3);" onclick="wpResetPolylinePanelsShift(WP.selectedPolyIdx)" title="Centrar matriz en su posición inicial (Ctrl+Z para deshacer)">
                         <i data-lucide="rotate-ccw" class="icon-sm"></i> CENTRAR
                       </button>
                     </div>
-                  </div>
                   </div>
                 </div>
               </div>
