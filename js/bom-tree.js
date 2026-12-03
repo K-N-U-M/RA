@@ -65,10 +65,12 @@
           subtotalEur: 0,
           pecDirectCostEur: 0,
           municipalTaxesEur: 0,
+          refundableAvalEur: 0,
           maxLoadKgM2: 0,
           maxAllowedLoadKgM2: 25.0,
           loadWarning: false
         },
+        regulatoryBreakdown: null,
         roofs: [],
         wind: {
           turbines: [],
@@ -1144,16 +1146,6 @@
           commissioningHoursFixed: 4.0,
           hourlyRate: 32.00
         };
-        const engCfg = (instCosts && instCosts.engineering) || {
-          technicalProject: 450.00,
-          siteSupervision: 250.00,
-          adminCIE: 180.00
-        };
-        const permitsCfg = (instCosts && instCosts.permits) || {
-          urbanPermitRatePct: 3.5,
-          urbanPermitFixed: 85.00,
-          wasteDeposit: 120.00
-        };
         const auxCfg = (instCosts && instCosts.auxiliary) || {
           lifelineSafety: 280.00,
           scaffoldingLift: 350.00
@@ -1164,6 +1156,7 @@
 
         const totalP = tree.summary.totalPanels;
         const totalKwp = tree.summary.totalKwp;
+        const totalAcKw = tree.summary.totalAcKw || totalKwp;
 
         // Horas desglosadas
         const mechH = parseFloat((totalP * (laborCfg.mechanicalHoursPerPanel || 0.85)).toFixed(1));
@@ -1175,17 +1168,9 @@
         const costElec = parseFloat((elecH * rate).toFixed(2));
         const costComm = parseFloat((commH * rate).toFixed(2));
 
-        // Ingeniería
-        const costProj = totalKwp > 10 ? Math.max(engCfg.technicalProject, 950.0) : engCfg.technicalProject;
-        const costSup = engCfg.siteSupervision;
-        const costCie = engCfg.adminCIE;
-
-        // Permisos, mano de obra e ICIO sobre base completa de ejecución material (materiales + mano de obra)
-        const costUrban = permitsCfg.urbanPermitFixed;
-        const costWaste = permitsCfg.wasteDeposit;
+        // Pequeño material y base de Ejecución Material (PEM)
         const costSmallMat = parseFloat((totalP * (smallMatCfg.perPanelSmallMaterials || 6.50)).toFixed(2));
         const pemBaseEur = tree.summary.subtotalEur + costMech + costElec + costComm + costSmallMat;
-        const costIcio = parseFloat((pemBaseEur * ((permitsCfg.urbanPermitRatePct || 3.5) / 100)).toFixed(2));
 
         // Medios auxiliares y seguridad
         const costLifeline = auxCfg.lifelineSafety;
@@ -1194,22 +1179,74 @@
         const jumpersCostVal = (tree.electrical.mc4Jumpers && tree.electrical.mc4Jumpers.totalEur) ? tree.electrical.mc4Jumpers.totalEur : 0;
         tree.electrical.cablesTotalEur = parseFloat((dcCableCost + acCableCost + trayAndConduitCost + mc4ConnectorsCost + jumpersCostVal + earthCost + safetySignageCost + costSmallMat).toFixed(2));
 
-        const subtotalInstallation = costMech + costElec + costComm + costProj + costSup + costCie + costUrban + costWaste + costLifeline + costScaffold + costSmallMat;
+        // Motor canónico español de licencias, certificados e ingeniería (Opción 2: ICIO y vía pública incluidos en PEC llave en mano; aval 40 €/kW aparte)
+        let reg = null;
+        if (root.RAStructureCatalog && typeof root.RAStructureCatalog.computeRegulatoryPermitsBreakdown === 'function') {
+          reg = root.RAStructureCatalog.computeRegulatoryPermitsBreakdown({
+            totalKwp: totalKwp,
+            totalAcKw: totalAcKw,
+            totalPanels: totalP,
+            pemBaseEur: pemBaseEur,
+            instCosts: instCosts
+          });
+        } else {
+          const engCfg = (instCosts && instCosts.engineering) || { technicalProject: 450, siteSupervision: 250, cieResidential: 120, cieMedium: 220, industriaRateBase: 35, ocaInspection100: 650, adminAuth100: 2400 };
+          const permitsCfg = (instCosts && instCosts.permits) || { urbanPermitRatePct: 3.5, urbanPermitFixed: 85, publicWayFee: 95, wasteDeposit: 120, accessStudyFee15to100: 180, accessAvalPerKw: 40 };
+          const pKw = totalAcKw > 0 ? totalAcKw : totalKwp;
+          const cProj = pKw > 10 ? Math.max(engCfg.technicalProject || 450, Math.round(950 + (pKw - 10) * 12)) : (engCfg.technicalProject || 450);
+          const cSup = pKw > 10 ? Math.max(engCfg.siteSupervision || 250, Math.round(250 + (pKw - 10) * 6)) : 0;
+          const cCie = pKw > 10 ? (engCfg.cieMedium || 220) : (engCfg.cieResidential || 120);
+          const cInd = pKw > 10 ? Math.min(160, Math.round(75 + (pKw - 10) * 0.72)) : (engCfg.industriaRateBase || 35);
+          const cUrb = permitsCfg.urbanPermitFixed || 85;
+          const cIcio = parseFloat((pemBaseEur * ((permitsCfg.urbanPermitRatePct || 3.5) / 100)).toFixed(2));
+          const cPub = (pKw > 10 || totalP >= 16) ? (permitsCfg.publicWayFee || 95) : 0;
+          const cWaste = permitsCfg.wasteDeposit || 120;
+          const cStudy = pKw > 15 ? (permitsCfg.accessStudyFee15to100 || 180) : 0;
+          const cOca = pKw > 100 ? (engCfg.ocaInspection100 || 650) : 0;
+          const cAuth = pKw > 100 ? (engCfg.adminAuth100 || 2400) : 0;
+          const avalEur = pKw > 15 ? Math.round(pKw * (permitsCfg.accessAvalPerKw || 40)) : 0;
+          const items = [
+            { category: 'engineering', group: 'ingenieria', description: (pKw > 10 ? 'Proyecto Técnico Visado (>10 kW)' : 'Memoria Técnica de Diseño (MTD)'), totalEur: cProj }
+          ];
+          if (cSup > 0) items.push({ category: 'engineering', group: 'ingenieria', description: 'Dirección Facultativa y CSS', totalEur: cSup });
+          if (cAuth > 0) items.push({ category: 'engineering', group: 'distribuidora', description: 'Autorización Administrativa Previa/Construcción (>100 kW)', totalEur: cAuth });
+          if (cOca > 0) items.push({ category: 'engineering', group: 'industria', description: 'Inspección Inicial OCA (>100 kW)', totalEur: cOca });
+          items.push(
+            { category: 'permits', group: 'industria', description: 'Certificado de Instalación Eléctrica (CIE / Boletín oficial)', totalEur: cCie },
+            { category: 'permits', group: 'industria', description: 'Tasa de registro y legalización en Industria (CCAA)', totalEur: cInd },
+            { category: 'permits', group: 'ayuntamiento', description: 'Tasa urbanística municipal (Ayuntamiento)', totalEur: cUrb },
+            { category: 'permits', group: 'ayuntamiento', description: `Impuesto ICIO (${permitsCfg.urbanPermitRatePct || 3.5}% s/ PEM · bonificable hasta 95%)`, totalEur: cIcio }
+          );
+          if (cPub > 0) items.push({ category: 'permits', group: 'ayuntamiento', description: 'Tasa de ocupación de vía pública', totalEur: cPub });
+          if (cWaste > 0) items.push({ category: 'permits', group: 'ayuntamiento', description: 'Fianza / Gestión de residuos RCD', totalEur: cWaste });
+          items.push({ category: 'permits', group: 'distribuidora', description: cStudy > 0 ? 'Tasa estudio acceso y conexión (>15 kW)' : 'Acceso y conexión Distribuidora (Exento ≤15 kW)', totalEur: cStudy });
+          reg = {
+            powerKw: pKw, totalKwp: totalKwp, totalAcKw: totalAcKw, isOffGrid: false, isZeroSurplus: false, hasSurplus: true,
+            isDistribuidoraExempt: pKw <= 15, costProj: cProj, costSup: cSup, costCie: cCie, costIndustria: cInd,
+            costOca: cOca, costAdminAuth: cAuth, costUrban: cUrb, costIcio: cIcio, icioRatePct: permitsCfg.urbanPermitRatePct || 3.5,
+            costPublicWay: cPub, costWaste: cWaste, costAccessStudy: cStudy, avalRatePerKw: 40, refundableAvalEur: avalEur,
+            turnkeyTotalEur: cProj + cSup + cOca + cAuth + cCie + cInd + cUrb + cIcio + cPub + cWaste + cStudy,
+            items: items
+          };
+        }
+
+        tree.regulatoryBreakdown = reg;
+        const subtotalInstallation = costMech + costElec + costComm + reg.turnkeyTotalEur + costLifeline + costScaffold + costSmallMat;
 
         tree.summary.subtotalEur += subtotalInstallation;
         tree.summary.pecDirectCostEur = parseFloat(tree.summary.subtotalEur.toFixed(2));
-        tree.summary.municipalTaxesEur = parseFloat(costIcio.toFixed(2));
+        tree.summary.municipalTaxesEur = parseFloat((reg.costIcio || 0).toFixed(2));
+        tree.summary.refundableAvalEur = parseFloat((reg.refundableAvalEur || 0).toFixed(2));
 
         tree.laborAndSoftCosts.push(
           { category: 'labor', description: `Montaje mecánico de estructuras y paneles (${mechH} h @ ${rate} €/h)`, totalEur: costMech },
           { category: 'labor', description: `Conexionado eléctrico DC/AC y cableado (${elecH} h @ ${rate} €/h)`, totalEur: costElec },
-          { category: 'labor', description: `Puesta en marcha, ensayos y verificación REBT (${commH} h fijas @ ${rate} €/h)`, totalEur: costComm },
-          { category: 'engineering', description: (totalKwp > 10 ? 'Proyecto Técnico Visado de Ingeniero Colegiado' : 'Memoria Técnica de Diseño (MTD)'), totalEur: costProj },
-          { category: 'engineering', description: 'Dirección Facultativa y Coordinación de Seguridad', totalEur: costSup },
-          { category: 'engineering', description: 'Legalización Administrativa y Tramitación Boletín CIE', totalEur: costCie },
-          { category: 'permits', description: 'Tasa Municipal de Comunicación Previa / Urbanística', totalEur: costUrban },
-          { category: 'permits', description: `Impuesto ICIO (${permitsCfg.urbanPermitRatePct}% sobre ejecución material)`, totalEur: costIcio },
-          { category: 'permits', description: 'Fianza de Gestión de Residuos de Construcción (RCD)', totalEur: costWaste },
+          { category: 'labor', description: `Puesta en marcha, ensayos y verificación REBT (${commH} h fijas @ ${rate} €/h)`, totalEur: costComm }
+        );
+        reg.items.forEach(rItem => {
+          tree.laborAndSoftCosts.push(rItem);
+        });
+        tree.laborAndSoftCosts.push(
           { category: 'auxiliary', description: 'Línea de vida provisional, anclajes y EPIs homologados', totalEur: costLifeline },
           { category: 'auxiliary', description: 'Medios auxiliares (Plataforma elevadora / Andamio)', totalEur: costScaffold },
           { category: 'small_materials', description: `Pequeño material eléctrico, canalizaciones y tierra (${totalP} mód. @ ${smallMatCfg.perPanelSmallMaterials || 6.50} €/mód.)`, totalEur: costSmallMat }
@@ -1420,10 +1457,11 @@
           `}
           <div class="bom-total-footer" style="flex-direction:column;align-items:stretch;gap:3px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span>COSTE DIRECTO PEC (BOM + M.O.):</span>
+              <span>COSTE DIRECTO PEC (BOM + M.O. + Legaliz.):</span>
               <span class="bom-total-price">${tree.summary.subtotalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</span>
             </div>
-            ${tree.summary.municipalTaxesEur > 0 ? `<div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#57606a;font-weight:500;"><span>Tasas Municipales / ICIO est. (informativo):</span><span>${tree.summary.municipalTaxesEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</span></div>` : ''}
+            ${tree.summary.municipalTaxesEur > 0 ? `<div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#57606a;font-weight:500;"><span>ICIO municipal incluido en PEC (bonif. hasta 95%):</span><span>${tree.summary.municipalTaxesEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</span></div>` : ''}
+            ${tree.summary.refundableAvalEur > 0 ? `<div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#b45309;font-weight:700;"><span>Aval reembolsable Administración (40 €/kW, fuera de CAPEX):</span><span>${tree.summary.refundableAvalEur.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</span></div>` : ''}
           </div>
         </div>
       `;

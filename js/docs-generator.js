@@ -1386,7 +1386,7 @@ function generatePliego(opt) {
     '<tr><td>Mano de obra instalación<\/td><td>' + _eqWar.warMo + ' años (cobertura instalador)<\/td><\/tr>' +
     '<\/table>' +
     '<p>Se recomienda revisión anual: limpieza de módulos, inspección visual de cables y conectores, comprobación de aprietes, verificación de protecciones y análisis de producción vs. estimado.<\/p>' +
-    '<p style="font-size:8pt;color:#6b7280;margin-top:8px;"><strong>Exclusiones de obra:<\/strong> Salvo expresa inclusión en el Capítulo de Equipamiento y Servicios Adicionales (CAP. EXT) del Presupuesto, quedan excluidas del alcance del instalador: el pago delegado de tasas e impuestos municipales (ICIO / licencia urbanística), tasas por ocupación de vía pública, medios de elevación extraordinarios no previstos y refuerzos estructurales de cubierta o forjado.<\/p>' +
+    '<p style="font-size:8pt;color:#6b7280;margin-top:8px;"><strong>Exclusiones y alcance administrativo:<\/strong> Salvo expresa modificación en el Presupuesto, la tramitación ante Ayuntamiento (tasa urbanística, ICIO base bonificable hasta el 95% y ocupación estándar de vía pública si aplica), Industria/CCAA (boletín CIE, tasa de registro y OCA si &gt;100 kW) y Distribuidora quedan contempladas en CAP. 6. Quedan excluidos medios de elevación extraordinarios no contratados, refuerzos estructurales de cubierta/forjado y el depósito de avales reembolsables de acceso a red (40 €/kW en plantas &gt;15 kW con excedentes, devuelto al finalizar la obra).<\/p>' +
 
     '<div class="sig-row"><div class="sig">El Titular<br><br><br>' + t.nombre + '<\/div>' +
     '<div class="sig">El Técnico<br><br><br>' + t.tecnico + '<\/div>' +
@@ -1559,10 +1559,35 @@ function generatePresupuesto(skipPricingModal, opt) {
         { ref:'5.1', desc:'Montaje mecánico completo de subestructura y módulos, tendido de conducciones, conexionado eléctrico bajo normativa de seguridad en altura y puesta en servicio conforme a UNE-EN 62446-1.', ud:'ud', q:1, pu: moCostReal }
       ]
     },
-    { titulo: numCap(6) + ' — INGENIERÍA, LEGALIZACIÓN Y TRAMITACIÓN ADMINISTRATIVA',
-      items: [
-        { ref:'6.1', desc:'Elaboración de Memoria Técnica de Diseño / Proyecto de Ejecución, tramitación del Certificado de Instalación Eléctrica (CIE / Boletín) en Industria y registro de autoconsumo en CCAA (RD 244/2019).', ud:'ud', q:1, pu: legCostReal }
-      ]
+    { titulo: numCap(6) + ' — INGENIERÍA, LEGALIZACIÓN, LICENCIAS Y TASAS ADMINISTRATIVAS',
+      items: (function() {
+        const regItems = (m && m.regulatoryBreakdown && Array.isArray(m.regulatoryBreakdown.items) && m.regulatoryBreakdown.items.length > 0)
+          ? m.regulatoryBreakdown.items
+          : null;
+        if (!regItems) {
+          return [
+            { ref:'6.1', desc:'Elaboración de Memoria Técnica de Diseño / Proyecto de Ejecución, Boletín Eléctrico (CIE), tasa de registro en Industria (CCAA), tramitación municipal (tasa urbanística e ICIO base) y registro de autoconsumo (RD 244/2019).', ud:'ud', q:1, pu: legCostReal }
+          ];
+        }
+        const regSum = regItems.reduce((acc, it) => acc + (Number(it.totalEur) || 0), 0);
+        const factor = (regSum > 0 && Math.abs(regSum - legCostReal) >= 0.5) ? (legCostReal / regSum) : 1;
+        let runningSum = 0;
+        const capNumIdx = 6 + capIdxOffset;
+        const mapped = regItems.map((it, idx) => {
+          const val = (idx === regItems.length - 1)
+            ? Math.max(0, parseFloat((legCostReal - runningSum).toFixed(2)))
+            : Math.max(0, parseFloat(((Number(it.totalEur) || 0) * factor).toFixed(2)));
+          runningSum += val;
+          return {
+            ref: capNumIdx + '.' + (idx + 1),
+            desc: it.description,
+            ud: 'ud',
+            q: 1,
+            pu: val
+          };
+        });
+        return mapped;
+      })()
     }
   );
 
@@ -1733,6 +1758,7 @@ function generatePresupuesto(skipPricingModal, opt) {
           <tr><td>IVA REPERCUTIDO (${Math.round(ivaRateBud * 100)}%)</td><td style="text-align:right">${iva.toLocaleString('es-ES', {minimumFractionDigits:2})} €</td><td></td></tr>
           <tr style="background:#dbeafe;font-weight:900;font-size:11pt"><td>TOTAL PRESUPUESTO (CAPEX BRUTO)</td><td style="text-align:right;color:#1d4ed8">${capexBruto.toLocaleString('es-ES', {minimumFractionDigits:2})} €</td><td></td></tr>
           <tr style="background:#dcfce7;font-weight:800;color:#15803d"><td>COSTE NETO TRAS INCENTIVOS FISCALES</td><td style="text-align:right">${capexNeto.toLocaleString('es-ES', {minimumFractionDigits:2})} €</td><td></td></tr>
+          ${(m && m.refundableAvalEur > 0) ? `<tr style="background:#fffbeb;font-weight:700;color:#92400e;font-size:8.5pt"><td>AVAL REEMBOLSABLE DISTRIBUIDORA (40 €/kW · NO CAPEX / EXENTO IVA)</td><td style="text-align:right">${Math.round(m.refundableAvalEur).toLocaleString('es-ES', {minimumFractionDigits:2})} €</td><td></td></tr>` : ''}
         </tbody>
       </table>
 
@@ -3515,31 +3541,30 @@ function generateFormulario(opt) {
     '<tr><td>Producción anual estimada<\/td><td>' + d.annualKWh.toLocaleString('es-ES') + ' kWh\/año<\/td><\/tr>' +
     '<\/table>' +
 
-    '<h2>D. DOCUMENTACIÓN A APORTAR<\/h2>' +
-    '<table><tr><th>Documento<\/th><th style="width:100px">Obligatorio<\/th><th style="width:70px">☐ Aportado<\/th><\/tr>' +
-    '<tr><td>Memoria técnica (ITC-BT-40 \/ UNE-EN 62446)<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Esquema unifilar<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Plano de planta con layout de módulos<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Fichas técnicas módulos e inversor<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Certificados homologación (IEC 61215 \/ IEC 61730)<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Boletín instalación eléctrica (instalador ICAT)<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Inscripción registro autoconsumo CCAA (RAAC)<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Declaración responsable RD 244\/2019 (≤ 100 kWp)<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Autorización administrativa (> 100 kWp)<\/td><td>Si aplica<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Solicitud acceso red RD 1183\/2020 (> 15 kW)<\/td><td>Si aplica<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Pliego de condiciones<\/td><td>Recomendado<\/td><td>☐<\/td><\/tr>' +
-    '<tr><td>Estudio básico seguridad y salud<\/td><td>Recomendado<\/td><td>☐<\/td><\/tr>' +
+    '<h2>D. DOCUMENTACIÓN A APORTAR (AYUNTAMIENTO · INDUSTRIA · DISTRIBUIDORA)<\/h2>' +
+    '<table><tr><th>Documento<\/th><th style="width:130px">Obligatorio<\/th><th style="width:70px">☐ Aportado<\/th><\/tr>' +
+    '<tr><td>' + (d.P_ac_kW > 10 ? 'Proyecto técnico visado y Dirección de Obra (REBT &gt;10 kW)' : 'Memoria técnica de diseño MTD (ITC-BT-40 / UNE-EN 62446)') + '<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Declaración responsable / Licencia obra menor + ICIO (Ayuntamiento)<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Autorización de ocupación de vía pública (si requiere grúa/andamio)<\/td><td>Si aplica<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Esquema unifilar y plano de planta con layout de módulos<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Fichas técnicas y certificados IEC 61215 / IEC 61730<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Boletín de Instalación Eléctrica CIE (instalador habilitado ICAT)<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Tasa de registro e inscripción en Industria CCAA / RAAC<\/td><td>Sí<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Declaración responsable RD 244/2019 (≤ 100 kW)<\/td><td>' + (d.P_ac_kW <= 100 ? 'Sí' : 'Sustituido por AAP') + '<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Inspección inicial OCA (Organismo de Control Autorizado &gt; 100 kW)<\/td><td>' + (d.P_ac_kW > 100 ? 'Sí (&gt;100 kW)' : 'No (≤100 kW)') + '<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Autorización Administrativa Previa y Construcción AAP/AAC (&gt; 100 kW)<\/td><td>' + (d.P_ac_kW > 100 ? 'Sí (&gt;100 kW)' : 'No (≤100 kW)') + '<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Solicitud acceso a red RD 1183/2020 y resguardo aval 40 €/kW (&gt; 15 kW c/ exc.)<\/td><td>' + ((d.P_ac_kW > 15 && d.modalidad !== 'sin' && d.modalidad !== 'aislada') ? 'Sí (' + Math.round(d.P_ac_kW * 40).toLocaleString('es-ES') + ' €)' : 'Exento') + '<\/td><td>☐<\/td><\/tr>' +
+    '<tr><td>Pliego de condiciones y estudio básico de seguridad y salud<\/td><td>Recomendado<\/td><td>☐<\/td><\/tr>' +
     '<\/table>' +
 
-    '<h2>E. PASOS DE TRAMITACIÓN (RD 244\/2019)<\/h2>' +
+    '<h2>E. PASOS DE TRAMITACIÓN (RD 244/2019 &amp; RD 1183/2020)<\/h2>' +
     '<table><tr><th style="width:35px">Paso<\/th><th>Acción<\/th><th style="width:160px">Organismo<\/th><th style="width:120px">Plazo orientativo<\/th><\/tr>' +
-    '<tr><td>1<\/td><td>Contratación instalador habilitado (ICAT)<\/td><td>—<\/td><td>—<\/td><\/tr>' +
-    '<tr><td>2<\/td><td>Solicitud condiciones técnicas de conexión a la distribuidora<\/td><td>' + t.dist + '<\/td><td>15 días hábiles<\/td><\/tr>' +
-    '<tr><td>3<\/td><td>Ejecución de la instalación por empresa ICAT<\/td><td>Instalador<\/td><td>Según proyecto<\/td><\/tr>' +
-    '<tr><td>4<\/td><td>Emisión boletín instalación eléctrica<\/td><td>Instalador ICAT<\/td><td>Tras puesta en marcha<\/td><\/tr>' +
-    '<tr><td>5<\/td><td>Inscripción RAAC (Registro Autoconsumo CCAA)<\/td><td>Consejería Energía CCAA<\/td><td>1–3 meses<\/td><\/tr>' +
-    '<tr><td>6<\/td><td>Comunicación a distribuidora \/ modificación contrato<\/td><td>' + t.dist + '<\/td><td>1 mes<\/td><\/tr>' +
-    '<tr><td>7<\/td><td>Instalación contador bidireccional (si con excedentes)<\/td><td>' + t.dist + '<\/td><td>1 mes<\/td><\/tr>' +
+    '<tr><td>1<\/td><td>Declaración responsable / obra menor municipal, autoliquidación ICIO (bonificable hasta 95%) y ocupación vía pública si aplica<\/td><td>Ayuntamiento<\/td><td>Previo a obra<\/td><\/tr>' +
+    '<tr><td>2<\/td><td>' + ((d.P_ac_kW > 15 && d.modalidad !== 'sin' && d.modalidad !== 'aislada') ? ('Depósito aval económico (40 €/kW = ' + Math.round(d.P_ac_kW * 40).toLocaleString('es-ES') + ' €, reembolsable) y solicitud de punto de acceso y conexión') : 'Trámite de acceso y conexión (EXENTO para aisladas, sin excedentes &lt;100 kW o ≤15 kW en suelo urbano)') + '<\/td><td>' + ((d.P_ac_kW > 15 && d.modalidad !== 'sin' && d.modalidad !== 'aislada') ? t.dist : 'Exento / ' + t.dist) + '<\/td><td>15–30 días hábiles<\/td><\/tr>' +
+    '<tr><td>3<\/td><td>Ejecución de la instalación por empresa instaladora habilitada (ICAT)<\/td><td>Instalador<\/td><td>Según proyecto<\/td><\/tr>' +
+    '<tr><td>4<\/td><td>Emisión de Boletín CIE ' + (d.P_ac_kW > 100 ? 'y auditoría inicial OCA (&gt;100 kW) ' : '') + '+ pago de tasa registral autonómica<\/td><td>Industria CCAA / OCA<\/td><td>Tras puesta en marcha<\/td><\/tr>' +
+    '<tr><td>5<\/td><td>Inscripción RAAC y legalización autonómica (RITSIC / portal Industria CCAA)<\/td><td>Consejería Energía CCAA<\/td><td>1–3 meses<\/td><\/tr>' +
+    '<tr><td>6<\/td><td>Comunicación de puesta en servicio y activación de compensación / venta de excedentes (y devolución de aval si aplica)<\/td><td>' + t.dist + '<\/td><td>1 mes<\/td><\/tr>' +
     '<\/table>' +
 
     '<h2>F. DECLARACIÓN RESPONSABLE<\/h2>' +

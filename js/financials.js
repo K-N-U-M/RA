@@ -986,24 +986,39 @@ var RAPricing = {
       moPrice = Math.round(totalHours * (lCfg.hourlyRate || 32.0) + auxCost);
     }
 
-    // 7. Legalización, Proyecto de Ingeniería / MTD, Dirección de Obra y Boletín CIE (escalado por REBT ITC-BT-04)
+    // 7. Legalización, Ingeniería, Industria/CCAA, Ayuntamiento (ICIO + Tasas Opción 2 Llave en Mano) y Distribuidora
     var legPrice = 0;
     var icioTaxEur = 0;
+    var regBreakdown = (tree && tree.regulatoryBreakdown) ? tree.regulatoryBreakdown : null;
+    var refundableAvalEur = (tree && tree.summary && tree.summary.refundableAvalEur) ? tree.summary.refundableAvalEur : (regBreakdown ? (regBreakdown.refundableAvalEur || 0) : 0);
+
     if (tree && Array.isArray(tree.laborAndSoftCosts) && tree.laborAndSoftCosts.length > 0) {
       tree.laborAndSoftCosts.forEach(function(item) {
-        if (item.category === 'engineering') {
+        if (item.category === 'engineering' || item.category === 'permits') {
           legPrice += (item.totalEur || 0);
-        } else if (item.category === 'permits') {
           if (String(item.description || '').includes('ICIO')) {
             icioTaxEur += (item.totalEur || 0);
-          } else {
-            legPrice += (item.totalEur || 0);
           }
         }
       });
     }
     if (legPrice <= 0) {
-      legPrice = totalKwp > 10 ? 1585 : 1085;
+      var fallbackPem = Math.max(0, panelTotalCost + estPrice + invPrice + batPrice + cabPrice + moPrice);
+      var totalAcKwEst = (tree && tree.summary && tree.summary.totalAcKw > 0) ? tree.summary.totalAcKw : totalKwp;
+      if (typeof RAStructureCatalog !== 'undefined' && typeof RAStructureCatalog.computeRegulatoryPermitsBreakdown === 'function') {
+        regBreakdown = RAStructureCatalog.computeRegulatoryPermitsBreakdown({
+          totalKwp: totalKwp,
+          totalAcKw: totalAcKwEst,
+          totalPanels: numPanels,
+          pemBaseEur: fallbackPem
+        });
+        legPrice = regBreakdown.turnkeyTotalEur || 0;
+        icioTaxEur = regBreakdown.costIcio || 0;
+        refundableAvalEur = regBreakdown.refundableAvalEur || 0;
+      } else {
+        legPrice = totalKwp > 100 ? 6950 : (totalKwp > 10 ? 2250 : 980);
+        icioTaxEur = Math.round(fallbackPem * 0.035);
+      }
     }
 
     var pTot = Math.round(panelTotalCost);
@@ -1067,6 +1082,8 @@ var RAPricing = {
       moPrice: mTot,
       legPrice: lTot,
       icioTaxEur: Math.round(icioTaxEur),
+      refundableAvalEur: Math.round(refundableAvalEur),
+      regulatoryBreakdown: regBreakdown,
       windPrice: wTot,
       windCount: windCount,
       windKw: Number(windKw.toFixed(1)),
@@ -1163,7 +1180,7 @@ var RAPricing = {
       { id: 'extended_ac',    enabled: false, category: 'material', name: 'Tirada Extra de Acometida AC (>15m) en Tubo Libre Halógenos', qty: 1, unitPrice: 350 },
       { id: 'bat_protection', enabled: false, category: 'material', name: 'Armario Rack + Cuadro Seccionamiento y Fusibles DC Batería', qty: 1, unitPrice: 280 },
       { id: 'roof_sealing',   enabled: false, category: 'material', name: 'Kit Sellado Estanco Cubierta, Taco Químico y Juntas EPDM', qty: 1, unitPrice: 160 },
-      { id: 'municipal_tax',  enabled: false, category: 'service',  name: 'Tramitación Licencia Urbanística y Tasa ICIO Municipal',  qty: 1, unitPrice: 450 },
+      { id: 'municipal_tax',  enabled: false, category: 'service',  name: 'Suplemento Tasas Municipales / ICIO Extraordinario (ajuste ordenanza)',  qty: 1, unitPrice: 450 },
       { id: 'ev_charger',     enabled: false, category: 'material', name: 'Cargador Vehículo Eléctrico Wallbox 7,4 kW + Protecciones', qty: 1, unitPrice: 890 },
       { id: 'bird_mesh',      enabled: false, category: 'material', name: 'Sistema Perimetral Antipájaros en Cubierta (Malla UV)',    qty: 1, unitPrice: 320 },
       { id: 'virtual_bat',    enabled: false, category: 'service',  name: 'Alta y Configuración de Batería Virtual (Hucha Solar)',     qty: 1, unitPrice: 95 },
@@ -1678,8 +1695,8 @@ function wpOpenPricingReviewModal(onConfirm) {
             '</div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;">' +
               '<div style="flex:1;min-width:0;padding-right:10px;">' +
-                '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#7c3aed;">' + _mSvg('fileText', 13, '#7c3aed') + '</span> Legalización, Proyecto &amp; CIE</div>' +
-                '<div id="pricing-subtext-leg" style="font-size: 10px;color:#57606a;">Memoria técnica / proyecto, tasas de Industria y boletín oficial</div>' +
+                '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#7c3aed;">' + _mSvg('fileText', 13, '#7c3aed') + '</span> Legalización, Tasas (Ayto./Industria) &amp; CIE</div>' +
+                '<div id="pricing-subtext-leg" style="font-size: 10px;color:#57606a;">MTD / Proyecto, Boletín CIE, Tasa Industria, Licencia/ICIO municipal y Distribuidora</div>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
                 '<div style="display:flex;align-items:center;justify-content:flex-end;gap:4px;width:185px;">' +
@@ -1791,6 +1808,10 @@ function wpOpenPricingReviewModal(onConfirm) {
                 '<s id="pricing-preview-total-tachado" style="display:none;font-size:12px;color:#57606a;font-weight:700;">0 €</s>' +
                 '<b id="pricing-preview-total" style="font-size:17px;color:#382a21;font-weight:900;">0 €</b>' +
               '</div>' +
+            '</div>' +
+            '<div id="pricing-preview-aval-row" style="display:none;justify-content:space-between;align-items:center;font-size:9.5px;color:#b45309;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:4px 8px;margin-top:3px;">' +
+              '<span>Aval reembolsable Administración (40 €/kW &gt;15 kW c/ exc. · fuera CAPEX/IVA):</span>' +
+              '<b id="pricing-preview-aval">0 €</b>' +
             '</div>' +
           '</div>' +
           '<!-- INDICADORES CLAVE DE RENTABILIDAD EN TIEMPO REAL -->' +
@@ -1947,8 +1968,19 @@ function wpOpenPricingReviewModal(onConfirm) {
   }
   var subtextLeg = document.getElementById('pricing-subtext-leg');
   if (subtextLeg) {
-    var docTypeLeg = (kwp > 10 || (designCosts && designCosts.windKw > 0)) ? '1× Proyecto Técnico Visado' : '1× Memoria Técnica de Diseño (MTD)';
-    subtextLeg.textContent = docTypeLeg + ', 1× Dirección/Certificación y 1× Boletín CIE (' + kwp.toFixed(2) + ' kWp' + (designCosts && designCosts.windKw > 0 ? ' + ' + designCosts.windKw.toFixed(1) + ' kW eólicos' : '') + ')';
+    var regBkLeg = (designCosts && designCosts.regulatoryBreakdown) ? designCosts.regulatoryBreakdown : null;
+    var docTypeLeg = (kwp > 10 || (regBkLeg && regBkLeg.powerKw > 10) || (designCosts && designCosts.windKw > 0)) ? 'Proyecto Técnico Visado + DO' : 'MTD';
+    var extraLeg = [];
+    if (regBkLeg) {
+      if (regBkLeg.costIcio > 0) extraLeg.push('ICIO (' + Math.round(regBkLeg.costIcio) + ' €)');
+      if (regBkLeg.costPublicWay > 0) extraLeg.push('Vía pública');
+      if (regBkLeg.costAccessStudy > 0) extraLeg.push('Estudio red');
+      if (regBkLeg.costOca > 0) extraLeg.push('OCA');
+      if (regBkLeg.costAdminAuth > 0) extraLeg.push('AAP/AAC');
+    } else {
+      extraLeg.push('Tasa/ICIO municipal');
+    }
+    subtextLeg.textContent = docTypeLeg + ', Boletín CIE, Industria CCAA' + (extraLeg.length ? ' + ' + extraLeg.join(' + ') : '') + ' (' + kwp.toFixed(2) + ' kWp' + (designCosts && designCosts.windKw > 0 ? ' + ' + designCosts.windKw.toFixed(1) + ' kW eólicos' : '') + ')';
   }
   var subtextWind = document.getElementById('pricing-subtext-wind');
   var windInp = document.getElementById('pricing-input-wind-price');
@@ -2247,7 +2279,7 @@ function wpOpenPricingReviewModal(onConfirm) {
       else if (addon.id === 'extended_ac') shortName = _mSvg('plug', 11, 'currentColor') + ' Acometida AC >15m (+350€)';
       else if (addon.id === 'bat_protection') shortName = _mSvg('shield', 11, 'currentColor') + ' Rack & Protec. DC (+280€)';
       else if (addon.id === 'roof_sealing') shortName = _mSvg('flask', 11, 'currentColor') + ' Sellado Químico (+160€)';
-      else if (addon.id === 'municipal_tax') shortName = _mSvg('landmark', 11, 'currentColor') + ' Tasa ICIO (+450€)';
+      else if (addon.id === 'municipal_tax') shortName = _mSvg('landmark', 11, 'currentColor') + ' Suplemento ICIO / Tasas (+450€)';
       else if (addon.id === 'ev_charger') shortName = _mSvg('bolt', 11, 'currentColor') + ' Cargador VE (+890€)';
       else if (addon.id === 'bird_mesh') shortName = _mSvg('shield', 11, 'currentColor') + ' Malla Antipájaros (+320€)';
       else if (addon.id === 'virtual_bat') shortName = _mSvg('battery', 11, 'currentColor') + ' Batería Virtual (+95€)';
@@ -2467,6 +2499,17 @@ function wpOpenPricingReviewModal(onConfirm) {
       }
     }
     if (tEl) tEl.textContent = Math.round(capexBruto).toLocaleString('es-ES') + ' €';
+    var avalRow = document.getElementById('pricing-preview-aval-row');
+    var avalValEl = document.getElementById('pricing-preview-aval');
+    var avalAmt = (designCosts && designCosts.refundableAvalEur > 0) ? Math.round(designCosts.refundableAvalEur) : 0;
+    if (avalRow && avalValEl) {
+      if (avalAmt > 0) {
+        avalRow.style.display = 'flex';
+        avalValEl.textContent = avalAmt.toLocaleString('es-ES') + ' €';
+      } else {
+        avalRow.style.display = 'none';
+      }
+    }
 
     // ── CALCULAR Y ACTUALIZAR TARJETAS KPI EN TIEMPO REAL ──
     try {
@@ -5974,8 +6017,18 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Líneas Eléctricas DC/AC Solar ZZ-F y Cuadros con SPD Tipo II e IGA (1× lote REBT)</td><td class="text-right ra-econ-item-price">' + _cCab.toLocaleString('es-ES') + ' €</td></tr>';
             // Cap Mano de obra y montaje
             html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Montaje Mecánico, Mano de Obra Cualificada y Puesta en Servicio (1× equipo)</td><td class="text-right ra-econ-item-price">' + _cMo.toLocaleString('es-ES') + ' €</td></tr>';
-            // Cap Legalización e ingeniería
-            html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Ingeniería Técnica, Dirección de Obra y Tramitación Legal CIE / Industria (1× expediente)</td><td class="text-right ra-econ-item-price">' + _cLeg.toLocaleString('es-ES') + ' €</td></tr>';
+            // Cap Legalización e ingeniería (Opción 2 Llave en Mano)
+            var _regBkOffer = (typeof designCosts !== 'undefined' && designCosts && designCosts.regulatoryBreakdown) ? designCosts.regulatoryBreakdown : null;
+            var _legOfferDesc = 'Ingeniería Técnica (MTD/Proyecto), Boletín CIE, Tasa Industria CCAA, Licencia/ICIO Municipal y Tramitación (1× expediente)';
+            if (_regBkOffer) {
+              var _legExtraBits = ['Boletín CIE', 'Tasa Industria CCAA', 'Tasa urbanística e ICIO'];
+              if (_regBkOffer.costPublicWay > 0) _legExtraBits.push('Ocupación vía pública');
+              if (_regBkOffer.costAccessStudy > 0) _legExtraBits.push('Estudio acceso Distribuidora');
+              if (_regBkOffer.costOca > 0) _legExtraBits.push('Inspección OCA (>100 kW)');
+              if (_regBkOffer.costAdminAuth > 0) _legExtraBits.push('Autorización AAP/AAC (>100 kW)');
+              _legOfferDesc = (_regBkOffer.powerKw > 10 ? 'Proyecto Técnico Visado + DO' : 'Memoria Técnica de Diseño (MTD)') + ', ' + _legExtraBits.join(', ') + ' (1× expediente llave en mano)';
+            }
+            html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>' + _legOfferDesc + '</td><td class="text-right ra-econ-item-price">' + _cLeg.toLocaleString('es-ES') + ' €</td></tr>';
             return html;
           })()}
           ${(function() {
@@ -5992,6 +6045,9 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           <tr style="background:#f8fafc;font-weight:700;border-top:2px solid #cbd5e1;"><td>BASE IMPONIBLE</td><td>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'Total Ejecución Material y Servicios Llave en Mano' : 'Total Ejecución Material y Servicios Estimados'}${(m.ivaCompliance && m.ivaCompliance.isRenovacion10) ? ' <span style="font-size:9px;color:#475569;font-weight:600;">(Materiales: ' + Math.round(m.ivaCompliance.baseMateriales).toLocaleString('es-ES') + ' € [' + m.ivaCompliance.pctMateriales.toFixed(1) + '%] · Instalación y Servicios: ' + Math.round(m.ivaCompliance.baseServicios).toLocaleString('es-ES') + ' €)</span>' : ''}</td><td class="text-right" style="color:${pal.primary};">${Math.round(m.subtotal).toLocaleString('es-ES')} €</td></tr>
           <tr style="background:#f8fafc;"><td>IVA APLICABLE</td><td>Impuesto sobre el Valor Añadido (${Math.round((m.ivaRate != null ? m.ivaRate : 0.21) * 100)}%${(m.ivaCompliance && m.ivaCompliance.isRenovacion10) ? ' · Tipo Reducido Renovación/Reparación Vivienda Art. 91.Uno.2.10º LIVA' : ((m.ivaCompliance && m.ivaCompliance.isRehab10) ? ' · Rehabilitación Estructural / Obra Nueva Promotor Art. 91.Uno.3.1º LIVA' : '')})</td><td class="text-right">${Math.round(m.iva).toLocaleString('es-ES')} €</td></tr>
           <tr class="total-row"><td>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'TOTAL PRESUPUESTO' : 'INVERSIÓN ESTIMADA'}</td><td>${(_studioCfg && _studioCfg.offerBindingMode === 'binding') ? 'INVERSIÓN TOTAL LLAVE EN MANO (IVA INCLUIDO)' : 'INVERSIÓN TOTAL ESTIMADA (IVA INCLUIDO)'}</td><td class="text-right">${Math.round(m.capexBruto).toLocaleString('es-ES')} €</td></tr>
+          ${(typeof designCosts !== 'undefined' && designCosts && designCosts.refundableAvalEur > 0) ? `
+          <tr style="background:#fffbeb;color:#92400e;font-size:9.5px;border-top:1px dashed #f59e0b;"><td style="font-weight:800;">AVAL (NO CAPEX)</td><td>Fianza económica reembolsable acceso y conexión (40 €/kW &gt;15 kW c/ excedentes · devuelto al finalizar obra · exento IVA)</td><td class="text-right" style="font-weight:800;">${Math.round(designCosts.refundableAvalEur).toLocaleString('es-ES')} €</td></tr>
+          ` : ''}
         </table>
       </div>
 
@@ -6029,12 +6085,12 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           <tr style="background:${pal.light};font-weight:800;border-top:1.5px solid ${pal.primary};"><td>TOTAL DEDUCCIONES FISCALES</td><td>Deducción fiscal directa acumulada (IBI + ${(m.customerProfile === 'empresa') ? 'Sociedades' : 'IRPF'}${m.ahorroCAE > 0 ? ' + CAEs' : ''})</td><td class="text-right" style="color:${pal.primary};font-weight:900;">- ${Math.round(m.totalAhorroFiscal).toLocaleString('es-ES')} €</td></tr>
           <tr class="total-row" style="background:#0f172a;color:#ffffff;"><td>INVERSIÓN NETA FINAL</td><td>COSTE EFECTIVO TRAS DEDUCCIONES FISCALES DIRECTAS</td><td class="text-right" style="color:#34d399;font-weight:900;font-size:12px;">${Math.round(m.capexNeto).toLocaleString('es-ES')} €</td></tr>
           ${(m.ahorroICIO && m.ahorroICIO > 0) ? `
-          <tr style="background:#f1f5f9;color:#64748b;font-size:9.5px;"><td>Bonificación ICIO* (Adicional)</td><td>Exención del 95% en Impuesto de Obras y Construcciones (ahorro en tasa municipal ajeno al presupuesto)</td><td class="text-right" style="color:#475569;">+ ${Math.round(m.ahorroICIO).toLocaleString('es-ES')} € de ahorro extra</td></tr>
+          <tr style="background:#f1f5f9;color:#64748b;font-size:9.5px;"><td>Bonificación ICIO* (Adicional)</td><td>Exención municipal de hasta el 95% sobre el ICIO incluido en presupuesto (ahorro/devolución según ordenanza)</td><td class="text-right" style="color:#475569;">+ ${Math.round(m.ahorroICIO).toLocaleString('es-ES')} € de ahorro extra</td></tr>
           ` : ''}
         </table>
         </div>
 
-        <p style="font-size: 9.5px;color:#64748b;margin:16px 0 0 0;line-height:1.4;border-top:1px solid #f1f5f9;padding-top:10px;">Nota: bonificaciones y deducciones fiscales son estimaciones comerciales sujetas a vigencia normativa y ordenanzas municipales. Verificar con asesoría fiscal antes de incluirlas en contrato. La TIR y el payback se calculan sobre el <strong>desembolso inicial (CAPEX bruto)</strong>; la "inversión neta" es informativa y no es la base de esas métricas. Quedan excluidas tasas urbanísticas municipales (ICIO), ocupación de vía pública y medios de elevación extraordinarios salvo expresa contratación en el capítulo de extras.</p>
+        <p style="font-size: 9.5px;color:#64748b;margin:16px 0 0 0;line-height:1.4;border-top:1px solid #f1f5f9;padding-top:10px;">Nota: bonificaciones y deducciones fiscales son estimaciones comerciales sujetas a vigencia normativa y ordenanzas municipales. Verificar con asesoría fiscal antes de incluirlas en contrato. La TIR y el payback se calculan sobre el <strong>desembolso inicial (CAPEX bruto)</strong>; la "inversión neta" es informativa y no es la base de esas métricas. El presupuesto llave en mano contempla la tramitación ante Ayuntamiento (tasa urbanística, ICIO base y ocupación estándar de vía pública si aplica), Industria/CCAA (CIE y tasa de registro; OCA si &gt;100 kW) y Distribuidora (&gt;15 kW con excedentes; exento ≤15 kW, aisladas o sin excedentes &lt;100 kW). El aval de acceso y conexión (40 €/kW si aplica) constituye una fianza reembolsable aparte fuera de CAPEX e IVA; medios de elevación extraordinarios solo si figuran en el capítulo de extras.</p>
       </div>
 
       <!-- PIE DE HOJA FISCALIDAD -->
@@ -8244,6 +8300,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     subtotalPreDiscount: subtotalPreDiscount,
     capexTachado: capexTachado,
     tasaICIO: tasaICIO,
+    refundableAvalEur: designCosts ? (designCosts.refundableAvalEur || 0) : 0,
+    regulatoryBreakdown: designCosts ? (designCosts.regulatoryBreakdown || null) : null,
     subtotal: subtotal,
     ivaRate: ivaRate,
     ivaOpt: ivaCompliance.ivaOpt,
