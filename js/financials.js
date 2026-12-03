@@ -2073,7 +2073,7 @@ function wpOpenPricingReviewModal(onConfirm) {
   function _isClientDemoDefault(val) {
     var clean = String(val || '').trim();
     if (!clean) return true;
-    return /^(PROPIETARIO EJEMPLO S\.?L\.?|Titular de la Instalación|B12345678|XXXXXXXXX|\+34 600 123 456|contacto@empresa\.es|Pol[íi]gono Industrial Sur, Parcela 12|ES00210000XXXXXXXXXX|ES0021000000000000XX|Madrid|28001)$/i.test(clean);
+    return /^(-+|–|—|N\/?A|null|undefined|PROPIETARIO EJEMPLO S\.?L\.?|Titular de la Instalación|Titular de suministro|Cliente Particular \/ Empresa|B12345678|XXXXXXXXX|\+34 600 123 456|contacto@empresa\.es|Pol[íi]gono Industrial Sur, Parcela 12|ES00210000XXXXXXXXXX|ES0021000000000000XX|Madrid|28001)$/i.test(clean);
   }
 
   function populateBillingFieldsFromSSOT(preferBill) {
@@ -2085,7 +2085,6 @@ function wpOpenPricingReviewModal(onConfirm) {
     var cfgClient = cfg.clientData || {};
 
     var rawBillTit = (curBill && curBill.titular) ? Object.assign({}, curBill.titular) : {};
-    // Recoger también posibles ediciones vivas en el modal del auditor de facturas
     var _liveBillVal = function(id) {
       var el = document.getElementById(id);
       return (el && el.value) ? el.value.trim() : '';
@@ -2102,31 +2101,23 @@ function wpOpenPricingReviewModal(onConfirm) {
       rawBillTit.cp = _liveBillVal('bill-edit-tit-cp') || rawBillTit.cp || (curBillComp && curBillComp.cp) || '';
     }
 
-    var docReal = function(val, id) {
+    var cleanClientVal = function(val) {
       var v = String(val || '').trim();
-      if (_isClientDemoDefault(v)) return '';
-      var el = id ? document.getElementById(id) : null;
-      if (el && el.defaultValue && v === String(el.defaultValue).trim() && hasLoadedBill) return '';
-      return v;
+      return _isClientDemoDefault(v) ? '' : v;
     };
 
-    var pickField = function(billVal, docVal, cfgVal, fallbackVal) {
-      var b = String(billVal || '').trim();
-      var dc = String(docVal || '').trim();
-      var cf = String(cfgVal || '').trim();
-      if (preferBill && b) return b;
-      if (hasLoadedBill && b) return b;
-      return dc || b || cf || fallbackVal || '';
-    };
+    var hasManualProjectEntry = !!(cfgClient && cfgClient._manualPricingEntry === true);
 
-    var addrParts = cfg.address ? String(cfg.address).split(',').map(function(s) { return s.trim(); }).filter(Boolean) : [];
-    var fallbackMun = addrParts[0] || '';
-    var docMunRaw = docReal(curTit.mun, 'doc-mun');
-    var docProvRaw = docReal(curTit.prov, 'doc-prov');
-    var docCpRaw = docReal(curTit.cp, 'doc-cp');
-    if (docCpRaw === '28001' && ((docMunRaw && !/madrid/i.test(docMunRaw)) || (rawBillTit.municipio && !/madrid/i.test(rawBillTit.municipio)))) {
-      docCpRaw = '';
-    }
+    var pickField = function(billVal, cfgVal) {
+      var b = cleanClientVal(billVal);
+      var cf = cleanClientVal(cfgVal);
+      if (hasLoadedBill) {
+        if (preferBill) return b || cf || '';
+        return b || (hasManualProjectEntry ? cf : '') || '';
+      }
+      // Sin factura auditada en el proyecto actual: campos vacíos salvo edición manual explícita de este proyecto
+      return hasManualProjectEntry ? (cf || '') : '';
+    };
 
     var curManualCons = cfg.manualAnnualConsumptionKWh || 0;
     if (!curManualCons) {
@@ -2140,29 +2131,32 @@ function wpOpenPricingReviewModal(onConfirm) {
       ? billPotMax
       : ((curBillComp && curBillComp.potenciaContratadaP1 > 0) ? curBillComp.potenciaContratadaP1 : (curTit.potContr || 5.75));
 
-    if (custNombreInput) custNombreInput.value = pickField(rawBillTit.nombre, docReal(curTit.nombre, 'doc-nombre'), cfgClient.nombre, '');
-    if (custNifInput) custNifInput.value = pickField(rawBillTit.nif, docReal(curTit.nif, 'doc-nif'), cfgClient.nif, '');
-    if (custTelInput) custTelInput.value = pickField(rawBillTit.telefono, docReal(curTit.tel, 'doc-tel'), cfgClient.telefono, '');
-    if (custEmailInput) custEmailInput.value = pickField(rawBillTit.email, docReal(curTit.email, 'doc-email'), cfgClient.email, '');
-    if (custDirInput) custDirInput.value = pickField(rawBillTit.direccion, docReal(curTit.dir, 'doc-dir'), cfgClient.direccion, cfg.address || '');
-    if (custMunInput) custMunInput.value = pickField(rawBillTit.municipio, docMunRaw, cfgClient.municipio, fallbackMun);
-    if (custProvInput) custProvInput.value = pickField(rawBillTit.provincia, docProvRaw, cfgClient.provincia, '');
-    if (custCpInput) custCpInput.value = pickField(rawBillTit.cp, docCpRaw, cfgClient.cp, '');
+    if (custNombreInput) custNombreInput.value = pickField(rawBillTit.nombre, cfgClient.nombre);
+    if (custNifInput) custNifInput.value = pickField(rawBillTit.nif, cfgClient.nif);
+    if (custTelInput) custTelInput.value = pickField(rawBillTit.telefono, cfgClient.telefono);
+    if (custEmailInput) custEmailInput.value = pickField(rawBillTit.email, cfgClient.email);
+    if (custDirInput) custDirInput.value = pickField(rawBillTit.direccion, cfgClient.direccion);
+    if (custMunInput) custMunInput.value = pickField(rawBillTit.municipio, cfgClient.municipio);
+    if (custProvInput) custProvInput.value = pickField(rawBillTit.provincia, cfgClient.provincia);
+    if (custCpInput) custCpInput.value = pickField(rawBillTit.cp, cfgClient.cp);
 
-    var billCups = _liveBillVal('bill-edit-cups') || (curBill && curBill.cups) || (curBillComp && curBillComp.cups) || '';
-    if (_isClientDemoDefault(billCups)) billCups = '';
-    if (custCupsInput) custCupsInput.value = pickField(billCups, docReal(curTit.cups, 'doc-cups'), cfgClient.cups, '');
+    var billCups = hasLoadedBill ? (_liveBillVal('bill-edit-cups') || (curBill && curBill.cups) || (curBillComp && curBillComp.cups) || '') : '';
+    if (custCupsInput) custCupsInput.value = pickField(billCups, cfgClient.cups);
 
-    var billDist = (curBill && curBill.distribuidora && curBill.distribuidora !== 'Desconocida') ? curBill.distribuidora : ((curBillComp && curBillComp.distribuidora) || '');
-    var effDist = pickField(billDist, curTit.dist, cfgClient.distribuidora, '');
-    if (custDistSelect && effDist) {
-      var needle = String(effDist).toLowerCase();
-      for (var di = 0; di < custDistSelect.options.length; di++) {
-        var optTxt = custDistSelect.options[di].text.toLowerCase();
-        if (optTxt === needle || optTxt.indexOf(needle) >= 0 || needle.indexOf(optTxt.split(' ')[0]) >= 0) {
-          custDistSelect.selectedIndex = di;
-          break;
+    var billDist = (hasLoadedBill && curBill && curBill.distribuidora && curBill.distribuidora !== 'Desconocida') ? curBill.distribuidora : ((hasLoadedBill && curBillComp && curBillComp.distribuidora) || '');
+    var effDist = pickField(billDist, cfgClient.distribuidora);
+    if (custDistSelect) {
+      if (effDist) {
+        var needle = String(effDist).toLowerCase();
+        for (var di = 0; di < custDistSelect.options.length; di++) {
+          var optTxt = custDistSelect.options[di].text.toLowerCase();
+          if (optTxt === needle || optTxt.indexOf(needle) >= 0 || needle.indexOf(optTxt.split(' ')[0]) >= 0) {
+            custDistSelect.selectedIndex = di;
+            break;
+          }
         }
+      } else {
+        custDistSelect.selectedIndex = 0;
       }
     }
 
@@ -2184,7 +2178,7 @@ function wpOpenPricingReviewModal(onConfirm) {
       }
     }
     if (btnSyncBill) {
-      btnSyncBill.style.display = curBill ? 'inline-flex' : 'none';
+      btnSyncBill.style.display = hasLoadedBill ? 'inline-flex' : 'none';
     }
   }
 
@@ -2931,15 +2925,19 @@ function wpOpenPricingReviewModal(onConfirm) {
       setVal('cfg-pres-wind', windPrice);
 
       // ── PERSISTIR DATOS DEL CLIENTE Y FACTURACIÓN AL SSOT (DOM & STATE) ──
-      var cNom = custNombreInput ? custNombreInput.value.trim() : '';
-      var cNif = custNifInput ? custNifInput.value.trim() : '';
-      var cTel = custTelInput ? custTelInput.value.trim() : '';
-      var cEmail = custEmailInput ? custEmailInput.value.trim() : '';
-      var cDir = custDirInput ? custDirInput.value.trim() : '';
-      var cMun = custMunInput ? custMunInput.value.trim() : '';
-      var cProv = custProvInput ? custProvInput.value.trim() : '';
-      var cCp = custCpInput ? custCpInput.value.trim() : '';
-      var cCups = custCupsInput ? custCupsInput.value.trim() : '';
+      var _cleanSaveStr = function(s) {
+        var v = String(s || '').trim();
+        return _isClientDemoDefault(v) ? '' : v;
+      };
+      var cNom = _cleanSaveStr(custNombreInput ? custNombreInput.value : '');
+      var cNif = _cleanSaveStr(custNifInput ? custNifInput.value : '');
+      var cTel = _cleanSaveStr(custTelInput ? custTelInput.value : '');
+      var cEmail = _cleanSaveStr(custEmailInput ? custEmailInput.value : '');
+      var cDir = _cleanSaveStr(custDirInput ? custDirInput.value : '');
+      var cMun = _cleanSaveStr(custMunInput ? custMunInput.value : '');
+      var cProv = _cleanSaveStr(custProvInput ? custProvInput.value : '');
+      var cCp = _cleanSaveStr(custCpInput ? custCpInput.value : '');
+      var cCups = _cleanSaveStr(custCupsInput ? custCupsInput.value : '');
       var cDist = custDistSelect ? custDistSelect.value : '';
       var cConsumo = custConsumoInput ? (parseFloat(custConsumoInput.value) || 0) : 0;
       var cPot = custPotContrInput ? (parseFloat(custPotContrInput.value) || 0) : 0;
@@ -2964,11 +2962,13 @@ function wpOpenPricingReviewModal(onConfirm) {
         if (cDir || cMun) {
           window.solarProjectConfig.address = (cDir && cMun) ? (cDir + ', ' + cMun) : (cDir || cMun);
         }
-        window.solarProjectConfig.clientData = {
+        var hasAnyManualClientData = !!(cNom || cNif || cTel || cEmail || cDir || cMun || cProv || cCp || cCups);
+        window.solarProjectConfig.clientData = hasAnyManualClientData ? {
           nombre: cNom, nif: cNif, telefono: cTel, email: cEmail,
           direccion: cDir, municipio: cMun, provincia: cProv, cp: cCp,
-          cups: cCups, distribuidora: cDist
-        };
+          cups: cCups, distribuidora: cDist,
+          _manualPricingEntry: true
+        } : null;
         if (window.RA && window.RA.billAuditor) {
           if (window.RA.billAuditor.currentBill) {
             var cb = window.RA.billAuditor.currentBill;

@@ -335,6 +335,9 @@ function raExportProjectData() {
       billCostMonth: window.solarProjectConfig.billCostMonth || null,
       noBillMode: !!window.solarProjectConfig.noBillMode,
       gridSupply: window.solarProjectConfig.gridSupply || null,
+      clientData: (window.solarProjectConfig.clientData && window.solarProjectConfig.clientData._manualPricingEntry)
+        ? JSON.parse(JSON.stringify(window.solarProjectConfig.clientData))
+        : null,
       taxSettings: (() => {
         const soilEl = (typeof document !== 'undefined') ? (document.getElementById('tax-soil-type') || document.getElementById('modal-tax-soil-type')) : null;
         const profileEl = (typeof document !== 'undefined') ? (document.getElementById('tax-profile-opt') || document.getElementById('modal-tax-profile-opt')) : null;
@@ -975,6 +978,58 @@ async function raImportProjectData(projectData, options = {}) {
         routes: { dc: [], ac: [] },
         cabling: null
       };
+      // [ISOLATION] Limpiar factura auditada, datos de cliente y overrides comerciales del proyecto anterior
+      if (window.RA && window.RA.billAuditor) {
+        if (typeof window.RA.billAuditor.reset === 'function') {
+          try { window.RA.billAuditor.reset(); } catch (_) {}
+        } else if (typeof window.RA.billAuditor.getState === 'function') {
+          try {
+            const bStPrev = window.RA.billAuditor.getState();
+            if (bStPrev) {
+              bStPrev.currentBill = null;
+              bStPrev.comparison = null;
+              bStPrev.pendingFile = null;
+              bStPrev.isAnalyzing = false;
+            }
+          } catch (_) {}
+        }
+      }
+      if (window.solarProjectConfig) {
+        window.solarProjectConfig.clientData = null;
+        window.solarProjectConfig.clientInfo = null;
+        window.solarProjectConfig.clientDetails = null;
+        window.solarProjectConfig.manualAnnualConsumptionKWh = null;
+        window.solarProjectConfig.billCostMonth = null;
+        window.solarProjectConfig.annualConsumptionKwh = null;
+        window.solarProjectConfig.billMonthlyConsumptionKWh = null;
+        window.solarProjectConfig.noBillMode = false;
+        window.solarProjectConfig.address = '';
+      }
+      if (window.RAPricing) {
+        window.RAPricing.currentSessionPricing = null;
+        window.RAPricing._sessionCommercialConfig = null;
+      }
+      if (window.CommercialProposalDossier) {
+        window.CommercialProposalDossier.overrides = {};
+        window.CommercialProposalDossier.renderSnapshot = null;
+      }
+      if (typeof document !== 'undefined') {
+        [
+          'doc-nombre', 'doc-nif', 'doc-tel', 'doc-email',
+          'doc-dir', 'doc-mun', 'doc-prov', 'doc-cp', 'doc-cups', 'doc-potcontr',
+          'pricing-cust-nombre', 'pricing-cust-nif', 'pricing-cust-tel', 'pricing-cust-email',
+          'pricing-cust-dir', 'pricing-cust-mun', 'pricing-cust-prov', 'pricing-cust-cp',
+          'pricing-cust-cups', 'pricing-cust-consumo', 'pricing-cust-potcontr', 'pricing-cust-precio-kwh',
+          'bill-edit-tit-nombre', 'bill-edit-tit-nif', 'bill-edit-tit-tel', 'bill-edit-tit-email',
+          'bill-edit-tit-dir', 'bill-edit-tit-cp', 'bill-edit-tit-mun', 'bill-edit-tit-prov',
+          'bill-edit-cups', 'step3-bill-cups', 'step3-bill-titular',
+          'step3-bill-cost-month', 'step3-bill-kwh-year', 'step3-bill-pot-contr', 'step3-bill-price-kwh',
+          'cfg-pres-consumo-anual', 'cfg-pres-factura-mes'
+        ].forEach(function(fid) {
+          var fel = document.getElementById(fid);
+          if (fel) fel.value = '';
+        });
+      }
     }
 
     // [AUDIT v2.6] Restaurar Equipos Personalizados en el Catálogo local TEMPRANO (antes de geometrías, 3D y selectores)
@@ -1532,13 +1587,19 @@ async function raImportProjectData(projectData, options = {}) {
     }
 
     // [AUDIT v2.5] Restaurar auditoría, factura analizada y datos de tarjeta Paso 3 (SSOT)
+    const _hasProjectBillAudit = !!(projectData.billAudit && typeof projectData.billAudit === 'object');
     if (typeof window !== 'undefined' && window.RA && window.RA.billAuditor) {
       try {
         const bSt = (typeof window.RA.billAuditor.getState === 'function') ? window.RA.billAuditor.getState() : null;
-        if (bSt && projectData.billAudit) {
-          bSt.currentBill = JSON.parse(JSON.stringify(projectData.billAudit));
-          if (typeof window.RA.billAuditor.computeComparison === 'function') {
-            bSt.comparison = window.RA.billAuditor.computeComparison(bSt.currentBill);
+        if (bSt) {
+          if (_hasProjectBillAudit) {
+            bSt.currentBill = JSON.parse(JSON.stringify(projectData.billAudit));
+            if (typeof window.RA.billAuditor.computeComparison === 'function') {
+              bSt.comparison = window.RA.billAuditor.computeComparison(bSt.currentBill);
+            }
+          } else {
+            bSt.currentBill = null;
+            bSt.comparison = null;
           }
         }
       } catch (eBill) { console.warn('[RA Storage] Error restaurando factura:', eBill); }
@@ -1555,8 +1616,10 @@ async function raImportProjectData(projectData, options = {}) {
         setVal('step3-bill-kwh-year', bd.kwhYear);
         setVal('step3-bill-pot-contr', bd.potContr);
         setVal('step3-bill-price-kwh', bd.priceKwh);
-        setVal('step3-bill-cups', bd.cups);
-        setVal('step3-bill-titular', bd.titular);
+        if (_hasProjectBillAudit) {
+          setVal('step3-bill-cups', bd.cups);
+          setVal('step3-bill-titular', bd.titular);
+        }
         setVal('step3-bill-tariff', bd.tariff);
 
         if (!window.solarProjectConfig) window.solarProjectConfig = {};
@@ -1564,14 +1627,16 @@ async function raImportProjectData(projectData, options = {}) {
         if (bd.costMonth) window.solarProjectConfig.billCostMonth = bd.costMonth;
         if (bd.gridSupply) window.solarProjectConfig.gridSupply = bd.gridSupply;
 
-        if (window.RA && window.RA.billAuditor) {
-          if (!window.RA.billAuditor.comparison) window.RA.billAuditor.comparison = {};
-          if (bd.kwhYear) window.RA.billAuditor.comparison.consumoAnualKWh = bd.kwhYear;
-          if (bd.costMonth) window.RA.billAuditor.comparison.gastoMensualActualEUR = bd.costMonth;
-          if (bd.potContr) window.RA.billAuditor.comparison.potenciaContratadaP1 = bd.potContr;
-          if (bd.priceKwh) window.RA.billAuditor.comparison.precioMedioKWh = bd.priceKwh;
-          if (bd.cups) window.RA.billAuditor.comparison.cups = bd.cups;
-          if (bd.titular) window.RA.billAuditor.comparison.titular = bd.titular;
+        if (_hasProjectBillAudit && window.RA && window.RA.billAuditor && typeof window.RA.billAuditor.getState === 'function') {
+          const bStCmp = window.RA.billAuditor.getState();
+          if (bStCmp && bStCmp.comparison) {
+            if (bd.kwhYear) bStCmp.comparison.consumoAnualKWh = bd.kwhYear;
+            if (bd.costMonth) bStCmp.comparison.gastoMensualActualEUR = bd.costMonth;
+            if (bd.potContr) bStCmp.comparison.potenciaContratadaP1 = bd.potContr;
+            if (bd.priceKwh) bStCmp.comparison.precioMedioKWh = bd.priceKwh;
+            if (bd.cups) bStCmp.comparison.cups = bd.cups;
+            if (bd.titular) bStCmp.comparison.titular = bd.titular;
+          }
         }
 
         if (typeof wpSyncStep3BillParams === 'function') {
@@ -2456,16 +2521,20 @@ async function raNewProjectConfirm() {
   if (typeof lastRoofInfo !== 'undefined') lastRoofInfo = null;
 
   // 11. Reseteo de Facturas y Auditor de Facturas (SSOT)
-  if (window.RA && window.RA.billAuditor && typeof window.RA.billAuditor.getState === 'function') {
-    try {
-      var bSt = window.RA.billAuditor.getState();
-      if (bSt) {
-        bSt.currentBill = null;
-        bSt.comparison = null;
-        bSt.pendingFile = null;
-        bSt.isAnalyzing = false;
-      }
-    } catch(eB) {}
+  if (window.RA && window.RA.billAuditor) {
+    if (typeof window.RA.billAuditor.reset === 'function') {
+      try { window.RA.billAuditor.reset(); } catch(eB) {}
+    } else if (typeof window.RA.billAuditor.getState === 'function') {
+      try {
+        var bSt = window.RA.billAuditor.getState();
+        if (bSt) {
+          bSt.currentBill = null;
+          bSt.comparison = null;
+          bSt.pendingFile = null;
+          bSt.isAnalyzing = false;
+        }
+      } catch(eB) {}
+    }
   }
 
   // 12. Reseteo de Configuración del Proyecto, Equipos, Precios y Mediciones (SSOT)
@@ -2490,6 +2559,7 @@ async function raNewProjectConfirm() {
     window.RAStorageCache.deleteCachedAssetAsync('ra_proposal_custom_photos').catch(function() {});
   }
   if (window.solarProjectConfig) {
+    window.solarProjectConfig.clientData = null;
     window.solarProjectConfig.clientInfo = null;
     window.solarProjectConfig.clientDetails = null;
     window.solarProjectConfig.annualConsumptionKwh = null;
@@ -2537,7 +2607,12 @@ async function raNewProjectConfirm() {
     'doc-tecnico', 'doc-titulacion', 'doc-ncol',
     'pricing-cust-nombre', 'pricing-cust-nif', 'pricing-cust-tel', 'pricing-cust-email',
     'pricing-cust-dir', 'pricing-cust-mun', 'pricing-cust-prov', 'pricing-cust-cp',
-    'pricing-cust-cups', 'pricing-cust-consumo', 'pricing-cust-potcontr', 'pricing-cust-precio-kwh'
+    'pricing-cust-cups', 'pricing-cust-consumo', 'pricing-cust-potcontr', 'pricing-cust-precio-kwh',
+    'bill-edit-tit-nombre', 'bill-edit-tit-nif', 'bill-edit-tit-tel', 'bill-edit-tit-email',
+    'bill-edit-tit-dir', 'bill-edit-tit-cp', 'bill-edit-tit-mun', 'bill-edit-tit-prov',
+    'bill-edit-cups', 'step3-bill-cups', 'step3-bill-titular',
+    'step3-bill-cost-month', 'step3-bill-kwh-year', 'step3-bill-pot-contr', 'step3-bill-price-kwh',
+    'cfg-pres-consumo-anual', 'cfg-pres-factura-mes'
   ];
   docFieldsToClear.forEach(function(id) {
     var el = document.getElementById(id);

@@ -1596,7 +1596,7 @@ Normas estrictas:
     }
 
     const cupsEl = document.getElementById('bill-edit-cups');
-    if (cupsEl && bill.cups) cupsEl.value = bill.cups;
+    if (cupsEl) cupsEl.value = bill.cups || '';
 
     const tarifaEl = document.getElementById('bill-edit-tarifa');
     if (tarifaEl && bill.tarifaAcceso) tarifaEl.value = bill.tarifaAcceso;
@@ -2345,6 +2345,25 @@ Normas estrictas:
       return _resolveMonthlyCalendarConsumption(b, target);
     },
     getState: () => BILL_AUDITOR_STATE,
+    reset: () => {
+      BILL_AUDITOR_STATE.currentBill = null;
+      BILL_AUDITOR_STATE.comparison = null;
+      BILL_AUDITOR_STATE.pendingFile = null;
+      BILL_AUDITOR_STATE.isAnalyzing = false;
+      BILL_AUDITOR_STATE.modalOpen = false;
+      if (typeof document !== 'undefined') {
+        [
+          'bill-edit-tit-nombre', 'bill-edit-tit-nif', 'bill-edit-tit-tel', 'bill-edit-tit-email',
+          'bill-edit-tit-dir', 'bill-edit-tit-cp', 'bill-edit-tit-mun', 'bill-edit-tit-prov',
+          'bill-edit-cups', 'step3-bill-cups', 'step3-bill-titular'
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        const titBlock = document.getElementById('bill-titular-block');
+        if (titBlock) titBlock.style.display = 'none';
+      }
+    },
     applyToBudget: applyBillToBudget,
     setEngine: (eng) => { BILL_AUDITOR_STATE.activeEngine = eng; },
     get currentBill() { return BILL_AUDITOR_STATE.currentBill; },
