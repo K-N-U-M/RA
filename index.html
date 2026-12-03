@@ -90,7 +90,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261203_perm1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261202_shd2"></script>
+  <script defer src="js/working-plane.js?v=20261203_az1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -1415,17 +1415,16 @@ window.RA_App = window.RA_App || {};
                     <div style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:5px 6px;">
                       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
                         <span style="font-size: 10px;color:var(--text-slate-300);font-weight:600;">⟳ AZIMUT / GIRO EN PLANO:</span>
-                        <span id="faldon-az-val" style="font-size: 10px;font-weight:bold;color:var(--cyan-400,#38bdf8);font-family:monospace;">Auto</span>
+                        <div style="display:flex;align-items:center;gap:4px;">
+                          <span id="faldon-az-val" style="font-size: 10px;font-weight:bold;color:var(--cyan-400,#38bdf8);font-family:monospace;">Auto</span>
+                          <input id="faldon-az-num" type="number" min="0" max="360" step="1" placeholder="Auto" style="width:44px;font-size: 10px;padding:1px 3px;background:#0F172A;color:var(--cyan-400,#38bdf8);border:1px solid rgba(56,189,248,0.35);border-radius:4px;text-align:right;font-weight:bold;font-family:monospace;" oninput="wpSetPolyAzimuthRealtime(WP.selectedPolyIdx, this.value);" onchange="wpSetPolyAzimuthRealtime(WP.selectedPolyIdx, this.value); if (typeof wpCommitPolyAzimuth === 'function') wpCommitPolyAzimuth(WP.selectedPolyIdx);" />
+                          <span style="font-size: 10px;color:var(--cyan-400,#38bdf8);font-weight:bold;">°</span>
+                        </div>
                       </div>
                       <div style="display:flex;align-items:center;gap:6px;">
                         <input id="faldon-az-slider" type="range" min="0" max="360" step="1" value="180" style="flex:1;accent-color:var(--cyan-400,#38bdf8);height:4px;cursor:pointer;" oninput="wpSetPolyAzimuthRealtime(WP.selectedPolyIdx, this.value)" onchange="if (typeof wpCommitPolyAzimuth === 'function') wpCommitPolyAzimuth(WP.selectedPolyIdx);" />
+                        <button class="doc-mini-btn" style="padding:2px 5px;font-size: 10px;background:rgba(245,158,11,0.16);color:#FBBF24;border-color:rgba(245,158,11,0.35);font-weight:700;" title="Clavar azimut en orientación solar óptima para esta latitud" onclick="if (typeof wpSnapPolyToSweetSpot === 'function') wpSnapPolyToSweetSpot(WP.selectedPolyIdx, 'azimuth_only');"><i data-lucide="crosshair" class="icon-sm"></i> PICO</button>
                         <button class="doc-mini-btn" style="padding:2px 5px;font-size: 10px;" onclick="wpApplyPanelArrangement(WP.selectedPolyIdx, 'coplanar')">AUTO</button>
-                      </div>
-                      <div style="display:flex;justify-content:space-between;margin-top:4px;gap:2px;">
-                        <button class="doc-mini-btn" style="padding:1px 2px;font-size: 10px;flex:1;" onclick="wpSetPolyAzimuthRealtime(WP.selectedPolyIdx, 0); if (typeof wpCommitPolyAzimuth === 'function') wpCommitPolyAzimuth(WP.selectedPolyIdx);">0° N</button>
-                        <button class="doc-mini-btn" style="padding:1px 2px;font-size: 10px;flex:1;" onclick="wpSetPolyAzimuthRealtime(WP.selectedPolyIdx, 90); if (typeof wpCommitPolyAzimuth === 'function') wpCommitPolyAzimuth(WP.selectedPolyIdx);">90° E</button>
-                        <button class="doc-mini-btn" style="padding:1px 2px;font-size: 10px;flex:1;background:rgba(245,158,11,0.15);color:var(--amber-400);font-weight:bold;" onclick="wpSetPolyAzimuthRealtime(WP.selectedPolyIdx, 180); if (typeof wpCommitPolyAzimuth === 'function') wpCommitPolyAzimuth(WP.selectedPolyIdx);">180° S</button>
-                        <button class="doc-mini-btn" style="padding:1px 2px;font-size: 10px;flex:1;" onclick="wpSetPolyAzimuthRealtime(WP.selectedPolyIdx, 270); if (typeof wpCommitPolyAzimuth === 'function') wpCommitPolyAzimuth(WP.selectedPolyIdx);">270° O</button>
                       </div>
                     </div>
 

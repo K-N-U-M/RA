@@ -4970,6 +4970,10 @@ function wpPopulateFaldonCard() {
   if (tiltNum) {
     tiltNum.value = (poly.modTilt !== undefined && poly.modTilt !== null && poly.modTilt !== 'auto') ? poly.modTilt : '';
   }
+  var azNum = document.getElementById('faldon-az-num');
+  if (azNum) {
+    azNum.value = (poly.modAzimuth !== undefined && poly.modAzimuth !== null && poly.modAzimuth !== 'auto' && poly.modAzimuth !== '') ? poly.modAzimuth : '';
+  }
 
   var structMfgSelect = document.getElementById('faldon-structure-mfg-select');
   if (structMfgSelect) {
@@ -5170,10 +5174,13 @@ function wpPopulateFaldonCard() {
   if (tiltSlider) tiltSlider.value = (tilt === 'auto' ? 0 : tilt);
 
   var azVal = document.getElementById('faldon-az-val');
-  if (azVal) azVal.textContent = (az === 'auto' ? 'Auto' : (az + '° · ' + (typeof getAzimuthCardinalShort === 'function' ? getAzimuthCardinalShort(Number(az)) : '')));
+  if (azVal) azVal.textContent = (az === 'auto' || az === '') ? '' : (typeof getAzimuthCardinalShort === 'function' ? getAzimuthCardinalShort(Number(az)) : '');
+
+  var azNumEl = document.getElementById('faldon-az-num');
+  if (azNumEl) azNumEl.value = (az === 'auto' || az === '') ? '' : az;
 
   var azSlider = document.getElementById('faldon-az-slider');
-  if (azSlider) azSlider.value = (az === 'auto' ? 180 : az);
+  if (azSlider) azSlider.value = (az === 'auto' || az === '') ? 180 : az;
 
   if (typeof wpUpdateFaldonRowPitchUI === "function") wpUpdateFaldonRowPitchUI(WP.selectedPolyIdx);
   if (typeof wpUpdateLiveSweetSpotTelemetry === "function") wpUpdateLiveSweetSpotTelemetry(WP.selectedPolyIdx);
@@ -5459,22 +5466,43 @@ function wpSetPolyAzimuthRealtime(polyIdx, val) {
   if (polyRef._baselinePanelCount === undefined && polyRef.roofInfo && polyRef.roofInfo.panels) {
     polyRef._baselinePanelCount = polyRef.roofInfo.panels.length;
   }
-  WP.polylines[polyIdx].modAzimuth = val;
-  WP.polylines[polyIdx].arrangementMode = (val === "auto" || val === "") ? 'coplanar' : 'custom';
-  if (val !== "auto" && val !== "") {
+  let cleanVal = val;
+  if (val !== "auto" && val !== "" && val !== null && val !== undefined) {
+    const parsedAz = parseFloat(val);
+    if (!isNaN(parsedAz)) {
+      cleanVal = Math.max(0, Math.min(360, Math.round(parsedAz)));
+    } else {
+      return;
+    }
+  } else {
+    cleanVal = "auto";
+  }
+
+  WP.polylines[polyIdx].modAzimuth = cleanVal;
+  WP.polylines[polyIdx].arrangementMode = (cleanVal === "auto") ? 'coplanar' : 'custom';
+  if (cleanVal !== "auto") {
     WP.polylines[polyIdx].alignToPlane = false;
   }
   WP.selectedPolyIdx = polyIdx;
 
   const lbl = document.getElementById("faldon-az-val");
   if (lbl) {
-    lbl.textContent = (val === "auto" || val === "")
-      ? "Auto"
-      : (val + "°" + (typeof getAzimuthCardinalShort === 'function' ? ' · ' + getAzimuthCardinalShort(Number(val)) : ''));
+    lbl.textContent = (cleanVal === "auto")
+      ? ""
+      : (typeof getAzimuthCardinalShort === 'function' ? getAzimuthCardinalShort(Number(cleanVal)) : '');
+  }
+
+  const numInput = document.getElementById("faldon-az-num");
+  if (numInput) {
+    if (cleanVal === "auto") {
+      if (val !== "") numInput.value = "";
+    } else if (document.activeElement !== numInput || Number(numInput.value) !== cleanVal) {
+      numInput.value = cleanVal;
+    }
   }
 
   const slider = document.getElementById("faldon-az-slider");
-  if (slider && val !== "auto") slider.value = val;
+  if (slider && cleanVal !== "auto") slider.value = cleanVal;
 
   if (typeof window !== "undefined" && window.requestAnimationFrame) {
     if (wpAzimuthRafId) cancelAnimationFrame(wpAzimuthRafId);
@@ -6136,7 +6164,9 @@ function wpSnapPolyToSweetSpot(polyIdx, mode) {
   }
 
   poly.arrangementMode = 'custom';
-  poly.modTilt = optTilt;
+  if (mode !== 'azimuth_only') {
+    poly.modTilt = optTilt;
+  }
   if (mode !== 'tilt_only') {
     poly.modAzimuth = optAzGeo;
     poly.alignToPlane = false;
@@ -6144,18 +6174,22 @@ function wpSnapPolyToSweetSpot(polyIdx, mode) {
   if (!poly.estructura) poly.estructura = { tipo: 'balasto', clearance: 0.20 };
   if (poly.estructura.tipo === 'coplanar') poly.estructura.tipo = 'balasto';
 
-  const tiltNum = document.getElementById("faldon-tilt-num");
-  if (tiltNum) tiltNum.value = optTilt;
-  const tiltSlider = document.getElementById("faldon-tilt-slider");
-  if (tiltSlider) tiltSlider.value = optTilt;
-  const tiltLbl = document.getElementById("faldon-tilt-val");
-  if (tiltLbl) tiltLbl.textContent = optTilt + "°";
+  if (mode !== 'azimuth_only') {
+    const tiltNum = document.getElementById("faldon-tilt-num");
+    if (tiltNum) tiltNum.value = optTilt;
+    const tiltSlider = document.getElementById("faldon-tilt-slider");
+    if (tiltSlider) tiltSlider.value = optTilt;
+    const tiltLbl = document.getElementById("faldon-tilt-val");
+    if (tiltLbl) tiltLbl.textContent = optTilt + "°";
+  }
 
   if (mode !== 'tilt_only') {
+    const azNum = document.getElementById("faldon-az-num");
+    if (azNum) azNum.value = optAzGeo;
     const azSlider = document.getElementById("faldon-az-slider");
     if (azSlider) azSlider.value = optAzGeo;
     const azLbl = document.getElementById("faldon-az-val");
-    if (azLbl) azLbl.textContent = optAzGeo + "° · " + (typeof getAzimuthCardinalShort === 'function' ? getAzimuthCardinalShort(optAzGeo) : 'S');
+    if (azLbl) azLbl.textContent = (typeof getAzimuthCardinalShort === 'function' ? getAzimuthCardinalShort(optAzGeo) : 'S');
   }
 
   if (roofPanelsCache) roofPanelsCache.sig = "";
@@ -6171,7 +6205,11 @@ function wpSnapPolyToSweetSpot(polyIdx, mode) {
   if (typeof wpPopulateFaldonCard === "function") wpPopulateFaldonCard();
   if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
   if (typeof showStatus === 'function') {
-    showStatus(`🏆 PICO SOLAR CLAVADO EN ${optTilt}° · ${mode === 'tilt_only' ? 'INCLINACIÓN ÓPTIMA' : (optAzGeo + '° SUR')}`, 2500);
+    const azWord = (optAzGeo === 180) ? 'SUR' : 'NORTE';
+    const msg = (mode === 'azimuth_only')
+      ? `🏆 AZIMUT ÓPTIMO CLAVADO EN ${optAzGeo}° ${azWord}`
+      : `🏆 PICO SOLAR CLAVADO EN ${optTilt}° · ${mode === 'tilt_only' ? 'INCLINACIÓN ÓPTIMA' : (optAzGeo + '° ' + azWord)}`;
+    showStatus(msg, 2500);
   }
 }
 window.wpSnapPolyToSweetSpot = wpSnapPolyToSweetSpot;
