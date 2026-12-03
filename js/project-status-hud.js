@@ -215,7 +215,6 @@
                 transition: background 0.15s ease, color 0.15s ease;
               ">
                 <span id="ra-hud-toggle-icon">−</span>
-                <span style="font-size: 10px; color: #57606a; font-family: monospace;">[Alt+H]</span>
               </button>
             </div>
           </div>
@@ -266,7 +265,6 @@
               transition: background 0.15s ease, color 0.15s ease;
             ">
               <span>+</span>
-              <span style="font-size: 10px; color: #94a3b8; font-family: monospace;">[Alt+H]</span>
             </button>
           </div>
         </div>
