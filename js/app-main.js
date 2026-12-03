@@ -8346,6 +8346,31 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
           return Cesium.Matrix4.multiplyByPoint(paRoof.transform, gLoc, new Cesium.Cartesian3());
         };
 
+        if (window.RAStructureRenderer3D && typeof window.RAStructureRenderer3D.renderFaldonSupports === 'function') {
+          const volRes = window.RAStructureRenderer3D.renderFaldonSupports({
+            viewer: viewer,
+            poly: poly,
+            polyIdx: polyIdx,
+            panels: panels,
+            pInfo: pInfo,
+            esPergola: esPergola,
+            est: est,
+            projectPointToRoof: projectPointToRoof
+          });
+          if (volRes && volRes.primitive) {
+            if (currentRenderId !== _raRenderGenerationId) {
+              try { viewer.scene.primitives.remove(volRes.primitive); } catch (eRm) {}
+              return;
+            }
+            window._faldonSupportCollections.set(polyIdx, volRes.primitive);
+            if (polyIdx === 0 || !window.simulatedSupportsPolylineCollection) {
+              window.simulatedSupportsPolylineCollection = volRes.primitive;
+            }
+            console.log(`[RA-SOPORTES-3D] Lote GPU único faldón ${polyIdx}: ${volRes.instanceCount} piezas volumétricas en ${volRes.rowRunCount} filas.`);
+            return;
+          }
+        }
+
         panels.forEach((p, idx) => {
           if (!p.corners || p.corners.length < 4) return;
           try {
