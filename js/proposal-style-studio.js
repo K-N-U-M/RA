@@ -31,6 +31,7 @@
     { id: 'energy_balance',      label: 'Balance Energético Mensual & Curvas 24h',      icon: _sSvg('chart', 16, '#38bdf8'),      desc: 'Tabla mensual de 12 meses, curvas horarias y cobertura solar' },
     { id: 'packages_comparison', label: 'Comparativa de 3 Planes de Inversión',         icon: _sSvg('trophy', 16, '#fbbf24'),     desc: 'Alternativas Esencial, Óptimo Recomendado e Independencia Total' },
     { id: 'economics',           label: 'Propuesta Económica & Desglose CAPEX',         icon: _sSvg('euro', 16, '#10b981'),       desc: 'Presupuesto llave en mano, partidas, impuestos y modalidades de pago' },
+    { id: 'tax_benefits',        label: 'Escudo Fiscal & Beneficios Tributarios',       icon: _sSvg('landmark', 16, '#10b981'),   desc: 'Cascada del Escudo Fiscal, bonificaciones IBI / ICIO, deducción IRPF / IS y nota legal' },
     { id: 'cashflow_25y',        label: 'Amortización a 25 Años & Garantías',           icon: _sSvg('trendUp', 16, '#34d399'),    desc: 'Flujo de caja acumulado, VAN, TIR, cronograma y cuadro de garantías' },
     { id: 'financing',           label: 'Simulador de Financiación & Cuotas',           icon: _sSvg('euro', 16, '#38bdf8'),       desc: 'Comparativa de préstamo a 1, 5 y 10 años, interés total y retorno total' },
     { id: 'cel',                 label: 'Comunidad Energética Local (RDL 7/2026)',      icon: _sSvg('globe', 16, '#60a5fa'),      desc: 'Reparto de excedentes en radio de 5 km e ingresos por inyección CEL' },
@@ -134,7 +135,7 @@
         financingDownPaymentEUR: 0,
         sectionOrder: [
           'cover', 'summary', 'bill_audit', 'installation',
-          'energy_balance', 'packages_comparison', 'economics',
+          'energy_balance', 'packages_comparison', 'economics', 'tax_benefits',
           'cashflow_25y', 'financing', 'cel', 'closing'
         ],
         sectionsEnabled: {
@@ -145,6 +146,7 @@
           energy_balance: true,
           packages_comparison: false,
           economics: true,
+          tax_benefits: true,
           financing: true,
           cashflow_25y: true,
           cel: false,
@@ -251,7 +253,7 @@
         showFinancingOptions: true,
         sectionOrder: [
           'cover', 'summary', 'bill_audit', 'installation',
-          'energy_balance', 'economics', 'packages_comparison',
+          'energy_balance', 'economics', 'tax_benefits', 'packages_comparison',
           'cashflow_25y', 'cel', 'closing'
         ],
         sectionsEnabled: {
@@ -262,6 +264,7 @@
           energy_balance: true,
           packages_comparison: true,
           economics: true,
+          tax_benefits: true,
           cashflow_25y: true,
           cel: false,
           closing: true
@@ -367,7 +370,7 @@
         showFinancingOptions: true,
         sectionOrder: [
           'cover', 'summary', 'installation', 'energy_balance',
-          'bill_audit', 'packages_comparison', 'economics',
+          'bill_audit', 'packages_comparison', 'economics', 'tax_benefits',
           'cashflow_25y', 'cel', 'closing'
         ],
         sectionsEnabled: {
@@ -378,6 +381,7 @@
           energy_balance: true,
           packages_comparison: true,
           economics: true,
+          tax_benefits: true,
           cashflow_25y: true,
           cel: true,
           closing: true
@@ -459,7 +463,7 @@
         showFinancingOptions: true,
         sectionOrder: [
           'cover', 'summary', 'installation', 'energy_balance',
-          'packages_comparison', 'economics', 'cashflow_25y', 'closing', 'bill_audit', 'cel'
+          'packages_comparison', 'economics', 'tax_benefits', 'cashflow_25y', 'closing', 'bill_audit', 'cel'
         ],
         sectionsEnabled: {
           cover: true,
@@ -469,6 +473,7 @@
           energy_balance: true,
           packages_comparison: false,
           economics: true,
+          tax_benefits: true,
           cashflow_25y: true,
           cel: false,
           closing: true
@@ -542,7 +547,15 @@
       var validIds = CANONICAL_SECTIONS.map(function(s) { return s.id; });
       var order = cfg.sectionOrder.filter(function(id) { return validIds.indexOf(id) !== -1; });
       validIds.forEach(function(id) {
-        if (order.indexOf(id) === -1) order.push(id);
+        if (order.indexOf(id) === -1) {
+          if (id === 'tax_benefits') {
+            var econPos = order.indexOf('economics');
+            if (econPos !== -1) order.splice(econPos + 1, 0, id);
+            else order.push(id);
+          } else {
+            order.push(id);
+          }
+        }
       });
       base.sectionOrder = order;
     }
@@ -552,6 +565,9 @@
           base.sectionsEnabled[sk] = cfg.sectionsEnabled[sk];
         }
       });
+      if (typeof cfg.sectionsEnabled.tax_benefits !== 'boolean') {
+        base.sectionsEnabled.tax_benefits = (base.showTaxBenefits !== false);
+      }
     }
     // Salvaguarda anti-bloqueo: asegurar que portada y al menos las secciones troncales estén activas si un estado corrupto dejó solo 1 hoja
     base.sectionsEnabled.cover = true;
@@ -562,6 +578,7 @@
       base.sectionsEnabled.installation = true;
       base.sectionsEnabled.energy_balance = true;
       base.sectionsEnabled.economics = true;
+      base.sectionsEnabled.tax_benefits = (base.showTaxBenefits !== false);
       base.sectionsEnabled.cashflow_25y = true;
       base.sectionsEnabled.closing = true;
     }
@@ -1171,7 +1188,7 @@
     }
 
     if (!cfg.showTaxBenefits) {
-      css.push('.ra-tax-benefits-block { display: none !important; }');
+      css.push('.ra-tax-benefits-block, .page-sheet[data-section-id="tax_benefits"] { display: none !important; }');
     }
     if (!cfg.showFinancingOptions) {
       css.push('.ra-financing-options-block { display: none !important; }');
@@ -1413,7 +1430,6 @@
       '  var BASE_SECTION_MAP = {',
       '    installation_views: "installation",',
       '    energy_balance_24h: "energy_balance",',
-      '    tax_benefits: "economics",',
       '    cel_financials: "cel"',
       '  };',
       '  function resolveBaseSecId(secId) {',
@@ -1422,6 +1438,7 @@
       '  function applyStudioSectionLayout() {',
       '    var order = ' + orderJson + ';',
       '    var enabled = ' + enabledJson + ';',
+      '    if (' + JSON.stringify(cfg.showTaxBenefits === false) + ') { enabled.tax_benefits = false; }',
       '    var sheets = Array.prototype.slice.call(document.querySelectorAll(' + JSON.stringify(sel) + '));',
       '    if (!sheets.length) return;',
       '    var parent = sheets[0].parentNode;',
@@ -2829,7 +2846,11 @@
       if (checkedRadio) cfg.economicBreakdown = checkedRadio.value;
       var checkedPriceDisp = document.querySelector('input[name="pss-item-price-display"]:checked');
       if (checkedPriceDisp) cfg.itemPriceDisplay = checkedPriceDisp.value;
-      if (g('pss-show-tax')) cfg.showTaxBenefits = g('pss-show-tax').checked;
+      if (g('pss-show-tax')) {
+        cfg.showTaxBenefits = g('pss-show-tax').checked;
+        cfg.sectionsEnabled = cfg.sectionsEnabled || {};
+        cfg.sectionsEnabled.tax_benefits = cfg.showTaxBenefits;
+      }
       if (g('pss-show-financing')) cfg.showFinancingOptions = g('pss-show-financing').checked;
     } else if (_activeModalTab === 'texts') {
       cfg.lockedTexts = cfg.lockedTexts || {};
@@ -3212,6 +3233,7 @@
         CANONICAL_SECTIONS.forEach(function(s) {
           cfg.sectionsEnabled[s.id] = true;
         });
+        cfg.showTaxBenefits = true;
         saveState();
         refreshModal(modal, onApplyCallback);
         if (global.showToast) global.showToast('TODAS LAS SECCIONES ACTIVAS', 'Se han activado todas las hojas del presupuesto.', 'info', 2000);
@@ -3226,6 +3248,7 @@
           return;
         }
         cfg.sectionsEnabled[secId] = this.checked;
+        if (secId === 'tax_benefits') cfg.showTaxBenefits = !!this.checked;
         saveState();
         var row = this.closest('.pss-sec-row');
         if (row) {

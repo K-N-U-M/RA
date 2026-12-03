@@ -4816,6 +4816,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const _includeBillAuditPage = (_studioCfg && _studioCfg.sectionsEnabled && typeof _studioCfg.sectionsEnabled.bill_audit === 'boolean')
     ? (_studioCfg.sectionsEnabled.bill_audit && _hasBillAudit)
     : Boolean(_hasBillAudit);
+  const _includeTaxBenefitsPage = !(_studioCfg && (_studioCfg.showTaxBenefits === false || (_studioCfg.sectionsEnabled && _studioCfg.sectionsEnabled.tax_benefits === false)));
 
   let _pageTracker = 3;
   const _pageIndexComparativa = _hasThreePkgs ? ++_pageTracker : 0;
@@ -4825,7 +4826,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const _pageIndexCEL = _includeCEL ? ++_pageTracker : 0;
   const _pageIndexCEL2 = _includeCEL ? ++_pageTracker : 0;
   const _pageIndexPresupuesto = ++_pageTracker;
-  const _pageIndexFiscal = ++_pageTracker;
+  const _pageIndexFiscal = _includeTaxBenefitsPage ? ++_pageTracker : 0;
   const _pageIndexDecision = ++_pageTracker;
   const _pageIndexGarantias = ++_pageTracker;
   const _totPages = _pageTracker;
@@ -6058,10 +6059,11 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       </div>
     </div>
 
-    <!-- PÁGINA BENEFICIOS FISCALES: SUBVENCIONES Y RETORNO FISCAL -->
+    <!-- PÁGINA INDEPENDIENTE ESCUDO FISCAL Y BENEFICIOS TRIBUTARIOS -->
+    ${_includeTaxBenefitsPage ? `
     <div class="page-sheet" data-section-id="tax_benefits">
       <div>
-        ${buildInnerHeaderHTML('PROPUESTA ECONÓMICA &amp; <span style="color:' + pal.primary + '">DESGLOSE CAPEX</span>', 'Subvenciones · Bonificaciones Municipales · Deducciones Fiscales · Inversión Neta', _pageIndexFiscal)}
+        ${buildInnerHeaderHTML('ESCUDO FISCAL &amp; <span style="color:' + pal.primary + '">BENEFICIOS TRIBUTARIOS</span>', 'La Cascada del Escudo Fiscal · Subvenciones · Bonificaciones IBI / ICIO · Deducciones IRPF / IS', _pageIndexFiscal)}
 
         ${_infografias.cascadaFiscal}
 
@@ -6099,6 +6101,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         <span>${companyName} · Ref: ${d.refNum}</span>
       </div>
     </div>
+    ` : ''}
 
     <!-- PÁGINA FINANCIACIÓN: SIMULADOR DE CUOTAS (1, 5 Y 10 AÑOS) -->
     <div class="page-sheet" data-section-id="financing">
