@@ -1332,10 +1332,17 @@
       transform: scale(0.95) !important;
     }
 
+    #ra-floating-tools-container .ra-round-fab-btn {
+      position: static !important;
+      top: auto !important;
+      right: auto !important;
+      width: 48px !important;
+      height: 48px !important;
+      border-radius: 50% !important;
+      flex-shrink: 0;
+    }
+
     #ra-solar-fab-btn {
-      position: fixed;
-      top: 176px !important;
-      right: 20px;
       border: 1.5px solid rgba(245, 158, 11, 0.55);
       border-radius: 50% !important;
     }
@@ -1350,7 +1357,6 @@
     }
 
     #ra-outliner-fab-btn {
-      top: 232px !important;
       border: 1.5px solid rgba(56, 189, 248, 0.55);
       border-radius: 50% !important;
     }
@@ -1360,7 +1366,6 @@
     }
 
     #ra-bom-fab-btn {
-      top: 288px !important;
       border: 1.5px solid rgba(16, 185, 129, 0.55);
       border-radius: 50% !important;
     }
