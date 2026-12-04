@@ -172,8 +172,24 @@
         if (mod && !mod._isLazyProxy && typeof mod.openConfig === 'function') return mod.openConfig.apply(mod, arguments);
       },
       generate: async function() {
-        const mod = await RALazyLoader.loadCommercialProposalDossier();
-        if (mod && !mod._isLazyProxy && typeof mod.generate === 'function') return mod.generate.apply(mod, arguments);
+        const preWin = (typeof global.open === 'function') ? global.open('', '_blank') : null;
+        if (preWin && preWin.document) {
+          try {
+            preWin.document.open();
+            preWin.document.write('<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#334155;">Generando Dossier Comercial...</body></html>');
+            preWin.document.close();
+          } catch (_) {}
+        }
+        try {
+          const mod = await RALazyLoader.loadCommercialProposalDossier();
+          if (mod && !mod._isLazyProxy && typeof mod.generate === 'function') {
+            return mod.generate.call(mod, preWin);
+          }
+        } catch (err) {
+          if (preWin && !preWin.closed) { try { preWin.close(); } catch (_) {} }
+          throw err;
+        }
+        if (preWin && !preWin.closed) { try { preWin.close(); } catch (_) {} }
       },
       generateFromModal: async function() {
         const mod = await RALazyLoader.loadCommercialProposalDossier();

@@ -809,8 +809,11 @@
   }
 
   // Genera el documento HTML Landscape e invoca la ventana con edición y exportación
-  function buildAndOpenDossierWindow() {
-    if (typeof global.raEnsureAnalysisReadyForDoc === 'function' && !global.raEnsureAnalysisReadyForDoc()) return;
+  function buildAndOpenDossierWindow(preOpenedWin) {
+    if (typeof global.raEnsureAnalysisReadyForDoc === 'function' && !global.raEnsureAnalysisReadyForDoc()) {
+      if (preOpenedWin && !preOpenedWin.closed) { try { preOpenedWin.close(); } catch (_) {} }
+      return;
+    }
     var raw = getProjectDossierData();
     var ov = ProposalConfig.overrides || {};
 
@@ -1744,7 +1747,7 @@
       makeCard(
         '<div>' +
         '  <div class="editable-field" contenteditable="true" style="font-size:15px;font-weight:800;margin-bottom:8px;">PROYECCIÓN DE CASHFLOW ACUMULADO (AÑOS 1 A 25)</div>' +
-        Charts.amortization25(pal, payback, totalCost, ahorroAnual, m) +
+        Charts.amortization25(pal, payback, totalCost, ahorroAnual, raw && raw.m) +
         '  <div style="margin-top:6px;border-top:1px solid #e2e8f0;padding-top:4px;">' +
         '    <div style="font-size:14px;font-weight:800;color:' + pal.primary + ';margin-bottom:6px;">PARÁMETROS MACROECONÓMICOS BANCABLES</div>' +
         '    <table class="table-clean" style="font-size:13.5px;">' +
@@ -2746,7 +2749,7 @@
       '</html>'
     ];
 
-    var win = window.open('', '_blank');
+    var win = (preOpenedWin && !preOpenedWin.closed) ? preOpenedWin : window.open('', '_blank');
     if (win) {
       win.document.open();
       win.document.write(html.join('\n'));
