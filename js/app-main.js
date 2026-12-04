@@ -3513,6 +3513,7 @@ function calculatePVsystRowPitch(moduleLengthM, deltaTiltDeg, roofSlopeDeg, modu
 
   return Math.max(minPitch, (footprintA + shadowDist + (safetyMarginM || 0.20)) / cosRoof);
 }
+if (typeof window !== 'undefined') window.calculatePVsystRowPitch = calculatePVsystRowPitch;
 
 // [DEDUP] rowSpacing -> solar-engine.js
 
@@ -3844,13 +3845,9 @@ function evaluateModuleLayouts(roof, module, cfg) {
     const halfB_base = (modWidth / 2);
     const footprintA = 2 * halfA_base;
 
-    let rowPitch = (coplanar || isContinuousCanopy)
+    let autoRowPitch = (coplanar || isContinuousCanopy)
       ? (footprintA + gap)
       : calculatePVsystRowPitch(modLen, deltaTilt, slopeDeg, moduleAzSur, lat, safety, cfg.rowPitchDesignWindowH);
-
-    if (cfg && cfg.lockRowPitch && typeof cfg.lockedRowPitchM === 'number' && cfg.lockedRowPitchM > 0 && !coplanar && !isContinuousCanopy && !isEastWest) {
-      rowPitch = Math.max(footprintA + gap, cfg.lockedRowPitchM);
-    }
 
     if (isEastWest) {
       // Cálculo astronómico de sombra en solsticio de invierno (CTE DB-HE5 / UNE-EN 62446)
@@ -3860,7 +3857,17 @@ function evaluateModuleLayouts(roof, module, cfg) {
       const elevWinRad = Math.max(0.174, Math.asin(Math.max(0.01, sinElevWin)));
       const shadowValley = (ridgeHeight / Math.tan(elevWinRad)) * 0.50;
       const minValleyGap = Math.max(0.35, Math.min(0.85, shadowValley));
-      rowPitch = (2 * footprintA) + minValleyGap;
+      autoRowPitch = (2 * footprintA) + minValleyGap;
+    }
+
+    let rowPitch = autoRowPitch;
+    const manualClear = (cfg && typeof cfg.manualClearSpacingM === 'number' && cfg.manualClearSpacingM > 0) ? cfg.manualClearSpacingM : null;
+    if (cfg && cfg.lockRowPitch && !coplanar && !isContinuousCanopy && !isEastWest) {
+      if (manualClear !== null) {
+        rowPitch = Math.max(footprintA + gap, footprintA + manualClear);
+      } else if (typeof cfg.lockedRowPitchM === 'number' && cfg.lockedRowPitchM > 0) {
+        rowPitch = Math.max(footprintA + gap, cfg.lockedRowPitchM);
+      }
     }
 
     const colPitch = modWidth + gap;
@@ -4131,9 +4138,11 @@ function evaluateModuleLayouts(roof, module, cfg) {
       isContinuousCanopy: isContinuousCanopy,
       isEastWest: isEastWest,
       rowPitch: rowPitch,
+      autoRowPitch: autoRowPitch,
+      autoClearSpacingM: isEastWest ? Math.max(autoRowPitch - (2 * footprintA), 0) : Math.max(autoRowPitch - footprintA, 0),
       colPitch: colPitch,
       footprintA: footprintA,
-      gapBetweenRowsM: Math.max(rowPitch - footprintA, 0),
+      gapBetweenRowsM: isEastWest ? Math.max(rowPitch - (2 * footprintA), 0) : Math.max(rowPitch - footprintA, 0),
       centers: bestAngleCenters,
       shiftBounds: {
         minA: minA,
@@ -5769,6 +5778,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
     shiftLockCount: (opts.shiftLockCount !== false),
     lockRowPitch: !!(opts && opts.lockRowPitch),
     lockedRowPitchM: (opts && typeof opts.lockedRowPitchM === 'number') ? opts.lockedRowPitchM : 0,
+    manualClearSpacingM: (opts && typeof opts.manualClearSpacingM === 'number') ? opts.manualClearSpacingM : null,
     rowPitchDesignWindowH: (opts && typeof opts.rowPitchDesignWindowH === 'number') ? opts.rowPitchDesignWindowH : 2.0,
     panelFilter: defaultPanelFilter,
     hasWalkway: !!opts.hasWalkway,
@@ -5914,6 +5924,9 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
     orientation: best ? best.orientation : "portrait",
     coplanar: best ? (best.coplanar || !!best.isContinuousCanopy) : (tiltDeg >= 8),
     rowPitch: best ? best.rowPitch : 0,
+    autoRowPitch: best ? (best.autoRowPitch || best.rowPitch || 0) : 0,
+    autoClearSpacingM: best ? (typeof best.autoClearSpacingM === 'number' ? best.autoClearSpacingM : (best.gapBetweenRowsM || 0)) : 0,
+    isEastWest: best ? !!best.isEastWest : (opts.structureType === 'triangles_15_ew' || opts.structureType === 'east_west' || !!(opts.estructura && opts.estructura.subtype === 'east_west')),
     colPitch: best ? best.colPitch : 0,
     footprintA: best ? best.footprintA : 0,
     gapBetweenRowsM: best ? best.gapBetweenRowsM : 0,
@@ -5929,7 +5942,7 @@ window.computeSinglePolylineRoofInfo = computeSinglePolylineRoofInfo;
 function computeRoofPanelsData() {
   const orientPref = (typeof userPanelOrientationPref !== "undefined" && userPanelOrientationPref) ? userPanelOrientationPref : "auto";
   const polySig = (typeof WP !== "undefined" && WP && WP.polylines && WP.polylines.length > 0)
-    ? WP.polylines.map((pl, pi) => "P" + pi + ":" + (pl.points || []).filter(p => p && typeof p.x === "number").map(p => p.x.toFixed(3) + "," + p.y.toFixed(3) + "," + p.z.toFixed(3)).join(";") + ":mod=" + (pl.moduleId || "def") + ":arr=" + (pl.arrangementMode || "def") + ":az=" + (pl.modAzimuth || "auto") + ":t=" + (pl.modTilt || "auto") + ":lk=" + (pl.lockRowPitch ? (pl.lockedRowPitchM || 1) : 0) + ":dw=" + (pl.rowPitchDesignWindowH || 2) + ":or=" + (pl.orientationPref || "portrait")).join("|")
+    ? WP.polylines.map((pl, pi) => "P" + pi + ":" + (pl.points || []).filter(p => p && typeof p.x === "number").map(p => p.x.toFixed(3) + "," + p.y.toFixed(3) + "," + p.z.toFixed(3)).join(";") + ":mod=" + (pl.moduleId || "def") + ":arr=" + (pl.arrangementMode || "def") + ":az=" + (pl.modAzimuth || "auto") + ":t=" + (pl.modTilt !== undefined && pl.modTilt !== null && pl.modTilt !== "" ? pl.modTilt : "auto") + ":lk=" + (pl.lockRowPitch ? (pl.lockedRowPitchM || 1) : 0) + ":mc=" + (typeof pl.manualClearSpacingM === "number" ? pl.manualClearSpacingM.toFixed(3) : "") + ":dw=" + (pl.rowPitchDesignWindowH || 2) + ":or=" + (pl.orientationPref || "portrait")).join("|")
     : (polygonPoints || []).filter(p => p && typeof p.x === "number").map(p => p.x.toFixed(3) + "," + p.y.toFixed(3) + "," + p.z.toFixed(3)).join(";");
 
   const curObj = (typeof window !== "undefined" && window.solarProjectConfig && window.solarProjectConfig.selectedObjective) ? window.solarProjectConfig.selectedObjective : "optimal_inv";

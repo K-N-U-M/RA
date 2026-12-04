@@ -277,12 +277,12 @@
 
               <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);padding:4px 6px;border-radius:4px;margin-top:2px;">
                 <span style="color:#94A3B8;">Seguridad Cortocircuito Isc:</span>
-                <b style="color:${analysis.engineer.currentCheck.isSafe ? '#10B981' : '#EF4444'};">${analysis.engineer.currentCheck.modIsc}A ≤ ${analysis.engineer.currentCheck.invMaxIsc}A (${analysis.engineer.currentCheck.isSafe ? 'OK' : 'PELIGRO'})</b>
+                <b style="${analysis.engineer.currentCheck.isSafe ? 'color:#6EE7B7;' : 'color:#FEE2E2;background:rgba(185,28,28,0.42);border:1px solid #F87171;padding:1px 5px;border-radius:3px;'}">${analysis.engineer.currentCheck.modIsc}A ≤ ${analysis.engineer.currentCheck.invMaxIsc}A (${analysis.engineer.currentCheck.isSafe ? 'OK' : 'PELIGRO'})</b>
               </div>
 
               <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);padding:4px 6px;border-radius:4px;margin-top:2px;">
                 <span style="color:#94A3B8;">Sobrecarga Mecánica Techo:</span>
-                <b style="color:${analysis.engineer.structuralCheck.isAdmissible ? (analysis.engineer.structuralCheck.isWarning ? '#F59E0B' : '#10B981') : '#EF4444'};">${analysis.engineer.structuralCheck.kgPerM2} kg/m² (${analysis.engineer.structuralCheck.isAdmissible ? (analysis.engineer.structuralCheck.isWarning ? 'Comprobar forjado' : 'Admisible CTE') : 'Excede CTE'})</b>
+                <b style="${analysis.engineer.structuralCheck.isAdmissible ? (analysis.engineer.structuralCheck.isWarning ? 'color:#FEF3C7;background:rgba(180,83,9,0.32);border:1px solid #F59E0B;padding:1px 5px;border-radius:3px;' : 'color:#6EE7B7;') : 'color:#FEE2E2;background:rgba(185,28,28,0.42);border:1px solid #F87171;padding:1px 5px;border-radius:3px;'}">${analysis.engineer.structuralCheck.kgPerM2} kg/m² (${analysis.engineer.structuralCheck.isAdmissible ? (analysis.engineer.structuralCheck.isWarning ? 'Comprobar forjado' : 'Admisible CTE') : 'Excede CTE'})</b>
               </div>
               <div style="color:#64748B;font-size: 10px;">Norma: ${analysis.engineer.structuralCheck.standard}</div>
             </div>

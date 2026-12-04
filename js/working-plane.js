@@ -5511,7 +5511,12 @@ function wpSetPolyAzimuthRealtime(polyIdx, val) {
       const poly = WP.polylines[polyIdx];
       if (!poly) return;
       const pInfo = computeSinglePolylineRoofInfo(poly.points, poly);
-      if (pInfo) poly.roofInfo = pInfo;
+      if (pInfo) {
+        poly.roofInfo = pInfo;
+        if (poly.lockRowPitch && typeof poly.manualClearSpacingM === 'number' && pInfo.rowPitch > 0) {
+          poly.lockedRowPitchM = pInfo.rowPitch;
+        }
+      }
 
       if (roofPanelsCache) roofPanelsCache.sig = "";
       wpFastRenderSimulatedPanels(true, polyIdx);
@@ -5528,7 +5533,12 @@ function wpSetPolyAzimuthRealtime(polyIdx, val) {
   } else {
     const poly = WP.polylines[polyIdx];
     const pInfo = computeSinglePolylineRoofInfo(poly.points, poly);
-    if (pInfo) poly.roofInfo = pInfo;
+    if (pInfo) {
+      poly.roofInfo = pInfo;
+      if (poly.lockRowPitch && typeof poly.manualClearSpacingM === 'number' && pInfo.rowPitch > 0) {
+        poly.lockedRowPitchM = pInfo.rowPitch;
+      }
+    }
 
     if (roofPanelsCache) roofPanelsCache.sig = "";
     wpFastRenderSimulatedPanels(true, polyIdx);
@@ -5555,7 +5565,8 @@ window.wpCommitPolyAzimuth = wpCommitPolyAzimuth;
 
 function wpSetPolyOrientation(polyIdx, orientation) {
   if (!WP.polylines || !WP.polylines[polyIdx]) return;
-  WP.polylines[polyIdx].orientationPref = orientation;
+  const poly = WP.polylines[polyIdx];
+  poly.orientationPref = orientation;
   WP.selectedPolyIdx = polyIdx;
 
   if (typeof roofPanelsCache !== "undefined" && roofPanelsCache) {
@@ -5564,7 +5575,10 @@ function wpSetPolyOrientation(polyIdx, orientation) {
 
   // Recalcular roofInfo para esta polilínea con la nueva orientación
   if (typeof computeSinglePolylineRoofInfo === "function") {
-    WP.polylines[polyIdx].roofInfo = computeSinglePolylineRoofInfo(WP.polylines[polyIdx].points, WP.polylines[polyIdx]);
+    poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
+    if (poly.roofInfo && poly.lockRowPitch && typeof poly.manualClearSpacingM === 'number' && poly.roofInfo.rowPitch > 0) {
+      poly.lockedRowPitchM = poly.roofInfo.rowPitch;
+    }
   }
 
   if (typeof window.wpInvalidateHeatmap === 'function') {
@@ -5574,7 +5588,7 @@ function wpSetPolyOrientation(polyIdx, orientation) {
   wpUpdateStep3UI();
 
   var orientName = orientation === "landscape" ? "HORIZONTAL" : (orientation === "hybrid" ? "HÍBRIDA MIXTA (V+H)" : "VERTICAL");
-  showStatus("DISPOSICIÓN " + orientName + " EN " + (WP.polylines[polyIdx].name || ("FALDÓN #" + (polyIdx + 1))), 2000);
+  showStatus("DISPOSICIÓN " + orientName + " EN " + (poly.name || ("FALDÓN #" + (polyIdx + 1))), 2000);
   if (typeof wpPopulateFaldonCard === 'function') wpPopulateFaldonCard();
 }
 
@@ -5613,14 +5627,14 @@ function wpGetFaldonOrientationComparison(poly) {
   var sig = (poly.id || 'poly') + '_' +
             poly.points.length + '_' +
             (poly.points[0] ? poly.points[0].x.toFixed(2) + '_' + poly.points[0].y.toFixed(2) : '') + '_' +
-            (poly.modTilt || '') + '_' +
-            (poly.modAzimuth || '') + '_' +
+            (poly.modTilt !== undefined && poly.modTilt !== null && poly.modTilt !== '' ? poly.modTilt : 'auto') + '_' +
+            (poly.modAzimuth !== undefined && poly.modAzimuth !== null && poly.modAzimuth !== '' ? poly.modAzimuth : 'auto') + '_' +
             (poly.moduleId || '') + '_' +
             (poly.hasWalkway ? 'w1' : 'w0') + '_' +
             (poly.walkwayWidth || 0.8) + '_' +
             (typeof poly.walkwayInterval === 'number' ? poly.walkwayInterval : 0) + '_' +
             (poly.obstacleSetback || 0) + '_' +
-            (poly.lockRowPitch ? ('lk' + (poly.lockedRowPitchM || 1)) : 'lk0') + '_' +
+            (poly.lockRowPitch ? ('lk' + (poly.lockedRowPitchM || 1) + '_mc' + (typeof poly.manualClearSpacingM === 'number' ? poly.manualClearSpacingM.toFixed(3) : '')) : 'lk0') + '_' +
             ((poly.estructura && poly.estructura.tipo) || '');
 
   if (poly._orientCompCache && poly._orientCompCache.sig === sig && (Date.now() - poly._orientCompCache.ts < 4000)) {
@@ -5827,7 +5841,12 @@ if (lbl) lbl.textContent = (val === "auto" || val === "") ? "Auto (faldón)" : (
       const poly = WP.polylines[polyIdx];
       if (!poly) return;
       const pInfo = computeSinglePolylineRoofInfo(poly.points, poly);
-      if (pInfo) poly.roofInfo = pInfo;
+      if (pInfo) {
+        poly.roofInfo = pInfo;
+        if (poly.lockRowPitch && typeof poly.manualClearSpacingM === 'number' && pInfo.rowPitch > 0) {
+          poly.lockedRowPitchM = pInfo.rowPitch;
+        }
+      }
 
       if (roofPanelsCache) roofPanelsCache.sig = "";
       wpFastRenderSimulatedPanels(true, polyIdx);
@@ -6222,20 +6241,28 @@ function wpTogglePolyLockRowPitch(polyIdx, locked) {
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   if (!WP.polylines || !WP.polylines[polyIdx]) return;
   const poly = WP.polylines[polyIdx];
+  if (typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.snapPolylines === 'function') {
+    window.RAundo.snapPolylines(locked ? 'Fijar paso entre filas' : 'Liberar paso entre filas');
+  }
   poly.lockRowPitch = !!locked;
   if (poly.lockRowPitch) {
     const curPitch = (poly.roofInfo && poly.roofInfo.rowPitch > 0) ? poly.roofInfo.rowPitch : 0;
     if (curPitch > 0) poly.lockedRowPitchM = curPitch;
   } else {
     poly.lockedRowPitchM = 0;
+    delete poly.manualClearSpacingM;
   }
   if (roofPanelsCache) roofPanelsCache.sig = "";
+  delete poly._calcSig;
   if (typeof computeSinglePolylineRoofInfo === "function") {
     poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
   }
   if (typeof wpFastRenderSimulatedPanels === "function") wpFastRenderSimulatedPanels(true, polyIdx);
   if (typeof wpUpdateFaldonRowPitchUI === "function") wpUpdateFaldonRowPitchUI(polyIdx);
   if (typeof wpUpdateLayoutFastMetrics === "function") wpUpdateLayoutFastMetrics();
+  if (!locked && typeof _wpSyncRowPitchDownstream === 'function') {
+    _wpSyncRowPitchDownstream('Bloqueo de paso entre filas desactivado');
+  }
 }
 window.wpTogglePolyLockRowPitch = wpTogglePolyLockRowPitch;
 
@@ -6243,6 +6270,9 @@ function wpSetPolyRowPitchWindow(polyIdx, hours) {
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   if (!WP.polylines || !WP.polylines[polyIdx]) return;
   const poly = WP.polylines[polyIdx];
+  if (typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.snapPolylines === 'function') {
+    window.RAundo.snapPolylines('Cambiar ventana horaria CTE entre filas');
+  }
   poly.rowPitchDesignWindowH = (hours >= 1 && hours <= 3.5) ? hours : 2.0;
   if (roofPanelsCache) roofPanelsCache.sig = "";
   delete poly._calcSig;
@@ -6252,6 +6282,9 @@ function wpSetPolyRowPitchWindow(polyIdx, hours) {
   if (typeof wpFastRenderSimulatedPanels === "function") wpFastRenderSimulatedPanels(true, polyIdx);
   if (typeof wpUpdateFaldonRowPitchUI === "function") wpUpdateFaldonRowPitchUI(polyIdx);
   if (typeof wpUpdateLayoutFastMetrics === "function") wpUpdateLayoutFastMetrics();
+  if (typeof _wpSyncRowPitchDownstream === 'function') {
+    _wpSyncRowPitchDownstream('Ventana solar CTE entre filas modificada');
+  }
 }
 window.wpSetPolyRowPitchWindow = wpSetPolyRowPitchWindow;
 
@@ -6532,6 +6565,12 @@ function wpSetPolyStructure(polyIdx, val) {
     }
   }
 
+  if (isCoplanar || isTri15EW) {
+    poly.lockRowPitch = false;
+    poly.lockedRowPitchM = 0;
+    delete poly.manualClearSpacingM;
+  }
+
   // Purgar caché de geometría de paneles y regenerar
   if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) {
     roofPanelsCache.sig = '';
@@ -6540,6 +6579,9 @@ function wpSetPolyStructure(polyIdx, val) {
 
   if (typeof computeSinglePolylineRoofInfo === 'function') {
     poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
+    if (poly.roofInfo && poly.lockRowPitch && typeof poly.manualClearSpacingM === 'number' && poly.roofInfo.rowPitch > 0) {
+      poly.lockedRowPitchM = poly.roofInfo.rowPitch;
+    }
   }
 
   if (typeof window.wpInvalidateHeatmap === 'function') {
@@ -6550,6 +6592,7 @@ function wpSetPolyStructure(polyIdx, val) {
   }
 
   if (typeof wpUpdateLayoutFastMetrics === 'function') wpUpdateLayoutFastMetrics();
+  if (typeof wpUpdateFaldonRowPitchUI === 'function') wpUpdateFaldonRowPitchUI(polyIdx);
   if (typeof wpSyncEstructuraUI === 'function') wpSyncEstructuraUI();
   if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') {
     BOMTreeEngine.refresh();
@@ -8681,6 +8724,117 @@ function wpApplyMLPERecommendationAction() {
 
 
 
+const _WP_PITCH_ICONS = {
+  check: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+  alert: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>',
+  checkCircle: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+  shieldCheck: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>'
+};
+
+let _wpRowPitchRafId = null;
+let _wpRowPitchPendingVal = null;
+let _wpRowPitchDragActive = false;
+let _wpRowPitchDragTimer = null;
+
+function _wpResolveRowPitchMetrics(poly) {
+  const pInfo = (poly && poly.roofInfo) ? poly.roofInfo : null;
+  const stType = poly.structureType || (poly.estructura && poly.estructura.tipo);
+  const isPergola = (stType === 'pergola' || !!(poly.estructura && poly.estructura.tipo === 'pergola'));
+  const pergSubtype = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+  const isContinuousCanopy = isPergola && (pergSubtype !== 'spaced_rows');
+  const isEastWest = !!(pInfo && pInfo.isEastWest) || (stType === 'triangles_15_ew' || stType === 'east_west' || !!(poly.estructura && poly.estructura.subtype === 'east_west'));
+
+  const hasLayouts = !!(pInfo && Array.isArray(pInfo.layouts) && pInfo.layouts.length > 0);
+  const isCoplanar = hasLayouts
+    ? (!!pInfo.coplanar || isContinuousCanopy)
+    : (!isEastWest && ((stType === 'coplanar_teja' || stType === 'coplanar_chapa') || (poly.arrangementMode === 'coplanar' && !isPergola) || (!isPergola && (poly.modTilt === 'auto' || poly.modTilt === 0)) || isContinuousCanopy));
+
+  const resolvedOrient = (pInfo && pInfo.orientation && pInfo.orientation !== 'hybrid')
+    ? pInfo.orientation
+    : ((poly.orientationPref === 'landscape') ? 'landscape' : 'portrait');
+  const isLandscape = (resolvedOrient === 'landscape');
+
+  // Fuente única de verdad dimensional: en horizontal (landscape) la cuerda inclinada es el lado corto (panelW / p0.h)
+  let modDimension = isLandscape ? 1.13 : 2.20;
+  if (pInfo && typeof pInfo.panelW === 'number' && typeof pInfo.panelH === 'number') {
+    modDimension = isLandscape ? pInfo.panelW : pInfo.panelH;
+  } else if (pInfo && Array.isArray(pInfo.panels) && pInfo.panels.length > 0 && typeof pInfo.panels[0].h === 'number') {
+    modDimension = pInfo.panels[0].h;
+  }
+
+  const slopeDeg = (pInfo && typeof pInfo.tiltDeg === 'number') ? pInfo.tiltDeg : 0;
+  const tiltVal = (pInfo && typeof pInfo.moduleTiltDeg === 'number')
+    ? pInfo.moduleTiltDeg
+    : ((typeof poly.modTilt === 'number') ? poly.modTilt : ((stType === 'triangles_30') ? 30 : 15));
+  const deltaTilt = isEastWest ? 12 : Math.max(0, tiltVal - slopeDeg);
+  const azSurDeg = (pInfo && typeof pInfo.moduleAzimuthDeg === 'number')
+    ? pInfo.moduleAzimuthDeg
+    : ((typeof poly.modAzimuth === 'number') ? (((poly.modAzimuth - 180) % 360 + 540) % 360 - 180) : 0);
+  const latVal = (pInfo && typeof pInfo.latDeg === 'number')
+    ? pInfo.latDeg
+    : (typeof latitude === 'number' ? latitude : 40.4168);
+  const winH = (typeof poly.rowPitchDesignWindowH === 'number') ? poly.rowPitchDesignWindowH : 2.0;
+
+  let footprintA = (pInfo && typeof pInfo.footprintA === 'number' && pInfo.footprintA > 0)
+    ? pInfo.footprintA
+    : (modDimension * Math.cos(deltaTilt * Math.PI / 180));
+  footprintA = Math.max(0.20, footprintA);
+
+  let autoPitchM = (pInfo && typeof pInfo.autoRowPitch === 'number' && pInfo.autoRowPitch > 0) ? pInfo.autoRowPitch : 0;
+  let autoClearM = (pInfo && typeof pInfo.autoClearSpacingM === 'number' && pInfo.autoClearSpacingM >= 0) ? pInfo.autoClearSpacingM : -1;
+
+  if (autoPitchM <= 0 || autoClearM < 0) {
+    if (isEastWest) {
+      const ridgeH = modDimension * Math.sin((deltaTilt || 12) * Math.PI / 180);
+      const latR = latVal * Math.PI / 180;
+      const sinEW = Math.sin(latR) * Math.sin(-23.45 * Math.PI / 180) + Math.cos(latR) * Math.cos(-23.45 * Math.PI / 180) * Math.cos(30 * Math.PI / 180);
+      const elevR = Math.max(0.174, Math.asin(Math.max(0.01, sinEW)));
+      const valley = Math.max(0.35, Math.min(0.85, (ridgeH / Math.tan(elevR)) * 0.50));
+      autoClearM = valley;
+      autoPitchM = (2 * footprintA) + valley;
+    } else if (typeof window !== 'undefined' && typeof window.calculatePVsystRowPitch === 'function') {
+      autoPitchM = window.calculatePVsystRowPitch(modDimension, deltaTilt, slopeDeg, azSurDeg, latVal, 0, winH);
+      autoClearM = Math.max(0.02, autoPitchM - footprintA);
+    } else {
+      autoPitchM = footprintA + 0.20;
+      autoClearM = 0.20;
+    }
+  }
+
+  return {
+    pInfo,
+    stType,
+    isPergola,
+    isContinuousCanopy,
+    isEastWest,
+    isCoplanar,
+    isLandscape,
+    modDimension,
+    tiltVal,
+    slopeDeg,
+    deltaTilt,
+    winH,
+    footprintA,
+    autoPitchM,
+    autoClearM
+  };
+}
+
+function _wpSyncRowPitchDownstream(reason) {
+  if (typeof window !== 'undefined' && typeof window.wpInvalidateHeatmap === 'function') {
+    window.wpInvalidateHeatmap(reason || 'Separación entre filas actualizada');
+  }
+  if (typeof recalculateSolarYield === 'function') {
+    recalculateSolarYield();
+  }
+  if (typeof wpCalculateAndRenderInverterCables === 'function') {
+    wpCalculateAndRenderInverterCables();
+  }
+  if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') {
+    BOMTreeEngine.refresh();
+  }
+}
+
 function wpUpdateFaldonRowPitchUI(polyIdx) {
   if (polyIdx === undefined || polyIdx === null) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   if (typeof WP === 'undefined' || !WP.polylines || !WP.polylines[polyIdx]) return;
@@ -8688,150 +8842,127 @@ function wpUpdateFaldonRowPitchUI(polyIdx) {
   const box = document.getElementById('faldon-row-pitch-box');
   if (!box) return;
 
-  const stType = poly.structureType || (poly.estructura && poly.estructura.tipo);
-  const isPergola = (stType === 'pergola' || (poly.estructura && poly.estructura.tipo === 'pergola'));
-  const pergSubtype = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
-  const isContinuousCanopy = isPergola && (pergSubtype !== 'spaced_rows');
-  const isCoplanar = (stType === 'coplanar_teja' || stType === 'coplanar_chapa' || poly.arrangementMode === 'coplanar' || poly.modTilt === 'auto' || poly.modTilt === 0);
-
   const statusBadge = document.getElementById('faldon-pitch-status-badge');
   const clearEl = document.getElementById('faldon-clear-spacing-val');
   const totalEl = document.getElementById('faldon-total-pitch-val');
   const noteEl = document.getElementById('faldon-pitch-note');
-
   const sliderCont = document.getElementById('faldon-row-pitch-slider-container');
-  if (isCoplanar || isContinuousCanopy) {
+  const resetBtn = document.getElementById('faldon-row-pitch-reset-btn');
+  const lockChk = document.getElementById('faldon-lock-row-pitch-chk');
+  if (lockChk) lockChk.checked = !!poly.lockRowPitch;
+
+  const m = _wpResolveRowPitchMetrics(poly);
+
+  if (m.isEastWest) {
     if (sliderCont) sliderCont.style.display = 'none';
+    if (resetBtn) resetBtn.style.display = 'none';
     if (statusBadge) {
-      statusBadge.textContent = isContinuousCanopy ? 'Tejadillo continuo' : 'Coplanar continuo';
+      statusBadge.textContent = 'Este-Oeste (Valle)';
+      statusBadge.style.background = 'rgba(16,185,129,0.15)';
+      statusBadge.style.color = '#34D399';
+    }
+    if (clearEl) clearEl.textContent = m.autoClearM.toFixed(2) + ' m';
+    if (totalEl) totalEl.textContent = m.autoPitchM.toFixed(2) + ' m';
+    if (noteEl) {
+      noteEl.innerHTML = `${_WP_PITCH_ICONS.checkCircle} <span>Sistema Este-Oeste a dos aguas: pasillo mínimo de mantenimiento en valle (sin autosombreado frontal CTE)</span>`;
+    }
+    return;
+  }
+
+  if (m.isCoplanar || m.isContinuousCanopy) {
+    if (sliderCont) sliderCont.style.display = 'none';
+    if (resetBtn) resetBtn.style.display = 'none';
+    if (statusBadge) {
+      statusBadge.textContent = m.isContinuousCanopy ? 'Tejadillo continuo' : 'Coplanar continuo';
       statusBadge.style.background = 'rgba(56,189,248,0.15)';
       statusBadge.style.color = '#38BDF8';
     }
-    if (clearEl) clearEl.textContent = '0,04 m (Junta)';
-    if (totalEl) {
-      const pInfo = poly.roofInfo;
-      const modLen = (pInfo && pInfo.panels && pInfo.panels[0]) ? (pInfo.panels[0].h || 2.10) : 2.10;
-      totalEl.textContent = (modLen + 0.04).toFixed(2) + ' m';
-    }
+    if (clearEl) clearEl.textContent = '0,02 m (Junta)';
+    if (totalEl) totalEl.textContent = (m.modDimension + 0.02).toFixed(2) + ' m';
     if (noteEl) {
-      noteEl.innerHTML = isContinuousCanopy
-        ? '<i data-lucide="check" class="icon-sm" style="color:#38BDF8;width:10px;height:10px;"></i> <span>Marquesina continua: placas unidas sin sombras intermedias</span>'
-        : '<i data-lucide="check" class="icon-sm" style="color:#38BDF8;width:10px;height:10px;"></i> <span>Módulos a ras de cubierta sin sombras entre filas</span>';
+      noteEl.innerHTML = m.isContinuousCanopy
+        ? `${_WP_PITCH_ICONS.check} <span>Marquesina continua: placas unidas sin sombras intermedias</span>`
+        : `${_WP_PITCH_ICONS.check} <span>Módulos a ras de cubierta sin sombras entre filas</span>`;
     }
-    if (window.lucide) try { lucide.createIcons(); } catch(e) {}
     return;
   }
 
   if (sliderCont) sliderCont.style.display = 'block';
 
-  const pInfo = poly.roofInfo;
-  let modDimension = 2.20;
-  const isLandscape = (poly.orientationPref === 'landscape');
-  if (pInfo && pInfo.panels && pInfo.panels.length > 0) {
-    const p0 = pInfo.panels[0];
-    modDimension = isLandscape ? (p0.w || 1.13) : (p0.h || 2.20);
-  } else {
-    modDimension = isLandscape ? 1.13 : 2.20;
+  const isManualLocked = !!(poly.lockRowPitch && (typeof poly.manualClearSpacingM === 'number' || (typeof poly.lockedRowPitchM === 'number' && poly.lockedRowPitchM > 0)));
+  let clearVal = m.autoClearM;
+  let totalVal = m.autoPitchM;
+
+  if (isManualLocked) {
+    if (typeof poly.manualClearSpacingM === 'number') {
+      clearVal = poly.manualClearSpacingM;
+      totalVal = m.footprintA + clearVal;
+    } else if (typeof poly.lockedRowPitchM === 'number' && poly.lockedRowPitchM > 0) {
+      totalVal = poly.lockedRowPitchM;
+      clearVal = Math.max(0.02, totalVal - m.footprintA);
+    }
   }
 
-  const tiltVal = (typeof poly.modTilt === 'number') ? poly.modTilt : ((stType === 'triangles_30') ? 30 : 15);
-  const azVal = (typeof poly.modAzimuth === 'number') ? poly.modAzimuth : 180;
-  const latVal = (typeof latitude === 'number') ? latitude : 40.41;
+  const slider = document.getElementById('faldon-row-pitch-slider');
+  const sliderVal = document.getElementById('faldon-row-pitch-slider-val');
+  const autoMarker = document.getElementById('faldon-row-pitch-auto-marker');
 
-  if (typeof computeInterRowPitch === 'function') {
-    const pCalc = computeInterRowPitch({
-      moduleLength: modDimension,
-      tiltDeg: tiltVal,
-      azimuthDeg: azVal,
-      latitude: latVal,
-      safetyMarginM: 0.10,
-      useCTEWindow: true
-    });
+  if (autoMarker) autoMarker.textContent = `CTE: ${m.autoClearM.toFixed(2)} m`;
+  if (slider) {
+    const dynMax = Math.max(6.00, Math.ceil(Math.max(m.autoClearM, clearVal) + 1.0));
+    slider.max = dynMax.toFixed(2);
+    slider.value = clearVal.toFixed(2);
+  }
+  if (sliderVal) sliderVal.textContent = clearVal.toFixed(2) + ' m';
+  if (resetBtn) resetBtn.style.display = isManualLocked ? 'inline-block' : 'none';
 
-    const footprintA = Math.max(0.20, pCalc.totalPitchM - pCalc.clearSpacingM);
-    const isManualLocked = !!(poly.lockRowPitch && (typeof poly.manualClearSpacingM === 'number' || (typeof poly.lockedRowPitchM === 'number' && poly.lockedRowPitchM > 0)));
-    let clearVal = pCalc.clearSpacingM;
-    let totalVal = pCalc.totalPitchM;
+  if (clearEl) clearEl.textContent = clearVal.toFixed(2) + ' m';
+  if (totalEl) totalEl.textContent = totalVal.toFixed(2) + ' m';
 
+  if (statusBadge) {
     if (isManualLocked) {
-      if (typeof poly.manualClearSpacingM === 'number') {
-        clearVal = poly.manualClearSpacingM;
-        totalVal = footprintA + clearVal;
-      } else if (typeof poly.lockedRowPitchM === 'number' && poly.lockedRowPitchM > 0) {
-        totalVal = poly.lockedRowPitchM;
-        clearVal = Math.max(0.04, totalVal - footprintA);
-      }
-    }
-
-    const slider = document.getElementById('faldon-row-pitch-slider');
-    const sliderVal = document.getElementById('faldon-row-pitch-slider-val');
-    const autoMarker = document.getElementById('faldon-row-pitch-auto-marker');
-    const resetBtn = document.getElementById('faldon-row-pitch-reset-btn');
-
-    if (autoMarker) autoMarker.textContent = `CTE: ${pCalc.clearSpacingM.toFixed(2)} m`;
-    if (slider) slider.value = clearVal.toFixed(2);
-    if (sliderVal) sliderVal.textContent = clearVal.toFixed(2) + ' m';
-    if (resetBtn) resetBtn.style.display = isManualLocked ? 'inline-block' : 'none';
-
-    if (clearEl) clearEl.textContent = clearVal.toFixed(2) + ' m';
-    if (totalEl) totalEl.textContent = totalVal.toFixed(2) + ' m';
-
-    if (statusBadge) {
-      if (isManualLocked) {
-        const delta = clearVal - pCalc.clearSpacingM;
-        if (delta < -0.05) {
-          statusBadge.textContent = `⚠️ Manual (-${Math.abs(delta).toFixed(2)}m)`;
-          statusBadge.style.background = 'rgba(245,158,11,0.2)';
-          statusBadge.style.color = '#FBBF24';
-        } else {
-          statusBadge.textContent = 'Manual (Sin sombras)';
-          statusBadge.style.background = 'rgba(16,185,129,0.15)';
-          statusBadge.style.color = '#34D399';
-        }
+      const delta = clearVal - m.autoClearM;
+      if (delta < -0.05) {
+        statusBadge.textContent = `⚠️ Manual (-${Math.abs(delta).toFixed(2)}m)`;
+        statusBadge.style.background = 'rgba(245,158,11,0.2)';
+        statusBadge.style.color = '#FBBF24';
       } else {
-        statusBadge.textContent = 'Sin sombras (Invierno)';
+        statusBadge.textContent = 'Manual (Sin sombras)';
         statusBadge.style.background = 'rgba(16,185,129,0.15)';
         statusBadge.style.color = '#34D399';
       }
-    }
-
-    if (noteEl) {
-      const orientTxt = isLandscape ? 'horizontal' : 'vertical';
-      const labelPrefix = isPergola ? 'Pérgola elevada' : 'Placa';
-      if (isManualLocked && (clearVal < pCalc.clearSpacingM - 0.05)) {
-        noteEl.innerHTML = `<i data-lucide="alert-triangle" class="icon-sm" style="color:#FBBF24;width:10px;height:10px;"></i> <span>Pasillo manual menor al CTE (${pCalc.clearSpacingM.toFixed(2)} m): mayor densidad de placas con posibles sombras en solsticio</span>`;
-      } else if (isManualLocked) {
-        noteEl.innerHTML = `<i data-lucide="check-circle" class="icon-sm" style="color:#34D399;width:10px;height:10px;"></i> <span>Pasillo manual fijado a ${clearVal.toFixed(2)} m: holgado sin sombras de invierno</span>`;
-      } else {
-        noteEl.innerHTML = `<i data-lucide="shield-check" class="icon-sm" style="color:#34D399;width:10px;height:10px;"></i> <span>${labelPrefix} en ${orientTxt} (${tiltVal}°): 4h sol libre en solsticio (CTE/IDAE)</span>`;
-      }
+    } else {
+      statusBadge.textContent = 'Sin sombras (Invierno)';
+      statusBadge.style.background = 'rgba(16,185,129,0.15)';
+      statusBadge.style.color = '#34D399';
     }
   }
-  if (window.lucide) try { lucide.createIcons(); } catch(e) {}
+
+  if (noteEl) {
+    const orientTxt = m.isLandscape ? 'horizontal' : 'vertical';
+    const labelPrefix = m.isPergola ? 'Pérgola elevada' : 'Placa';
+    const winTotalH = (m.winH * 2).toFixed(1).replace('.0', '');
+    if (isManualLocked && (clearVal < m.autoClearM - 0.05)) {
+      noteEl.innerHTML = `${_WP_PITCH_ICONS.alert} <span>Pasillo manual menor al CTE (${m.autoClearM.toFixed(2)} m): mayor densidad de placas con posibles sombras en solsticio</span>`;
+    } else if (isManualLocked) {
+      noteEl.innerHTML = `${_WP_PITCH_ICONS.checkCircle} <span>Pasillo manual fijado a ${clearVal.toFixed(2)} m: holgado sin sombras de invierno</span>`;
+    } else {
+      noteEl.innerHTML = `${_WP_PITCH_ICONS.shieldCheck} <span>${labelPrefix} en ${orientTxt} (${Math.round(m.tiltVal)}°): ${winTotalH}h sol libre en solsticio (CTE/IDAE)</span>`;
+    }
+  }
 }
 window.wpUpdateFaldonRowPitchUI = wpUpdateFaldonRowPitchUI;
 
-function wpSetPolyManualRowPitchRealtime(polyIdx, val) {
-  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
-  if (!WP.polylines || !WP.polylines[polyIdx]) return;
+function _wpApplyManualRowPitchNow(polyIdx, val) {
+  if (!WP || !WP.polylines || !WP.polylines[polyIdx]) return;
   const poly = WP.polylines[polyIdx];
-  const clearM = Math.max(0.10, Math.min(10.0, parseFloat(val) || 0.20));
+  const m = _wpResolveRowPitchMetrics(poly);
+  if (m.isEastWest || m.isCoplanar || m.isContinuousCanopy) return;
 
-  const pInfo = poly.roofInfo;
-  let modDimension = 2.20;
-  const isLandscape = (poly.orientationPref === 'landscape');
-  if (pInfo && pInfo.panels && pInfo.panels.length > 0) {
-    const p0 = pInfo.panels[0];
-    modDimension = isLandscape ? (p0.w || 1.13) : (p0.h || 2.20);
-  } else {
-    modDimension = isLandscape ? 1.13 : 2.20;
-  }
-  const stType = poly.structureType || (poly.estructura && poly.estructura.tipo);
-  const tiltVal = (typeof poly.modTilt === 'number') ? poly.modTilt : ((stType === 'triangles_30') ? 30 : 15);
-  const slopeDeg = (pInfo && typeof pInfo.tiltDeg === 'number') ? pInfo.tiltDeg : 0;
-  const deltaTilt = Math.max(0, tiltVal - slopeDeg);
-  const footprintA = modDimension * Math.cos(deltaTilt * Math.PI / 180);
-  const totalPitch = footprintA + clearM;
+  const slider = document.getElementById('faldon-row-pitch-slider');
+  const maxLimit = slider ? Math.max(6.00, parseFloat(slider.max) || 6.00) : 10.0;
+  const clearM = Math.max(0.20, Math.min(maxLimit, parseFloat(val) || 0.20));
+  const totalPitch = m.footprintA + clearM;
 
   poly.lockRowPitch = true;
   poly.manualClearSpacingM = clearM;
@@ -8842,27 +8973,79 @@ function wpSetPolyManualRowPitchRealtime(polyIdx, val) {
 
   if (typeof computeSinglePolylineRoofInfo === "function") {
     poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
+    if (poly.roofInfo && poly.roofInfo.rowPitch > 0) {
+      poly.lockedRowPitchM = poly.roofInfo.rowPitch;
+    }
   }
   if (typeof wpFastRenderSimulatedPanels === "function") {
     wpFastRenderSimulatedPanels(true, polyIdx);
   }
-  if (typeof wpUpdateFaldonRowPitchUI === "function") {
-    wpUpdateFaldonRowPitchUI(polyIdx);
-  }
+  wpUpdateFaldonRowPitchUI(polyIdx);
   if (typeof wpUpdateLayoutFastMetrics === "function") {
     wpUpdateLayoutFastMetrics();
+  }
+}
+
+function wpSetPolyManualRowPitchRealtime(polyIdx, val) {
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (typeof WP === 'undefined' || !WP.polylines || !WP.polylines[polyIdx]) return;
+
+  if (!_wpRowPitchDragActive && typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.beginDrag === 'function') {
+    window.RAundo.beginDrag('polyline');
+    _wpRowPitchDragActive = true;
+  }
+  if (_wpRowPitchDragTimer) clearTimeout(_wpRowPitchDragTimer);
+  _wpRowPitchDragTimer = setTimeout(() => {
+    _wpRowPitchDragTimer = null;
+    if (_wpRowPitchDragActive && typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.commitDrag === 'function') {
+      window.RAundo.commitDrag('Ajuste manual de pasillo entre filas');
+    }
+    _wpRowPitchDragActive = false;
+  }, 900);
+
+  const sliderValEl = document.getElementById('faldon-row-pitch-slider-val');
+  const parsedVal = parseFloat(val);
+  if (sliderValEl && !isNaN(parsedVal)) {
+    sliderValEl.textContent = parsedVal.toFixed(2) + ' m';
+  }
+
+  _wpRowPitchPendingVal = { polyIdx, val };
+  if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+    if (_wpRowPitchRafId) cancelAnimationFrame(_wpRowPitchRafId);
+    _wpRowPitchRafId = requestAnimationFrame(() => {
+      _wpRowPitchRafId = null;
+      if (_wpRowPitchPendingVal) {
+        const pending = _wpRowPitchPendingVal;
+        _wpRowPitchPendingVal = null;
+        _wpApplyManualRowPitchNow(pending.polyIdx, pending.val);
+      }
+    });
+  } else {
+    _wpApplyManualRowPitchNow(polyIdx, val);
   }
 }
 window.wpSetPolyManualRowPitchRealtime = wpSetPolyManualRowPitchRealtime;
 
 function wpSetPolyManualRowPitchCommit(polyIdx, val) {
-  wpSetPolyManualRowPitchRealtime(polyIdx, val);
-  if (typeof window.wpInvalidateHeatmap === 'function') {
-    window.wpInvalidateHeatmap('Separación entre filas modificada manualmente');
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (_wpRowPitchRafId && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+    window.cancelAnimationFrame(_wpRowPitchRafId);
+    _wpRowPitchRafId = null;
   }
-  if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') {
-    BOMTreeEngine.refresh();
+  _wpRowPitchPendingVal = null;
+  if (_wpRowPitchDragTimer) {
+    clearTimeout(_wpRowPitchDragTimer);
+    _wpRowPitchDragTimer = null;
   }
+
+  _wpApplyManualRowPitchNow(polyIdx, val);
+
+  if (_wpRowPitchDragActive && typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.commitDrag === 'function') {
+    window.RAundo.commitDrag('Ajuste manual de pasillo entre filas');
+  }
+  _wpRowPitchDragActive = false;
+
+  _wpSyncRowPitchDownstream('Separación entre filas modificada manualmente');
 }
 window.wpSetPolyManualRowPitchCommit = wpSetPolyManualRowPitchCommit;
 
@@ -8870,6 +9053,25 @@ function wpResetPolyRowPitchToAuto(polyIdx) {
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   if (!WP.polylines || !WP.polylines[polyIdx]) return;
   const poly = WP.polylines[polyIdx];
+
+  if (_wpRowPitchRafId && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+    window.cancelAnimationFrame(_wpRowPitchRafId);
+    _wpRowPitchRafId = null;
+  }
+  _wpRowPitchPendingVal = null;
+  if (_wpRowPitchDragTimer) {
+    clearTimeout(_wpRowPitchDragTimer);
+    _wpRowPitchDragTimer = null;
+  }
+  if (_wpRowPitchDragActive && typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.cancelDrag === 'function') {
+    window.RAundo.cancelDrag();
+  }
+  _wpRowPitchDragActive = false;
+
+  if (typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.snapPolylines === 'function') {
+    window.RAundo.snapPolylines('Restablecer pasillo automático (CTE)');
+  }
+
   poly.lockRowPitch = false;
   delete poly.manualClearSpacingM;
   delete poly.lockedRowPitchM;
@@ -8883,18 +9085,11 @@ function wpResetPolyRowPitchToAuto(polyIdx) {
   if (typeof wpFastRenderSimulatedPanels === "function") {
     wpFastRenderSimulatedPanels(true, polyIdx);
   }
-  if (typeof wpUpdateFaldonRowPitchUI === "function") {
-    wpUpdateFaldonRowPitchUI(polyIdx);
-  }
+  wpUpdateFaldonRowPitchUI(polyIdx);
   if (typeof wpUpdateLayoutFastMetrics === "function") {
     wpUpdateLayoutFastMetrics();
   }
-  if (typeof window.wpInvalidateHeatmap === 'function') {
-    window.wpInvalidateHeatmap('Separación automática restablecida');
-  }
-  if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') {
-    BOMTreeEngine.refresh();
-  }
+  _wpSyncRowPitchDownstream('Separación automática restablecida');
   if (typeof showToast === 'function') {
     showToast('PASO ENTRE FILAS', 'Separación automática óptima (CTE/IDAE) restablecida', 'success', 2500);
   }

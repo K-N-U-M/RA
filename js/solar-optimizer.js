@@ -280,6 +280,8 @@
         coplanar: baseLayout.coplanar,
         isEastWest: baseLayout.isEastWest,
         rowPitch: baseLayout.rowPitch,
+        autoRowPitch: baseLayout.autoRowPitch || baseLayout.rowPitch,
+        autoClearSpacingM: (typeof baseLayout.autoClearSpacingM === 'number') ? baseLayout.autoClearSpacingM : baseLayout.gapBetweenRowsM,
         colPitch: baseLayout.colPitch,
         footprintA: baseLayout.footprintA,
         gapBetweenRowsM: baseLayout.gapBetweenRowsM,

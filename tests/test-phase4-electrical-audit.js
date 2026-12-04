@@ -277,7 +277,7 @@ function runAuditTests() {
   context.inverterEquipmentState.dcNonCompliantWarning = true;
   context.wpUpdateStep4Checklist();
   assert(elements['step4-chk-rebt'].textContent.includes('> 1.5%'), 'Con ΔV DC=1.9%, el checklist debe mostrar alerta roja ΔV > 1.5%');
-  assert.strictEqual(elements['step4-chk-rebt'].style.color, '#EF4444');
+  assert.strictEqual(elements['step4-chk-rebt'].style.color, '#FEE2E2');
 
   // Verificar que updateElectricalSizingAndHUD actualiza #inverter-stat-rebt-badge dinámicamente
   context.RACableEngine.updateElectricalSizingAndHUD(18, 12);

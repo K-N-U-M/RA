@@ -144,35 +144,115 @@
    * de instalador profesional: recorre fila a fila o columna a columna de forma contigua
    * minimizando saltos y longitud de conductores MC4 (UNE-EN 62305 / IEC 62548).
    */
-  const getU = (p) => (typeof p.gridB === 'number') ? p.gridB : ((p.center2D && typeof p.center2D.u === 'number') ? p.center2D.u : (p.u || 0));
-  const getV = (p) => (typeof p.gridA === 'number') ? p.gridA : ((p.center2D && typeof p.center2D.v === 'number') ? p.center2D.v : (p.v || 0));
+  const getU = (p) => {
+    if (!p) return 0;
+    if (typeof p.gridB === 'number') return p.gridB;
+    if (p.center2D && typeof p.center2D.u === 'number') return p.center2D.u;
+    if (typeof p.u === 'number') return p.u;
+    if (p.center3D && typeof p.center3D.x === 'number') return p.center3D.x;
+    return 0;
+  };
+  const getV = (p) => {
+    if (!p) return 0;
+    if (typeof p.gridA === 'number') return p.gridA;
+    if (p.center2D && typeof p.center2D.v === 'number') return p.center2D.v;
+    if (typeof p.v === 'number') return p.v;
+    if (p.center3D && typeof p.center3D.y === 'number') return p.center3D.y;
+    return 0;
+  };
 
   function clusterPanels(panels) {
     if (!panels || panels.length === 0) return [];
-    const firstP = panels[0] || {};
+    const valid = panels.filter(Boolean);
+    if (valid.length === 0) return [];
+    const firstP = valid[0] || {};
     const pW = firstP.w || 1.05;
     const pH = firstP.h || 2.10;
-    const threshold = Math.max(pW, pH) * 1.8; 
+    const rowTol = Math.min(pW, pH) * 0.45;
+
+    // 1. Agrupar por hileras (eje V)
+    const sortedByV = [...valid].sort((a, b) => getV(b) - getV(a));
+    const rows = [];
+    sortedByV.forEach(p => {
+      const pv = getV(p);
+      const curMin = Math.min(p.w || pW, p.h || pH);
+      const effTol = Math.max(0.30, Math.min(rowTol, curMin * 0.45));
+      let foundRow = rows.find(r => Math.abs(r.vKey - pv) <= effTol);
+      if (!foundRow) {
+        foundRow = { vKey: pv, panels: [] };
+        rows.push(foundRow);
+      }
+      foundRow.panels.push(p);
+      foundRow.vKey = foundRow.panels.reduce((sum, item) => sum + getV(item), 0) / foundRow.panels.length;
+    });
+    rows.sort((a, b) => b.vKey - a.vKey);
+
+    // Calcular paso vertical típico entre filas para no unir cubiertas lejanas
+    const rowDeltas = [];
+    for (let i = 0; i < rows.length - 1; i++) {
+      const dv = Math.abs(rows[i].vKey - rows[i + 1].vKey);
+      if (dv > rowTol) rowDeltas.push(dv);
+    }
+    rowDeltas.sort((a, b) => a - b);
+    const baseRowStep = rowDeltas.length > 0 ? rowDeltas[Math.floor(rowDeltas.length / 2)] : (Math.max(pW, pH) * 1.6);
+    const maxVertGap = Math.max(baseRowStep * 1.65, Math.max(pW, pH) * 2.3);
+
+    // 2. Partir cada hilera en segmentos contiguos si existe pasillo (0.80m) o hueco de obstáculo
+    const segments = [];
+    rows.forEach((rObj, rIdx) => {
+      const uSorted = [...rObj.panels].sort((a, b) => getU(a) - getU(b));
+      if (uSorted.length === 0) return;
+      let curSeg = [uSorted[0]];
+      for (let i = 1; i < uSorted.length; i++) {
+        const prev = uSorted[i - 1];
+        const curr = uSorted[i];
+        const stepDimU = Math.max(0.8, Math.min(prev.w || pW, curr.w || pW));
+        if (Math.abs(getU(curr) - getU(prev)) > stepDimU + 0.45) {
+          segments.push(curSeg);
+          curSeg = [curr];
+        } else {
+          curSeg.push(curr);
+        }
+      }
+      segments.push(curSeg);
+    });
+
+    const segMeta = segments.map((seg, idx) => {
+      const stepU = Math.max(0.8, seg[0].w || pW);
+      const uVals = seg.map(getU);
+      const vAvg = seg.reduce((s, p) => s + getV(p), 0) / seg.length;
+      return {
+        idx,
+        panels: seg,
+        vKey: vAvg,
+        minU: Math.min(...uVals) - stepU * 0.55,
+        maxU: Math.max(...uVals) + stepU * 0.55
+      };
+    });
+
+    // 3. Agrupar segmentos adyacentes con solape en U (alas separadas por pasillo quedan en bloques propios)
     const clusters = [];
     const visited = new Set();
-    panels.forEach(p => {
-      if (!p || visited.has(p)) return;
-      const cluster = [];
-      const queue = [p];
-      visited.add(p);
+    segMeta.forEach(seed => {
+      if (visited.has(seed.idx)) return;
+      const queue = [seed];
+      const clusterPanelsList = [];
+      visited.add(seed.idx);
       while (queue.length > 0) {
-        const curr = queue.shift();
-        cluster.push(curr);
-        panels.forEach(other => {
-          if (other && !visited.has(other)) {
-            if (Math.hypot(getU(curr) - getU(other), getV(curr) - getV(other)) <= threshold) {
-              visited.add(other);
-              queue.push(other);
-            }
+        const cur = queue.shift();
+        clusterPanelsList.push(...cur.panels);
+        segMeta.forEach(other => {
+          if (visited.has(other.idx)) return;
+          const dv = Math.abs(cur.vKey - other.vKey);
+          if (dv <= rowTol || dv > maxVertGap) return;
+          const overlapU = Math.min(cur.maxU, other.maxU) - Math.max(cur.minU, other.minU);
+          if (overlapU > 0.05) {
+            visited.add(other.idx);
+            queue.push(other);
           }
         });
       }
-      clusters.push(cluster);
+      clusters.push(clusterPanelsList);
     });
     return clusters;
   }
@@ -274,12 +354,12 @@
       }
       const pRow = startFromLeft ? pList : [...pList].reverse();
 
-      // Solo aplicar salto de rana alterno (evens/odds) en filas largas e ininterrumpidas (>= 6 módulos sin hueco de chimenea);
-      // en filas residenciales cortas o partidas por obstáculos, usar serpiente continua sin cruces en Z.
+      // Solo aplicar salto de rana alterno (evens/odds) en filas largas e ininterrumpidas (>= 6 módulos sin pasillo ni chimenea);
+      // detectar hueco usando el ancho real de paso a lo largo de la fila (w), válido en vertical y horizontal.
       let hasRowGap = false;
-      const gapLimit = Math.max(pW, pH) * 1.45;
       for (let gi = 0; gi < pRow.length - 1; gi++) {
-        if (Math.hypot(getU(pRow[gi + 1]) - getU(pRow[gi]), getV(pRow[gi + 1]) - getV(pRow[gi])) > gapLimit) {
+        const stepDimU = Math.max(0.8, Math.min(pRow[gi].w || pW, pRow[gi + 1].w || pW));
+        if (Math.hypot(getU(pRow[gi + 1]) - getU(pRow[gi]), getV(pRow[gi + 1]) - getV(pRow[gi])) > stepDimU + 0.45) {
           hasRowGap = true;
           break;
         }
@@ -371,8 +451,8 @@
   /**
    * Particiona los módulos de un faldón en Strings balanceados cumpliendo límites MPPT.
    * Criterio de Instalador Profesional (UNE-EN 62305 / IEC 62548):
-   * Asigna HILERAS FÍSICAS COMPLETAS a cada string para evitar cortes a mitad de fila
-   * y puentes antiestéticos o saltos caóticos en la cubierta.
+   * 1) Primero ordena/divide SIEMPRE en bloques físicos 100% contiguos (sin saltar placas entre strings).
+   * 2) Sólo después aplica la topología interna elegida (salto de rana o guirnalda) dentro de cada string cerrado.
    */
   function partitionPanelsIntoMPPTStrings(panels, userMax = null, userMin = null) {
     if (!panels || panels.length === 0) return [];
@@ -382,17 +462,27 @@
       const limits = calculateDynamicMPPTStringLimits();
       const maxPerString = (typeof userMax === 'number' && userMax > 0) ? userMax : limits.Ns_max;
       const minPerString = (typeof userMin === 'number' && userMin > 0) ? userMin : limits.Ns_min;
+      const eqPos = getDCEquipmentTargetPosition();
+      const wiringTopology = (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.stringWiringTopology)
+        ? window.solarProjectConfig.stringWiringTopology
+        : 'leapfrog';
+
+      const orientAndWireStringSlice = (slicePanels) => {
+        if (!slicePanels || slicePanels.length <= 1) return slicePanels || [];
+        let wired = getSnakeOrderedPanels(slicePanels, { targetPosition: eqPos, wiringTopology: wiringTopology });
+        if (!wired || wired.length !== slicePanels.length) wired = slicePanels;
+        if (eqPos && wired.length > 1) {
+          const dStart = getPanelDistanceToTarget(wired[0], eqPos);
+          const dEnd = getPanelDistanceToTarget(wired[wired.length - 1], eqPos);
+          if (dEnd < dStart) {
+            wired = [...wired].reverse();
+          }
+        }
+        return wired;
+      };
 
     if (total <= maxPerString) {
-      let orderedAll = getSnakeOrderedPanels(panels);
-      const eqPos = getDCEquipmentTargetPosition();
-      if (eqPos && orderedAll.length > 1) {
-        const dStart = getPanelDistanceToTarget(orderedAll[0], eqPos);
-        const dEnd = getPanelDistanceToTarget(orderedAll[orderedAll.length - 1], eqPos);
-        if (dEnd < dStart) {
-          orderedAll = [...orderedAll].reverse();
-        }
-      }
+      const orderedAll = orientAndWireStringSlice(panels);
       return [{
         stringSuffix: '',
         stringName: 'S1',
@@ -404,55 +494,42 @@
       }];
     }
 
-    // 1. Extraer hileras físicas agrupadas
+    // 1. Obtener hileras contiguas reales respetando pasillos/alas (clusters físicos primero)
     const firstP = panels[0];
     const pW = firstP.w || 1.05;
     const pH = firstP.h || 2.10;
-    const isLandscape = (firstP.orientation === 'landscape' || pW > pH);
-    const rowTol = (isLandscape ? pW : pH) * 0.45;
+    const rowTol = Math.min(pW, pH) * 0.45;
 
-    const sortedByV = [...panels].sort((a, b) => {
-      const vA = (typeof a.gridA === 'number') ? a.gridA : ((a.center2D && typeof a.center2D.v === 'number') ? a.center2D.v : (a.v || 0));
-      const vB = (typeof b.gridA === 'number') ? b.gridA : ((b.center2D && typeof b.center2D.v === 'number') ? b.center2D.v : (b.v || 0));
-      return vB - vA;
-    });
-
-    const physicalRows = [];
-    sortedByV.forEach(p => {
-      const pv = (typeof p.gridA === 'number') ? p.gridA : ((p.center2D && typeof p.center2D.v === 'number') ? p.center2D.v : (p.v || 0));
-      const curH = (p.orientation === 'landscape' || (p.w && p.h && p.w > p.h)) ? (p.w || pW) : (p.h || pH);
-      const effTol = Math.max(0.30, Math.min(rowTol, curH * 0.45));
-      let foundRow = physicalRows.find(r => Math.abs(r.vKey - pv) <= effTol);
-      if (!foundRow) {
-        foundRow = { vKey: pv, panels: [] };
-        physicalRows.push(foundRow);
-      }
-      foundRow.panels.push(p);
-      foundRow.vKey = foundRow.panels.reduce((sum, item) => {
-        const v = (typeof item.gridA === 'number') ? item.gridA : ((item.center2D && typeof item.center2D.v === 'number') ? item.center2D.v : (item.v || 0));
-        return sum + v;
-      }, 0) / foundRow.panels.length;
-    });
-    physicalRows.sort((a, b) => b.vKey - a.vKey);
-
-    // Optimización: Si el equipo DC está más cerca del borde inferior del tejado,
-    // procesamos las hileras empezando por la más cercana al inversor.
-    const eqPos = getDCEquipmentTargetPosition();
-    if (eqPos && physicalRows.length > 1) {
-      const dFirst = getPanelDistanceToTarget(physicalRows[0].panels[0], eqPos);
-      const dLast = getPanelDistanceToTarget(physicalRows[physicalRows.length - 1].panels[0], eqPos);
-      if (dLast < dFirst) {
-        physicalRows.reverse();
-      }
+    const contiguousClusters = clusterPanels(panels);
+    if (eqPos && contiguousClusters.length > 1) {
+      contiguousClusters.sort((a, b) => getPanelDistanceToTarget(a[0], eqPos) - getPanelDistanceToTarget(b[0], eqPos));
     }
-
-    // Ordenar paneles dentro de cada hilera en serpentina alterna (boustrophedon)
-    physicalRows.forEach((rObj, rIdx) => {
-      const isL2R = (rIdx % 2 === 0);
-      rObj.panels.sort((a, b) => {
-        const uA = (typeof a.gridB === 'number') ? a.gridB : ((a.center2D && typeof a.center2D.u === 'number') ? a.center2D.u : (a.u || 0));
-        const uB = (typeof b.gridB === 'number') ? b.gridB : ((b.center2D && typeof b.center2D.u === 'number') ? b.center2D.u : (b.u || 0));
-        return isL2R ? (uA - uB) : (uB - uA);
+    const physicalRows = [];
+    contiguousClusters.forEach(cl => {
+      const clRows = [];
+      const sortedV = [...cl].filter(Boolean).sort((a, b) => getV(b) - getV(a));
+      sortedV.forEach(p => {
+        const pv = getV(p);
+        const curMin = Math.min(p.w || pW, p.h || pH);
+        const effTol = Math.max(0.30, Math.min(rowTol, curMin * 0.45));
+        let foundRow = clRows.find(r => Math.abs(r.vKey - pv) <= effTol);
+        if (!foundRow) {
+          foundRow = { vKey: pv, panels: [] };
+          clRows.push(foundRow);
+        }
+        foundRow.panels.push(p);
+        foundRow.vKey = foundRow.panels.reduce((sum, item) => sum + getV(item), 0) / foundRow.panels.length;
+      });
+      clRows.sort((a, b) => b.vKey - a.vKey);
+      if (eqPos && clRows.length > 1) {
+        const dFirst = getPanelDistanceToTarget(clRows[0].panels[0], eqPos);
+        const dLast = getPanelDistanceToTarget(clRows[clRows.length - 1].panels[0], eqPos);
+        if (dLast < dFirst) clRows.reverse();
+      }
+      clRows.forEach((rObj, rIdx) => {
+        const isL2R = (rIdx % 2 === 0);
+        rObj.panels.sort((a, b) => isL2R ? (getU(a) - getU(b)) : (getU(b) - getU(a)));
+        physicalRows.push(rObj);
       });
     });
 
@@ -514,16 +591,7 @@
     const isRowBucketingSymmetric = bucketLens.length > 0 && (Math.max(...bucketLens) - Math.min(...bucketLens)) <= maxAllowedBucketDelta;
     if (canKeepRowsIntact && isRowBucketingSymmetric && stringRowBuckets.length === numStrings && stringRowBuckets.every(b => b.length >= minPerString && b.length <= maxPerString)) {
       stringRowBuckets.forEach((bucketPanels, s) => {
-        let finalBucket = applyRowBasedLeapfrog(bucketPanels);
-        if (!finalBucket || finalBucket.length === 0) finalBucket = bucketPanels;
-        // Orientar el string para que [+ IN] (panel 0) nazca en el extremo más cercano al cuadro
-        if (eqPos && finalBucket.length > 1) {
-          const dStart = getPanelDistanceToTarget(finalBucket[0], eqPos);
-          const dEnd = getPanelDistanceToTarget(finalBucket[finalBucket.length - 1], eqPos);
-          if (dEnd < dStart) {
-            finalBucket = [...finalBucket].reverse();
-          }
-        }
+        const finalBucket = orientAndWireStringSlice(bucketPanels);
         strings.push({
           stringSuffix: '.' + (s + 1),
           stringName: 'S' + (s + 1),
@@ -537,22 +605,17 @@
       return strings;
     }
 
-    // 4. Fallback seguro: particionamiento matemático continuo sobre la serpentina global
-    const orderedAll = getSnakeOrderedPanels(panels);
+    // 4. Fallback seguro: recorrer PRIMERO en serpiente física estrictamente contigua (sin leapfrog)
+    //    para cortar bloques 100% adyacentes, y SOLO DESPUÉS cablear cada string internamente.
+    const orderedContiguous = getSnakeOrderedPanels(panels, { targetPosition: eqPos, wiringTopology: 'daisy_chain' });
     const baseSize = Math.floor(total / numStrings);
     const remainder = total % numStrings;
     let startIndex = 0;
 
     for (let s = 0; s < numStrings; s++) {
       const stringSize = baseSize + (s < remainder ? 1 : 0);
-      let slice = orderedAll.slice(startIndex, startIndex + stringSize);
-      if (eqPos && slice.length > 1) {
-        const dStart = getPanelDistanceToTarget(slice[0], eqPos);
-        const dEnd = getPanelDistanceToTarget(slice[slice.length - 1], eqPos);
-        if (dEnd < dStart) {
-          slice = [...slice].reverse();
-        }
-      }
+      const rawSlice = orderedContiguous.slice(startIndex, startIndex + stringSize);
+      const slice = orientAndWireStringSlice(rawSlice);
       strings.push({
         stringSuffix: '.' + (s + 1),
         stringName: 'S' + (s + 1),

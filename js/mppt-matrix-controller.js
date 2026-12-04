@@ -276,6 +276,10 @@
     }
 
     const issues = [];
+    const remedies = [];
+    const addRemedy = (key, r) => {
+      if (!remedies.some(x => x.key === key)) remedies.push(Object.assign({ key }, r));
+    };
     let level = 'ok';
     const escalate = (nextLevel, msg) => {
       issues.push(msg);
@@ -285,6 +289,8 @@
 
     if (populated.length > hw.inputsPerMppt) {
       escalate('red', `Capacidad excedida (${populated.length}/${hw.inputsPerMppt} entradas)`);
+      addRemedy('reset-auto', { action: 'reset-auto', label: '↺ Auto-repartir' });
+      addRemedy('add-inv', { action: 'add-inverter', label: '+1 Inversor' });
     }
 
     const counts = populated.map(s => s.count);
@@ -293,45 +299,59 @@
     const vocColdMax = maxLen * hw.vocColdPerMod;
     const vmpHotMin = minLen * hw.vmpHotPerMod;
     const impTotal = populated.length * hw.impMod;
+    const longestStr = populated.reduce((a, b) => (b.count > a.count ? b : a), populated[0]);
 
     if (vocColdMax > hw.invVmax) {
       escalate('red', `Sobretensión en frío (${vocColdMax.toFixed(0)}V > ${hw.invVmax}V)`);
+      if (longestStr && longestStr.count >= 2) {
+        addRemedy('split-' + longestStr.name, { action: 'open-split', stringName: longestStr.name, label: `✂️ Dividir ${longestStr.name}` });
+      }
+      addRemedy('micro', { action: 'switch-micro', label: 'Microinversores' });
     } else if (vocColdMax > hw.invVmpptMax) {
       escalate('amber', `Voc frío (${vocColdMax.toFixed(0)}V) supera ventana MPPT (${hw.invVmpptMax}V)`);
+      if (longestStr && longestStr.count >= 2) {
+        addRemedy('split-' + longestStr.name, { action: 'open-split', stringName: longestStr.name, label: `✂️ Acortar ${longestStr.name}` });
+      }
     }
 
     if (vmpHotMin < hw.invVmpptMin) {
-      escalate('amber', `Tensión mínima caliente baja (${vmpHotMin.toFixed(0)}V < ${hw.invVmpptMin}V)`);
+      escalate('amber', `Tensión mínima caliente baja (${vmpHotMin.toFixed(0)}V < ${hw.invVmpptMin}V): añade módulos o pasa a microinversores`);
+      addRemedy('micro', { action: 'switch-micro', label: 'Microinversores' });
     }
 
     if (impTotal > hw.invImaxOper) {
       escalate('amber', `Corriente Imp (${impTotal.toFixed(1)}A > ${hw.invImaxOper.toFixed(1)}A, recorte)`);
+      addRemedy('add-inv', { action: 'add-inverter', label: '+1 Inversor' });
     }
 
     for (let i = 0; i < populated.length; i++) {
       const sA = populated[i];
       if (sA.mixedOrientation && !sA.hasMLPE) {
-        escalate('amber', `String ${sA.name} mezcla orientaciones distintas sin optimizador (activa <i data-lucide="zap" class="icon-sm"></i>)`);
+        escalate('amber', `String ${sA.name} mezcla orientaciones distintas sin optimizador (activa ⚡ MLPE)`);
+        addRemedy('mlpe-bucket', { action: 'enable-mlpe-bucket', label: '⚡ Activar MLPE' });
       }
       for (let j = i + 1; j < populated.length; j++) {
         const sB = populated[j];
         if (sA.count !== sB.count) {
           escalate('red', `Desbalance paralelo ΔN=${Math.abs(sA.count - sB.count)} (${sA.name} vs ${sB.name})`);
+          addRemedy('equalize', { action: 'equalize-mppt', label: '⚖️ Igualar strings' });
         } else {
           const dTilt = Math.abs(sA.tilt - sB.tilt);
           let dAz = Math.abs(sA.az - sB.az);
           if (dAz > 180) dAz = 360 - dAz;
           if ((dTilt > 5.0 || dAz > 10.0) && !(sA.hasMLPE && sB.hasMLPE)) {
             escalate('red', `Orientación dispar (${sA.name} vs ${sB.name}: Δβ ${dTilt.toFixed(0)}° / Δγ ${dAz.toFixed(0)}°)`);
+            addRemedy('mlpe-bucket', { action: 'enable-mlpe-bucket', label: '⚡ Activar MLPE' });
+            addRemedy('add-inv', { action: 'add-inverter', label: '+1 Inversor' });
           }
         }
       }
     }
 
     const badgeMap = {
-      ok: { badge: 'OK', color: '#10B981' },
-      amber: { badge: 'AVISO', color: '#F59E0B' },
-      red: { badge: 'ERROR', color: '#EF4444' }
+      ok: { badge: 'OK', color: '#6EE7B7', bg: 'rgba(6,95,70,0.35)', border: '#10B981' },
+      amber: { badge: 'AVISO', color: '#FEF3C7', bg: 'rgba(180,83,9,0.34)', border: '#F59E0B' },
+      red: { badge: 'ERROR', color: '#FEE2E2', bg: 'rgba(185,28,28,0.42)', border: '#F87171' }
     };
     const meta = badgeMap[level] || badgeMap.ok;
 
@@ -339,7 +359,10 @@
       level,
       badge: meta.badge,
       color: meta.color,
+      bg: meta.bg,
+      border: meta.border,
       issues: Array.from(new Set(issues)),
+      remedies,
       vocColdMax,
       vmpHotMin,
       impTotal,
@@ -1044,7 +1067,10 @@
         bucket.forEach(s => { invKwp += s.kwp; });
 
         const health = evaluateChannelHealth(bucket, hw);
-        const capColor = bucket.filter(s => s.count > 0).length > hw.inputsPerMppt ? '#EF4444' : '#94A3B8';
+        const isOverCap = bucket.filter(s => s.count > 0).length > hw.inputsPerMppt;
+        const capStyle = isOverCap
+          ? 'color:#FEE2E2;background:rgba(185,28,28,0.45);border:1px solid #F87171;'
+          : 'color:#CBD5E1;background:rgba(255,255,255,0.07);';
 
         const stringsHtml = bucket.length === 0
           ? `<div style="font-size:8.5px;color:#64748B;font-style:italic;padding:3px 0;">Arrastra aquí un string o pulsa + String</div>`
@@ -1144,31 +1170,46 @@
           }).join('');
 
         const telemetryHtml = health.vocColdMax > 0 ? `
-          <span style="font-size:8px;color:#94A3B8;font-family:monospace;">
+          <span style="font-size:8px;color:#CBD5E1;font-family:monospace;">
             ${health.vocColdMax.toFixed(0)}V/${health.vmpHotMin.toFixed(0)}V · ${health.impTotal.toFixed(1)}A
           </span>
         ` : '';
 
+        const remediesHtml = (Array.isArray(health.remedies) && health.remedies.length > 0) ? `
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
+            ${health.remedies.map(r => `
+              <button type="button"
+                      data-action="${escapeHtml(r.action)}"
+                      ${r.stringName ? `data-string="${escapeHtml(r.stringName)}"` : ''}
+                      data-mppt="${gMppt}"
+                      style="padding:2px 6px;border-radius:4px;font-size:8.5px;font-weight:800;cursor:pointer;background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.28);color:#F8FAFC;">
+                ${escapeHtml(r.label)}
+              </button>
+            `).join('')}
+          </div>
+        ` : '';
+
         const issuesHtml = health.issues.length > 0 ? `
-          <div style="margin-top:3px;font-size:8px;color:${health.color};line-height:1.3;font-weight:700;">
+          <div style="margin-top:4px;padding:5px 6px;border-radius:4px;background:${health.bg || 'rgba(185,28,28,0.35)'};border:1px solid ${health.border || '#F87171'};font-size:8.5px;color:${health.color};line-height:1.35;font-weight:700;">
             ${health.issues.map(msg => `• ${escapeHtml(msg)}`).join('<br>')}
+            ${remediesHtml}
           </div>
         ` : '';
 
         const eqBtnHtml = health.canEqualize ? `
           <button type="button" data-action="equalize-mppt" data-mppt="${gMppt}" title="Igualar número de módulos entre los strings paralelos de este MPPT"
-                  style="padding:1px 5px;border-radius:3px;font-size:8px;font-weight:800;cursor:pointer;background:rgba(245,158,11,0.18);border:1px solid #F59E0B;color:#FBBF24;">
+                  style="padding:1px 5px;border-radius:3px;font-size:8px;font-weight:800;cursor:pointer;background:rgba(245,158,11,0.22);border:1px solid #F59E0B;color:#FEF3C7;">
             ⚖️ Igualar
           </button>
         ` : '';
 
         traysHtml += `
           <div class="ra-mppt-tray" data-mppt="${gMppt}"
-               style="background:rgba(2,6,23,0.65);border:1px dashed ${health.level === 'red' ? '#EF4444' : (health.level === 'amber' ? '#F59E0B' : 'rgba(148,163,184,0.28)')};border-radius:5px;padding:5px 6px;margin-top:5px;transition:border-color 0.15s, background 0.15s;">
+               style="background:rgba(2,6,23,0.65);border:1px dashed ${health.level === 'red' ? '#F87171' : (health.level === 'amber' ? '#F59E0B' : 'rgba(148,163,184,0.28)')};border-radius:5px;padding:5px 6px;margin-top:5px;transition:border-color 0.15s, background 0.15s;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:4px;">
                 <span style="font-size:9px;font-weight:900;color:#E2E8F0;">MPPT ${localM}</span>
-                <span style="font-size:8px;font-weight:800;color:${capColor};background:rgba(255,255,255,0.06);padding:1px 4px;border-radius:3px;">${bucket.filter(s => s.count > 0).length}/${hw.inputsPerMppt}</span>
+                <span style="font-size:8px;font-weight:800;${capStyle}padding:1px 4px;border-radius:3px;">${bucket.filter(s => s.count > 0).length}/${hw.inputsPerMppt}</span>
                 ${telemetryHtml}
               </div>
               <div style="display:flex;align-items:center;gap:3px;">
@@ -1177,7 +1218,7 @@
                         style="padding:1px 5px;border-radius:3px;font-size:8px;font-weight:800;cursor:pointer;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);color:#38BDF8;">
                   + String
                 </button>
-                <span style="font-size:8px;font-weight:900;color:${health.color};background:rgba(0,0,0,0.45);border:1px solid ${health.color};padding:1px 5px;border-radius:3px;">
+                <span style="font-size:8px;font-weight:900;color:${health.color};background:${health.bg || 'rgba(0,0,0,0.45)'};border:1px solid ${health.border || health.color};padding:1px 5px;border-radius:3px;">
                   ${escapeHtml(health.badge)}
                 </span>
               </div>
@@ -1189,9 +1230,12 @@
       }
 
       const ratio = hw.invKw > 0 ? (invKwp / hw.invKw) : 0;
-      let ratioColor = '#10B981';
-      if (ratio > 1.5 || (invKwp > 0 && ratio < 0.7)) ratioColor = '#EF4444';
-      else if (ratio > 1.3 || (invKwp > 0 && ratio < 0.9)) ratioColor = '#F59E0B';
+      let ratioStyle = 'color:#6EE7B7;';
+      if (ratio > 1.5 || (invKwp > 0 && ratio < 0.7)) {
+        ratioStyle = 'color:#FEE2E2;background:rgba(185,28,28,0.42);border:1px solid #F87171;padding:0 4px;border-radius:3px;';
+      } else if (ratio > 1.3 || (invKwp > 0 && ratio < 0.9)) {
+        ratioStyle = 'color:#FEF3C7;background:rgba(180,83,9,0.32);border:1px solid #F59E0B;padding:0 4px;border-radius:3px;';
+      }
 
       const invTitle = `${hw.inv.brand || 'Inversor'} ${hw.inv.model || ''}`.trim();
 
@@ -1204,7 +1248,7 @@
             </div>
             <div style="text-align:right;flex-shrink:0;">
               <div style="font-size:9px;font-weight:800;color:#E2E8F0;">${invKwp.toFixed(2)} kWp DC</div>
-              <span style="font-size:8px;font-weight:900;color:${ratioColor};">DC/AC ${(ratio * 100).toFixed(0)}%</span>
+              <span style="font-size:8px;font-weight:900;${ratioStyle}">DC/AC ${(ratio * 100).toFixed(0)}%</span>
             </div>
           </div>
           ${traysHtml}
@@ -1258,6 +1302,23 @@
       else if (act === 'reverse-string' && sName) reverseString(sName);
       else if (act === 'toggle-mlpe' && sName) toggleStringMLPE(sName);
       else if (act === 'equalize-mppt') equalizeMpptStrings(btn.getAttribute('data-mppt'));
+      else if (act === 'add-inverter' && typeof root.wpStepQuantity === 'function') root.wpStepQuantity('inverters', 1);
+      else if (act === 'switch-micro' && typeof root.wpApplyTopologyFixFromChecklist === 'function') root.wpApplyTopologyFixFromChecklist('microinverter');
+      else if (act === 'enable-mlpe-bucket') {
+        const mNum = Number(btn.getAttribute('data-mppt'));
+        if (mNum >= 1) {
+          const hw = getHardwareContext();
+          const strings = buildStringsMap(getActivePanels(), hw);
+          const mc = snapshotStringToMppt(strings);
+          mc.locked = true;
+          materializeUneditedStrings(strings, mc);
+          strings.filter(s => s.mpptId === mNum).forEach(s => {
+            const entry = mc.customStrings.find(cs => cs && cs.id === s.name);
+            if (entry) entry.hasMLPE = true;
+          });
+          syncAndRefresh('Optimizadores MLPE activados en MPPT ' + mNum);
+        }
+      }
       else if (act === 'open-split' && sName) openSplitEditor(sName);
       else if (act === 'cancel-split') { _splitEditorString = null; render(); }
       else if (act === 'confirm-split' && sName) confirmSplitString(sName, _splitEditorCount);

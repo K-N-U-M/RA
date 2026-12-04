@@ -832,6 +832,11 @@ function step3UpdateHardwareSelection() {
 
   const _stringsPerMppt = Math.max(1, Math.ceil(_realStrings / _totalMpptChannels));
 
+  let _hasImpClipping = false;
+  let _hasIscDanger = false;
+  let _isOverCTE = false;
+  let _kgPerM2 = 0;
+
   const elImp = document.getElementById('step3-spec-imp-check');
   if (elImp) {
     const modImp = mod.imp || 13.0;
@@ -840,12 +845,15 @@ function step3UpdateHardwareSelection() {
     const invImaxOper = inv.iMaxOperA || (inv.iMaxScA ? Math.round(inv.iMaxScA * 0.75 * 10) / 10 : null);
     if (invImaxOper == null) {
       elImp.textContent = 'sin dato (falta iMaxOperA en el catálogo)';
-      elImp.style.color = '#94a3b8';
+      elImp.style.cssText = 'color:#CBD5E1;';
     } else {
       const hasClipping = totalImp > invImaxOper;
+      _hasImpClipping = hasClipping;
       const strLabel = _stringsPerMppt === 1 ? '1 string/MPPT' : (_stringsPerMppt + ' strings/MPPT');
-      elImp.innerHTML = totalImp.toFixed(1) + ' A (' + strLabel + ') ≤ ' + invImaxOper.toFixed(1) + ' A (' + (hasClipping ? '<i data-lucide="alert-triangle" class="icon-sm"></i> CLIPPING' : 'Óptimo') + ')';
-      elImp.style.color = hasClipping ? '#F59E0B' : '#10B981';
+      elImp.innerHTML = totalImp.toFixed(1) + ' A (' + strLabel + ') ≤ ' + invImaxOper.toFixed(1) + ' A (' + (hasClipping ? '⚠️ CLIPPING' : 'Óptimo') + ')';
+      elImp.style.cssText = hasClipping
+        ? 'color:#FEF3C7;background:rgba(180,83,9,0.35);border:1px solid #F59E0B;padding:1px 5px;border-radius:4px;'
+        : 'color:#6EE7B7;';
     }
   }
 
@@ -857,12 +865,15 @@ function step3UpdateHardwareSelection() {
     const invImaxSc = inv.iMaxScA || null;
     if (invImaxSc == null) {
       elIsc.textContent = 'sin dato (falta iMaxScA en el catálogo)';
-      elIsc.style.color = '#94a3b8';
+      elIsc.style.cssText = 'color:#CBD5E1;';
     } else {
       const isSafe = totalIsc <= invImaxSc;
+      _hasIscDanger = !isSafe;
       const strLabel = _stringsPerMppt === 1 ? '1 string/MPPT' : (_stringsPerMppt + ' strings/MPPT');
-      elIsc.innerHTML = totalIsc.toFixed(1) + ' A (' + strLabel + ') ≤ ' + invImaxSc.toFixed(1) + ' A (' + (isSafe ? 'OK' : '<i data-lucide="alert-triangle" class="icon-sm"></i> ATENCIÓN') + ')';
-      elIsc.style.color = isSafe ? '#10B981' : '#EF4444';
+      elIsc.innerHTML = totalIsc.toFixed(1) + ' A (' + strLabel + ') ≤ ' + invImaxSc.toFixed(1) + ' A (' + (isSafe ? 'OK' : '⛔ EXCEDE Isc') + ')';
+      elIsc.style.cssText = isSafe
+        ? 'color:#6EE7B7;'
+        : 'color:#FEE2E2;background:rgba(185,28,28,0.42);border:1px solid #F87171;padding:1px 5px;border-radius:4px;';
     }
   }
 
@@ -894,12 +905,70 @@ function step3UpdateHardwareSelection() {
       ? (blocksCountPerPanel * blockWeight + 1.0)
       : (hasTriangles ? (2 * blockWeight + 6.5) : 3.5);
     const kgPerM2 = (modWeightKg + structWeightPerMod) / modArea;
+    _kgPerM2 = kgPerM2;
     const isOverCTE = kgPerM2 > 100.0;
+    _isOverCTE = isOverCTE;
     const isWarningCTE = kgPerM2 > 50.0;
     const statusText = isOverCTE ? 'Excede CTE (>100 kg/m²)' : (isWarningCTE ? 'Requiere Verificación CTE' : 'Admisible CTE');
-    const statusColor = isOverCTE ? '#EF4444' : (isWarningCTE ? '#F59E0B' : '#38BDF8');
     elLoad.textContent = '~' + kgPerM2.toFixed(1) + ' kg/m² (' + statusText + ')';
-    elLoad.style.color = statusColor;
+    elLoad.style.cssText = isOverCTE
+      ? 'color:#FEE2E2;background:rgba(185,28,28,0.42);border:1px solid #F87171;padding:1px 5px;border-radius:4px;'
+      : (isWarningCTE
+        ? 'color:#FEF3C7;background:rgba(180,83,9,0.32);border:1px solid #F59E0B;padding:1px 5px;border-radius:4px;'
+        : 'color:#7DD3FC;');
+  }
+
+  const elRemedies = document.getElementById('step3-hardware-remedies');
+  if (elRemedies) {
+    const remedyBoxes = [];
+    if (_hasIscDanger || _hasImpClipping) {
+      const reqIsc = (mod.isc || 14.0) * _stringsPerMppt;
+      const reqImp = (mod.imp || 13.0) * _stringsPerMppt;
+      const totalKwpEst = (_modPanels * (mod.wp || 450)) / 1000;
+      const altInvs = (catalog && Array.isArray(catalog.inverters))
+        ? catalog.inverters.filter(c => c && c.id !== inv.id && ((c.iMaxScA || 0) >= reqIsc || (c.mppt || 1) > (inv.mppt || 1)) && ((c.kw || 0) * (c.maxOverload || 1.35)) >= Math.max(1, totalKwpEst))
+        : [];
+      altInvs.sort((a, b) => Math.abs((totalKwpEst / Math.max(1, a.kw)) - 1.15) - Math.abs((totalKwpEst / Math.max(1, b.kw)) - 1.15));
+      const bestAlt = altInvs[0] || null;
+      const isDanger = _hasIscDanger;
+      const bg = isDanger ? 'rgba(185,28,28,0.30)' : 'rgba(180,83,9,0.26)';
+      const border = isDanger ? '#F87171' : '#F59E0B';
+      const titleCol = isDanger ? '#FEE2E2' : '#FEF3C7';
+      const titleTxt = isDanger
+        ? `⛔ Corriente Isc (${reqIsc.toFixed(1)} A) supera el límite del inversor (${inv.iMaxScA} A)`
+        : `⚠️ Corriente Imp (${reqImp.toFixed(1)} A) produce recorte (clipping) en MPPT`;
+      remedyBoxes.push(
+        `<div style="background:${bg};border:1px solid ${border};border-radius:5px;padding:6px 7px;display:flex;flex-direction:column;gap:4px;">` +
+          `<div style="font-size:9.5px;font-weight:800;color:${titleCol};line-height:1.3;">${titleTxt}</div>` +
+          `<div style="font-size:9px;color:#E2E8F0;line-height:1.3;">Solución: reparte en más canales MPPT (${_invCount + 1} inversores), cambia a un equipo con mayor corriente admisible o pasa a microinversores.</div>` +
+          `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:1px;">` +
+            (bestAlt ? `<button type="button" onclick="wpApplyRecommendedInverter('${bestAlt.id}')" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Cambiar a ${bestAlt.brand} ${bestAlt.kw} kW</button>` : '') +
+            `<button type="button" onclick="wpStepQuantity('inverters', 1)" style="background:rgba(255,255,255,0.14);color:#F8FAFC;border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer;">+1 Inversor</button>` +
+            `<button type="button" onclick="if(typeof wpApplyTopologyFixFromChecklist==='function') wpApplyTopologyFixFromChecklist('microinverter')" style="background:#10B981;color:#052E16;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Usar Microinversores</button>` +
+          `</div>` +
+        `</div>`
+      );
+    }
+    if (_isOverCTE) {
+      remedyBoxes.push(
+        `<div style="background:rgba(185,28,28,0.30);border:1px solid #F87171;border-radius:5px;padding:6px 7px;display:flex;flex-direction:column;gap:4px;">` +
+          `<div style="font-size:9.5px;font-weight:800;color:#FEE2E2;line-height:1.3;">⛔ Sobrecarga por lastre (~${_kgPerM2.toFixed(1)} kg/m²) supera el límite orientativo de 100 kg/m²</div>` +
+          `<div style="font-size:9px;color:#E2E8F0;line-height:1.3;">Solución: reduce bloques de hormigón en Paso 1/2 o cambia a estructura coplanar anclada sin lastre (~15 kg/m²).</div>` +
+          `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:1px;">` +
+            `<button type="button" onclick="if(typeof wpApplyLightweightCoplanarFix==='function') wpApplyLightweightCoplanarFix()" style="background:#FBBF24;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Pasar a Coplanar Ligera</button>` +
+          `</div>` +
+        `</div>`
+      );
+    }
+    if (remedyBoxes.length > 0) {
+      elRemedies.style.display = 'flex';
+      elRemedies.style.flexDirection = 'column';
+      elRemedies.style.gap = '5px';
+      elRemedies.innerHTML = remedyBoxes.join('');
+    } else {
+      elRemedies.style.display = 'none';
+      elRemedies.innerHTML = '';
+    }
   }
 
   // <i data-lucide="rocket" class="icon-sm"></i> Reactividad 3D: Sólo regenerar layout y faldones si el módulo fotovoltaico ha cambiado realmente
@@ -1038,17 +1107,17 @@ function wpUpdateStep4Checklist() {
     } else if (cfg.mpptHomogeneity && !cfg.mpptHomogeneity.valid && cfg.mpptHomogeneity.violations && cfg.mpptHomogeneity.violations.length > 0) {
       mpptConflicts = cfg.mpptHomogeneity.violations.length;
       chkStr.textContent = 'Incompatibilidad MPPT (' + mpptConflicts + ')';
-      chkStr.style.color = '#EF4444';
-      chkStr.style.background = 'rgba(239,68,68,0.15)';
-      chkStr.style.borderColor = 'rgba(239,68,68,0.35)';
+      chkStr.style.color = '#FEE2E2';
+      chkStr.style.background = 'rgba(185,28,28,0.42)';
+      chkStr.style.borderColor = '#F87171';
       chkStr.title = cfg.mpptHomogeneity.violations.slice(0, 5).map(v => v.msg).join('\n') + '\n(Clic para ver soluciones)';
       solItems.push(
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(239,68,68,0.10);border:1px solid rgba(239,68,68,0.32);border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#FCA5A5;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>' + mpptConflicts + ' choques MPPT:</b> Faldones distintos comparten canal.</span>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(185,28,28,0.28);border:1px solid #F87171;border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#FEE2E2;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>' + mpptConflicts + ' choques MPPT:</b> Faldones distintos comparten canal.</span>' +
           '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
             '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'optimizer\')" style="background:#F59E0B;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">+ Optimizadores DC</button>' +
             '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'microinverter\')" style="background:#10B981;color:#fff;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Usar Microinversores</button>' +
-            '<button type="button" onclick="wpStepQuantity(\'inverters\', 1)" style="background:rgba(239,68,68,0.25);color:#FECACA;border:1px solid rgba(239,68,68,0.45);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer;">+1 Inversor</button>' +
+            '<button type="button" onclick="wpStepQuantity(\'inverters\', 1)" style="background:rgba(255,255,255,0.14);color:#F8FAFC;border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer;">+1 Inversor</button>' +
           '</div>' +
         '</div>'
       );
@@ -1089,9 +1158,9 @@ function wpUpdateStep4Checklist() {
 
     if (voltageFail) {
       chkRebt.textContent = 'ΔV tramo > 1.5% (DC ' + dVdc.toFixed(1) + '% / AC ' + dVac.toFixed(1) + '%)';
-      chkRebt.style.color = '#EF4444';
-      chkRebt.style.background = 'rgba(239,68,68,0.15)';
-      chkRebt.style.borderColor = 'rgba(239,68,68,0.35)';
+      chkRebt.style.color = '#FEE2E2';
+      chkRebt.style.background = 'rgba(185,28,28,0.42)';
+      chkRebt.style.borderColor = '#F87171';
       chkRebt.title = 'Caída de tensión en tramo supera el 1.5 % (criterio de proyecto). Clic para recalcular secciones.';
       solItems.push(
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);border-radius:6px;padding:5px 7px;">' +
@@ -1162,6 +1231,35 @@ function wpApplyTopologyFixFromChecklist(topo) {
   }
 }
 window.wpApplyTopologyFixFromChecklist = wpApplyTopologyFixFromChecklist;
+
+function wpApplyLightweightCoplanarFix() {
+  if (typeof WP === 'undefined' || !Array.isArray(WP.polylines) || WP.polylines.length === 0) return;
+  let changed = 0;
+  WP.polylines.forEach((poly, idx) => {
+    if (!poly) return;
+    const isBallast = (poly.structureType === 'ballast_blocks' || (poly.estructura && poly.estructura.tipo === 'balasto_bloques') || (poly.structureType && poly.structureType.indexOf('triangle') !== -1));
+    if (isBallast) {
+      if (typeof window.wpSetPolyStructure === 'function') {
+        window.wpSetPolyStructure(idx, 'coplanar_teja');
+      } else {
+        poly.structureType = 'coplanar_teja';
+        poly.estructura = { tipo: 'coplanar', clearance: 0.05 };
+        poly.arrangementMode = 'coplanar';
+        poly.modTilt = 'auto';
+        poly.modAzimuth = 'auto';
+      }
+      changed++;
+    }
+  });
+  if (changed > 0) {
+    if (typeof wpUpdateStep3EquipmentSummary === 'function') wpUpdateStep3EquipmentSummary();
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+    if (typeof showToast === 'function') {
+      showToast('ESTRUCTURA ALIGERADA', 'Cubierta ajustada a estructura coplanar ligera (~15 kg/m²).', 'success', 3000);
+    }
+  }
+}
+if (typeof window !== 'undefined') window.wpApplyLightweightCoplanarFix = wpApplyLightweightCoplanarFix;
 
 function wpFixRebtSectionFromChecklist() {
   if (typeof window.wpCalculateAndRenderInverterCables === 'function') {

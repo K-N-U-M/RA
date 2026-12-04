@@ -1782,35 +1782,12 @@
     bindModalEvents(modal, onApplyCallback);
   }
 
-  function buildModalHTML() {
-    var st = loadState();
-    var cfg = st.activeConfig;
+  function buildPresetBarHTML(st, isCustomPreset) {
     var presets = getAllPresets();
-    var pal = getResolvedPalette();
-
     var presetOptions = presets.map(function(p) {
       return '<option value="' + _escStudio(p.id) + '" ' + (p.id === st.activePresetId ? 'selected' : '') + '>' + _escStudio(p.name) + '</option>';
     }).join('');
-
-    var isCustomPreset = st.activePresetId && String(st.activePresetId).indexOf('custom_') === 0;
-
     return [
-      '<div style="background:#ebedf0;border:1px solid rgba(255,255,255,0.88);border-radius:22px;width:100%;max-width:860px;max-height:92vh;display:flex;flex-direction:column;box-shadow:14px 14px 32px rgba(163,177,198,0.52),-10px -10px 26px rgba(255,255,255,0.94);overflow:hidden;">',
-
-      // Header
-      '  <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#f3f5f8;border-bottom:1px solid #dfe3e8;">',
-      '    <div style="display:flex;align-items:center;gap:12px;">',
-      '      <div style="width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,' + pal.primary + ',' + pal.secondary + ');display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">' + _sSvg('palette', 20, '#ffffff') + '</div>',
-      '      <div>',
-      '        <h3 style="margin:0;font-size:15px;font-weight:900;color:#382a21;letter-spacing:0.3px;">ESTUDIO MAESTRO DE MAQUETACIÓN & ESTILOS (HORIZONTAL + VERTICAL)</h3>',
-      '        <div style="font-size:11px;color:#57606a;margin-top:2px;">Configura una sola vez: ambos presupuestos se generarán en 1 clic sin desbordes ni retoques manuales</div>',
-      '      </div>',
-      '    </div>',
-      '    <button type="button" id="pss-btn-close" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.85);color:#382a21;width:32px;height:32px;border-radius:8px;cursor:pointer;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;">' + _sSvg('close', 16, '#cbd5e1') + '</button>',
-      '  </div>',
-
-      // Barra superior de Perfiles (Presets)
-      '  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 20px;background:#e7eaee;border-bottom:1px solid #dfe3e8;">',
       '    <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:260px;">',
       '      <span style="font-size:11px;font-weight:800;color:#c27d03;text-transform:uppercase;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">' + _sSvg('bolt', 13, '#38bdf8') + ' Perfil Activo:</span>',
       '      <select id="pss-preset-select" style="flex:1;padding:7px 10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#382a21;font-size:12px;font-weight:700;outline:none;">',
@@ -1820,16 +1797,54 @@
       '    <div style="display:flex;align-items:center;gap:6px;">',
       '      <button type="button" id="pss-btn-save-preset" style="padding:6px 11px;background:rgba(16,185,129,0.15);border:1px solid #10b981;color:#059669;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">+ Guardar como Perfil</button>',
       (isCustomPreset ? '<button type="button" id="pss-btn-del-preset" style="padding:6px 10px;background:rgba(239,68,68,0.15);border:1px solid #ef4444;color:#dc2626;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">' + _sSvg('trash', 12, '#f87171') + ' Eliminar</button>' : ''),
-      '    </div>',
-      '  </div>',
+      '    </div>'
+    ].join('\n');
+  }
 
-      // Navegación de Pestañas
-      '  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 20px;background:#ebedf0;border-bottom:1px solid #dfe3e8;">',
+  function buildTabsBarHTML() {
+    return [
       buildTabButton('visual',     '1. Paleta & Densidad',       _sSvg('palette', 13, 'currentColor')),
       buildTabButton('typography', '2. Interlineado & Textos',   _sSvg('type', 13, 'currentColor')),
       buildTabButton('sections',   '3. Secciones & Orden',       _sSvg('layout', 13, 'currentColor')),
       buildTabButton('economics',  '4. Desglose Económico',      _sSvg('euro', 13, 'currentColor')),
-      buildTabButton('texts',      '5. Plantillas & Cierre',     _sSvg('edit', 13, 'currentColor')),
+      buildTabButton('texts',      '5. Plantillas & Cierre',     _sSvg('edit', 13, 'currentColor'))
+    ].join('\n');
+  }
+
+  function buildFooterAutofitHTML(cfg) {
+    return '      <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + (cfg.autoFitA4 ? '#10b981' : '#f59e0b') + ';"></span>' +
+      '      <span style="font-size:11px;color:#382a21;font-weight:600;">' + (cfg.autoFitA4 ? 'Guardián Anti-Desborde A4 Activo (0 páginas cortadas)' : 'Escalado manual estándar') + '</span>';
+  }
+
+  function buildModalHTML() {
+    var st = loadState();
+    var cfg = st.activeConfig;
+    var pal = getResolvedPalette();
+    var isCustomPreset = st.activePresetId && String(st.activePresetId).indexOf('custom_') === 0;
+
+    return [
+      '<div class="pss-modal-shell" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.88);border-radius:22px;width:100%;max-width:860px;max-height:92vh;display:flex;flex-direction:column;box-shadow:14px 14px 32px rgba(163,177,198,0.52),-10px -10px 26px rgba(255,255,255,0.94);overflow:hidden;">',
+
+      // Header
+      '  <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#f3f5f8;border-bottom:1px solid #dfe3e8;">',
+      '    <div style="display:flex;align-items:center;gap:12px;">',
+      '      <div id="pss-header-icon" style="width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,' + pal.primary + ',' + pal.secondary + ');display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">' + _sSvg('palette', 20, '#ffffff') + '</div>',
+      '      <div>',
+      '        <h3 style="margin:0;font-size:15px;font-weight:900;color:#382a21;letter-spacing:0.3px;">ESTUDIO MAESTRO DE MAQUETACIÓN & ESTILOS (HORIZONTAL + VERTICAL)</h3>',
+      '        <div style="font-size:11px;color:#57606a;margin-top:2px;">Configura una sola vez: ambos presupuestos se generarán en 1 clic sin desbordes ni retoques manuales</div>',
+      '      </div>',
+      '    </div>',
+      '    <button type="button" id="pss-btn-close" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.85);color:#382a21;width:32px;height:32px;border-radius:8px;cursor:pointer;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;">' + _sSvg('close', 16, '#cbd5e1') + '</button>',
+      '  </div>',
+
+      // Barra superior de Perfiles (Presets)
+      '  <div id="pss-preset-bar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 20px;background:#e7eaee;border-bottom:1px solid #dfe3e8;">',
+      buildPresetBarHTML(st, isCustomPreset),
+      '  </div>',
+
+      // Navegación de Pestañas
+      '  <div id="pss-tabs-bar" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 20px;background:#ebedf0;border-bottom:1px solid #dfe3e8;">',
+      buildTabsBarHTML(),
       '  </div>',
 
       // Cuerpo del Modal
@@ -1839,9 +1854,8 @@
 
       // Footer con acciones directas 1-Clic
       '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;background:#f3f5f8;border-top:1px solid #dfe3e8;">',
-      '    <div style="display:flex;align-items:center;gap:8px;">',
-      '      <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + (cfg.autoFitA4 ? '#10b981' : '#f59e0b') + ';"></span>',
-      '      <span style="font-size:11px;color:#382a21;font-weight:600;">' + (cfg.autoFitA4 ? 'Guardián Anti-Desborde A4 Activo (0 páginas cortadas)' : 'Escalado manual estándar') + '</span>',
+      '    <div id="pss-footer-autofit" style="display:flex;align-items:center;gap:8px;">',
+      buildFooterAutofitHTML(cfg),
       '    </div>',
       '    <div style="display:flex;gap:8px;align-items:center;">',
       '      <button type="button" id="pss-btn-emit-landscape" style="padding:8px 14px;background:#f3f5f8;border:1px solid rgba(232,162,4,0.45);color:#382a21;border-radius:6px;font-size:11.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">' + _sSvg('monitor', 13, '#38bdf8') + ' Probar Horizontal</button>',
@@ -2995,12 +3009,48 @@
     });
   }
 
-  function refreshModal(modal, onApplyCallback) {
-    var oldBody = modal.querySelector('#pss-modal-body');
-    var prevScroll = oldBody ? oldBody.scrollTop : 0;
-    modal.innerHTML = buildModalHTML();
-    var newBody = modal.querySelector('#pss-modal-body');
-    if (newBody && prevScroll > 0) newBody.scrollTop = prevScroll;
+  function refreshModal(modal, onApplyCallback, opts) {
+    var shell = modal.querySelector('.pss-modal-shell');
+    var bodyEl = modal.querySelector('#pss-modal-body');
+    if (!shell || !bodyEl) {
+      modal.innerHTML = buildModalHTML();
+      bindModalEvents(modal, onApplyCallback);
+      return;
+    }
+
+    // Congelar animación de entrada una vez abierto para impedir cualquier zoom-in residual
+    shell.style.animation = 'none';
+
+    var st = loadState();
+    var cfg = st.activeConfig;
+    var pal = getResolvedPalette();
+    var isCustomPreset = st.activePresetId && String(st.activePresetId).indexOf('custom_') === 0;
+    var preserveScroll = !(opts && opts.resetScroll);
+    var prevScroll = preserveScroll ? bodyEl.scrollTop : 0;
+
+    var hdrIcon = modal.querySelector('#pss-header-icon');
+    if (hdrIcon) {
+      hdrIcon.style.background = 'linear-gradient(135deg,' + pal.primary + ',' + pal.secondary + ')';
+    }
+
+    var presetBar = modal.querySelector('#pss-preset-bar');
+    if (presetBar) {
+      presetBar.innerHTML = buildPresetBarHTML(st, isCustomPreset);
+    }
+
+    var tabsBar = modal.querySelector('#pss-tabs-bar');
+    if (tabsBar) {
+      tabsBar.innerHTML = buildTabsBarHTML();
+    }
+
+    bodyEl.innerHTML = buildActiveTabContent(cfg, pal);
+    bodyEl.scrollTop = prevScroll;
+
+    var footerAutofit = modal.querySelector('#pss-footer-autofit');
+    if (footerAutofit) {
+      footerAutofit.innerHTML = buildFooterAutofitHTML(cfg);
+    }
+
     bindModalEvents(modal, onApplyCallback);
   }
 
@@ -3054,7 +3104,7 @@
         collectCurrentTabInputsToState();
         _activeModalTab = this.getAttribute('data-tab');
         saveState();
-        refreshModal(modal, onApplyCallback);
+        refreshModal(modal, onApplyCallback, { resetScroll: true });
       };
     });
 
