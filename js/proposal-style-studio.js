@@ -933,6 +933,87 @@
     }
   }
 
+  function getOfficialDocTheme(themeOverride) {
+    var cfg = getActiveConfig();
+    var pal = getResolvedPalette(themeOverride);
+    var scaleRatio = (Number(cfg.fontScale) || 100) / 100;
+    var fontStack = getFontStack(cfg.fontFamily);
+    var isCompact = cfg.density === 'compact';
+    var isEditorial = cfg.density === 'editorial';
+    var cardRadius = cfg.borderStyle === 'sharp' ? '2px' : (cfg.borderStyle === 'minimal' ? '4px' : '8px');
+    var badgeRadius = cfg.borderStyle === 'sharp' ? '1px' : (cfg.borderStyle === 'minimal' ? '3px' : '5px');
+    var sheetPad = isCompact ? '32px 38px' : (isEditorial ? '52px 58px' : '44px 50px');
+    var tablePad = isCompact ? '4px 6px' : (isEditorial ? '7px 10px' : '5px 8px');
+
+    var heroBase = Number(cfg.heroFontSize) || 23.5;
+    var secBase  = Number(cfg.sectionFontSize) || 13.0;
+    var bodyBase = Number(cfg.bodyFontSize) || 11.0;
+    var kpiBase  = Number(cfg.kpiFontSize) || 16.5;
+
+    var useTxtCol = !!cfg.useCustomTextColors;
+    var headingColor = useTxtCol ? (cfg.headingTextColor || pal.dark) : pal.dark;
+    var bodyColor = useTxtCol ? (cfg.bodyTextColor || '#1e293b') : '#1e293b';
+    var mutedColor = useTxtCol ? (cfg.mutedTextColor || '#64748b') : '#64748b';
+
+    var logoSrc = (cfg.headerLogoScope !== 'none') ? getCompanyLogoSrc() : '';
+    var companyName = '';
+    try {
+      if (typeof window !== 'undefined' && typeof window.raGetCompanyProfile === 'function') {
+        var cp = window.raGetCompanyProfile();
+        if (cp && cp.name) companyName = String(cp.name);
+      }
+    } catch (_) {}
+
+    return {
+      primary: pal.primary,
+      secondary: pal.secondary,
+      accent: pal.accent || pal.secondary,
+      light: pal.light,
+      text: pal.text,
+      dark: pal.dark,
+      border: pal.border,
+      rgbPrimary: pal.rgbPrimary,
+      fontFamilyKey: cfg.fontFamily || 'modern',
+      fontStack: fontStack,
+      scaleRatio: scaleRatio,
+      density: cfg.density || 'balanced',
+      borderStyle: cfg.borderStyle || 'rounded',
+      cardRadius: cardRadius,
+      badgeRadius: badgeRadius,
+      sheetPad: sheetPad,
+      tablePad: tablePad,
+      h1SizePt: Math.min(20, Math.max(12.5, (heroBase * 0.66 * scaleRatio))).toFixed(1) + 'pt',
+      h2SizePt: Math.min(14.5, Math.max(10.0, (secBase * 0.88 * scaleRatio))).toFixed(1) + 'pt',
+      h3SizePt: Math.min(12.5, Math.max(9.0, (secBase * 0.78 * scaleRatio))).toFixed(1) + 'pt',
+      bodySizePt: Math.min(12.0, Math.max(8.5, (bodyBase * 0.88 * scaleRatio))).toFixed(1) + 'pt',
+      tableSizePt: Math.min(10.5, Math.max(7.8, (bodyBase * 0.78 * scaleRatio))).toFixed(1) + 'pt',
+      kpiSizePt: Math.min(16.0, Math.max(11.0, (kpiBase * 0.80 * scaleRatio))).toFixed(1) + 'pt',
+      headingLineHeight: Number(cfg.headingLineHeight) || 1.22,
+      headingLetterSpacing: (cfg.headingLetterSpacing !== undefined ? Number(cfg.headingLetterSpacing) : -0.3) + 'px',
+      bodyLineHeight: Number(cfg.bodyLineHeight) || 1.52,
+      paragraphGap: (cfg.paragraphGap !== undefined ? Number(cfg.paragraphGap) : 8) + 'px',
+      tableLineHeight: Number(cfg.tableLineHeight) || 1.30,
+      paragraphAlign: cfg.paragraphAlign || 'justify',
+      textWrapBalance: cfg.textWrapBalance !== false,
+      headingColor: headingColor,
+      bodyColor: bodyColor,
+      mutedColor: mutedColor,
+      chartBarStart: (cfg.useCustomColors && cfg.customSecondary) ? cfg.customSecondary : (cfg.histogramBarColor || pal.secondary),
+      chartBarEnd: (cfg.useCustomColors && cfg.customPrimary) ? cfg.customPrimary : (cfg.histogramBarColorEnd || pal.primary),
+      chartAmortLine: cfg.amortLineColor || pal.primary,
+      chartAmortPayback: cfg.amortPaybackColor || pal.secondary,
+      logoSrc: logoSrc,
+      logoHeightPx: Number(cfg.innerHeaderLogoHeightPx) || 28,
+      headerLogoFormat: cfg.headerLogoFormat || 'logo_and_title',
+      headerLogoStyle: cfg.headerLogoStyle || 'clean',
+      companyName: companyName,
+      watermarkEnabled: !!cfg.watermarkEnabled,
+      watermarkType: cfg.watermarkType || 'text',
+      watermarkText: cfg.watermarkText || 'CONFIDENCIAL',
+      watermarkOpacity: Number(cfg.watermarkOpacity) || 0.06
+    };
+  }
+
   function buildInjectedStylesheet(orientation, themeOverride) {
     var cfg = getActiveConfig();
     var pal = getResolvedPalette(themeOverride);
@@ -3227,6 +3308,8 @@
     saveCustomPreset: saveCustomPreset,
     deleteCustomPreset: deleteCustomPreset,
     getResolvedPalette: getResolvedPalette,
+    getFontStack: getFontStack,
+    getOfficialDocTheme: getOfficialDocTheme,
     buildInjectedStylesheet: buildInjectedStylesheet,
     interpolateText: interpolateText,
     formatManualLineBreaks: formatManualLineBreaks,
