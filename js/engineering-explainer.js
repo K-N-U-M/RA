@@ -314,44 +314,43 @@
       const invCount = (cfg.autoSizing && cfg.autoSizing.inverters) ? cfg.autoSizing.inverters.count : 1;
 
       return `
-        <div style="background:rgba(15,23,42,0.6);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:12px;margin:8px 0;color:#f8fafc;font-family:inherit;">
-          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:6px;margin-bottom:8px;">
+        <div class="doc-exec-summary" style="background:var(--doc-light, #f8fafc);border:1px solid var(--doc-border, #cbd5e1);border-left:4px solid var(--doc-primary, #059669);border-radius:var(--doc-radius, 8px);padding:14px 16px;margin:12px 0 16px;color:var(--doc-body, #1e293b);font-family:inherit;page-break-inside:avoid;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--doc-border, #e2e8f0);padding-bottom:7px;margin-bottom:9px;">
             <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:16px;">📋</span>
-              <b style="font-size:11px;color:#38BDF8;letter-spacing:0.5px;text-transform:uppercase;">Resumen Ejecutivo de la Instalación</b>
+              <b style="font-size:9.5pt;color:var(--doc-heading, #0f172a);letter-spacing:0.4px;text-transform:uppercase;">Resumen Ejecutivo de la Instalación</b>
             </div>
-            <span style="font-size: 10px;background:rgba(16,185,129,0.2);color:#34D399;padding:2px 6px;border-radius:4px;font-weight:800;">DISEÑO VALIDADO</span>
+            <span style="font-size:7.5pt;background:var(--doc-primary, #059669);color:#ffffff;padding:2px 8px;border-radius:var(--doc-badge-radius, 4px);font-weight:800;letter-spacing:0.4px;">DISEÑO VALIDADO</span>
           </div>
 
-          <div style="font-size:10px;line-height:1.5;color:#CBD5E1;margin-bottom:8px;text-align:justify;">
-            La instalación solar fotovoltaica proyectada consta de un campo generador de <b>${numPanels} módulos fotovoltaicos</b> de alta eficiencia 
-            (<b>${mod.modelo || 'Tier-1'}</b> de <b>${mod.potencia || 450} Wp</b>), totalizando una potencia pico en corriente continua de <b>${totalKwp} kWp</b>. 
-            La energía solar captada se gestionará mediante <b>${invCount}x ${inv.brand} ${inv.model}</b> (${(inv.kw * invCount).toFixed(1)} kW nominales AC), 
+          <div style="font-size:9pt;line-height:1.52;color:var(--doc-body, #334155);margin-bottom:10px;text-align:justify;">
+            La instalación solar fotovoltaica proyectada consta de un campo generador de <b>${numPanels} módulos fotovoltaicos</b> de alta eficiencia
+            (<b>${mod.modelo || 'Tier-1'}</b> de <b>${mod.potencia || 450} Wp</b>), totalizando una potencia pico en corriente continua de <b>${totalKwp} kWp</b>.
+            La energía solar captada se gestionará mediante <b>${invCount}x ${inv.brand} ${inv.model}</b> (${(inv.kw * invCount).toFixed(1)} kW nominales AC),
             garantizando un factor de dimensionamiento óptimo y una conversión limpia de energía conectada a la red interior del inmueble bajo normativa <b>REBT ITC-BT-40</b>.
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;margin-bottom:6px;">
-            <div style="background:rgba(0,0,0,0.35);padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);text-align:center;">
-              <div style="font-size: 10px;color:#94A3B8;text-transform:uppercase;font-weight:700;">Potencia Generador</div>
-              <div style="font-size:12px;font-weight:900;color:#FBBF24;margin-top:2px;">${totalKwp} kWp</div>
+          <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;margin-bottom:8px;">
+            <div style="background:#ffffff;padding:8px 6px;border-radius:var(--doc-radius, 6px);border:1px solid var(--doc-border, #e2e8f0);text-align:center;">
+              <div style="font-size:7pt;color:var(--doc-muted, #64748b);text-transform:uppercase;font-weight:700;">Potencia Generador</div>
+              <div style="font-size:11pt;font-weight:900;color:var(--doc-primary, #059669);margin-top:2px;">${totalKwp} kWp</div>
             </div>
-            <div style="background:rgba(0,0,0,0.35);padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);text-align:center;">
-              <div style="font-size: 10px;color:#94A3B8;text-transform:uppercase;font-weight:700;">Ahorro Estimado</div>
-              <div style="font-size:12px;font-weight:900;color:#34D399;margin-top:2px;">~${Math.round(savingsAnnual).toLocaleString('es-ES')} €/año</div>
+            <div style="background:#ffffff;padding:8px 6px;border-radius:var(--doc-radius, 6px);border:1px solid var(--doc-border, #e2e8f0);text-align:center;">
+              <div style="font-size:7pt;color:var(--doc-muted, #64748b);text-transform:uppercase;font-weight:700;">Ahorro Estimado</div>
+              <div style="font-size:11pt;font-weight:900;color:var(--doc-heading, #0f172a);margin-top:2px;">~${Math.round(savingsAnnual).toLocaleString('es-ES')} €/año</div>
             </div>
-            <div style="background:rgba(0,0,0,0.35);padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);text-align:center;">
-              <div style="font-size: 10px;color:#94A3B8;text-transform:uppercase;font-weight:700;">Retorno Inversión</div>
-              <div style="font-size:12px;font-weight:900;color:#38BDF8;margin-top:2px;">${payback} años</div>
+            <div style="background:#ffffff;padding:8px 6px;border-radius:var(--doc-radius, 6px);border:1px solid var(--doc-border, #e2e8f0);text-align:center;">
+              <div style="font-size:7pt;color:var(--doc-muted, #64748b);text-transform:uppercase;font-weight:700;">Retorno Inversión</div>
+              <div style="font-size:11pt;font-weight:900;color:var(--doc-primary, #059669);margin-top:2px;">${payback} años</div>
             </div>
-            <div style="background:rgba(0,0,0,0.35);padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);text-align:center;">
-              <div style="font-size: 10px;color:#94A3B8;text-transform:uppercase;font-weight:700;">CO₂ Evitado Anual</div>
-              <div style="font-size:12px;font-weight:900;color:#A78BFA;margin-top:2px;">${co2Tons} t CO₂</div>
+            <div style="background:#ffffff;padding:8px 6px;border-radius:var(--doc-radius, 6px);border:1px solid var(--doc-border, #e2e8f0);text-align:center;">
+              <div style="font-size:7pt;color:var(--doc-muted, #64748b);text-transform:uppercase;font-weight:700;">CO₂ Evitado Anual</div>
+              <div style="font-size:11pt;font-weight:900;color:var(--doc-heading, #0f172a);margin-top:2px;">${co2Tons} t CO₂</div>
             </div>
           </div>
 
-          <div style="font-size: 10px;color:#94A3B8;display:flex;justify-content:space-between;align-items:center;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.08);">
-            <span>🌱 Impacto ecológico equivalente: <b>${treesEquivalent} árboles plantados/año</b>.</span>
-            <span>⚡ Cumplimiento estricto: <b>CTE DB-HE5 / RD 244/2019</b>.</span>
+          <div style="font-size:8pt;color:var(--doc-muted, #64748b);display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px dashed var(--doc-border, #cbd5e1);">
+            <span>Impacto ecológico equivalente: <b style="color:var(--doc-heading, #0f172a);">${treesEquivalent} árboles plantados/año</b>.</span>
+            <span>Cumplimiento estricto: <b style="color:var(--doc-heading, #0f172a);">CTE DB-HE5 / RD 244/2019</b>.</span>
           </div>
         </div>
       `;
