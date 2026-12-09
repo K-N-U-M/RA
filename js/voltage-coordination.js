@@ -516,6 +516,84 @@
       );
     }
 
+    // 6. GENERACIÓN EÓLICA HÍBRIDA (Acoplamiento AC/DC + Freno Reostático Dump Load)
+    const windList = Array.isArray(c.windTurbines) ? c.windTurbines.filter(Boolean) : [];
+    if (windList.length > 0) {
+      const batVForWind = (bat && bat.id !== 'bat_none' && (_num(bat.kwh, 0) > 0 || _num(bat.vBatNom, 0) > 0))
+        ? _inferBatteryVoltageRange(bat)
+        : null;
+
+      windList.forEach((wt, wIdx) => {
+        const wLabel = windList.length > 1 ? `Eólica #${wIdx + 1}` : 'Aerogenerador';
+        const wV = _num(wt.outputVoltageV, 400);
+        const wKw = _num(wt.ratedKw, 3.0);
+        const wIsDc = wV <= 120;
+        const wIs3Ph = wV >= 380;
+
+        if (wIsDc) {
+          if (!batVForWind || batVForWind.coupling !== 'dc') {
+            addCheck(
+              wLabel,
+              'Acoplamiento bus DC eólico',
+              `${wV} V DC (${wKw.toFixed(1)} kW)`,
+              'Requiere banco baterías DC compatible',
+              'error',
+              `${wLabel} con salida ${wV} V DC requiere un banco de baterías DC a la misma tensión nominal (no puede verter directamente a red AC sin inversor-cargador).`
+            );
+          } else if (wV < batVForWind.vMin * 0.85 || wV > batVForWind.vMax * 1.15) {
+            addCheck(
+              wLabel,
+              'Tensión DC eólica ↔ Batería',
+              `${wV} V DC`,
+              `Batería ${batVForWind.vMin}–${batVForWind.vMax} V (${batVForWind.vClass})`,
+              'error',
+              `Incompatibilidad híbrida DC: ${wLabel} trabaja en ${wV} V DC pero la batería seleccionada es ${batVForWind.vClass} (${batVForWind.vMin}–${batVForWind.vMax} V).`
+            );
+          } else {
+            addCheck(
+              wLabel,
+              'Acoplamiento bus DC eólico',
+              `${wV} V DC (${wKw.toFixed(1)} kW)`,
+              `Batería ${batVForWind.vMin}–${batVForWind.vMax} V DC`,
+              'ok',
+              `${wLabel} acoplado en bus continuo (${wV} V DC) compatible con el banco de baterías.`
+            );
+          }
+        } else if (wIs3Ph && supplyPhases === 1) {
+          addCheck(
+            wLabel,
+            'Acoplamiento AC ↔ Suministro',
+            `Turbina ${wV} V (3F)`,
+            `Acometida 230 V (1F)`,
+            'error',
+            `Incompatibilidad de red: ${wLabel} evacúa en trifásica (${wV} V) pero la acometida del proyecto es monofásica (230 V).`
+          );
+        } else if (!wIs3Ph && supplyPhases === 3) {
+          addCheck(
+            wLabel,
+            'Acoplamiento AC ↔ Suministro',
+            `Turbina ${wV} V (1F)`,
+            `Acometida 400 V (3F)`,
+            'warning',
+            `${wLabel} monofásico (${wV} V) conectado a acometida trifásica (400 V): verificar equilibrio de fases en cuadro agrupador.`
+          );
+        } else {
+          const dumpKw = _num(wt.dumpLoadKw, Number((wKw * 1.2).toFixed(1)));
+          const cableOk = wt.cableCompliesREBT !== false;
+          addCheck(
+            wLabel,
+            'Acoplamiento AC + Dump Load',
+            `${wV} V ${wIs3Ph ? '3F' : '1F'} · Freno ${dumpKw.toFixed(1)} kW`,
+            `ID Clase B + ΔU ≤ 1,5%`,
+            cableOk ? 'ok' : 'warning',
+            cableOk
+              ? `${wLabel} acoplado en bus AC común (${wV} V) con electrónica independiente, freno reostático (${dumpKw.toFixed(1)} kW) y diferencial Clase B.`
+              : `${wLabel} supera el límite de caída de tensión REBT (1,5%) en su línea hasta el cuadro agrupador; aumentar sección.`
+          );
+        }
+      });
+    }
+
     const status = errors.length > 0 ? 'error' : (warnings.length > 0 ? 'warning' : 'ok');
 
     return {

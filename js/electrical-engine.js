@@ -2866,7 +2866,45 @@
   const dV_dc = dV_dc_str + dV_dc_trk;
   const dVdc_pct = isMicroinverter ? 0 : ((dV_dc / Math.max(Vmp_str_hot, 1.0)) * 100);
 
-  const I_ac_design = 1.25 * I_ac;
+  // Suma de intensidad eólica en el bus AC común (acoplamiento AC híbrido solar + eólica)
+  const _activeWindList = (typeof root !== 'undefined' && Array.isArray(root.windTurbines))
+    ? root.windTurbines.filter(t => t && (!t.operationalState || t.operationalState.enabled !== false))
+    : [];
+  let P_wind_ac_kW = 0;
+  let I_wind_ac = 0;
+  const _windCoordEntries = [];
+  if (_activeWindList.length > 0) {
+    const _windElecApi = (root.RAWind && root.RAWind.Electrical && typeof root.RAWind.Electrical.evaluateTurbineElectrical === 'function')
+      ? root.RAWind.Electrical
+      : null;
+    _activeWindList.forEach(wt => {
+      const rep = _windElecApi ? _windElecApi.evaluateTurbineElectrical(wt) : (wt._electricalReport || null);
+      const cat = wt._catalog || (root.RAWindCatalog && wt.catalogId && typeof root.RAWindCatalog.getById === 'function' ? root.RAWindCatalog.getById(wt.catalogId) : {}) || {};
+      const ratedKw = (cat.ratedPowerW ? cat.ratedPowerW / 1000 : (wt.ratedPowerKw || 3.0));
+      const outV = rep ? Number(rep.outputVoltageV) : Number((cat.electrical && cat.electrical.outputVoltageV) || (ratedKw >= 8 ? 400 : 230));
+      const isDcWind = outV <= 120;
+      const nomA = rep ? Number(rep.nominalCurrentA) : (outV >= 380 ? (ratedKw * 1000) / (Math.sqrt(3) * outV * 0.98) : (ratedKw * 1000) / (outV * 0.98));
+      if (!isDcWind) {
+        P_wind_ac_kW += ratedKw;
+        I_wind_ac += nomA;
+      }
+      _windCoordEntries.push({
+        model: (cat.manufacturer ? cat.manufacturer + ' ' : '') + (cat.model || wt.name || 'Aerogenerador'),
+        ratedKw,
+        outputVoltageV: outV,
+        isDcBus: isDcWind,
+        isThreePhase: outV >= 380,
+        nominalCurrentA: Number(nomA.toFixed(1)),
+        dumpLoadKw: rep && rep.dumpLoad ? Number(rep.dumpLoad.requiredPowerKw) : Number((ratedKw * 1.2).toFixed(2)),
+        cableSectionMm2: rep && rep.cable ? Number(rep.cable.sectionMm2) : 6,
+        cableLengthM: rep && rep.cable ? Number(rep.cable.lengthM) : 35,
+        cableCompliesREBT: rep && rep.cable ? Boolean(rep.cable.compliesREBT) : true
+      });
+    });
+  }
+  const I_ac_solar = I_ac;
+  const I_ac_common = I_ac + I_wind_ac;
+  const I_ac_design = 1.25 * I_ac_common;
   // [AUD-2026 · C-05] Misma fuente única que el tramo DC.
   const SEC_AC_AVAIL = (_RA_SEC && Array.isArray(_RA_SEC.ac)) ? _RA_SEC.ac : [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
   const IMAX_AC_RVK  = (_RA_SEC && Array.isArray(_RA_SEC.acIz)) ? _RA_SEC.acIz : [29, 38, 49, 68, 91, 119, 146, 178, 226, 274, 317, 365, 417, 490];
@@ -2879,7 +2917,7 @@
     const cosPAc = cosPhiAc;
     const sinPAc = Math.sqrt(Math.max(0, 1.0 - cosPAc * cosPAc));
     const factorPhase = monofasico ? 2.0 : Math.sqrt(3);
-    const dV = factorPhase * I_ac * L_ac * ((rho90 / s) * cosPAc + xMeterAc * sinPAc);
+    const dV = factorPhase * I_ac_common * L_ac * ((rho90 / s) * cosPAc + xMeterAc * sinPAc);
     const dV_pct = (dV / V_ac) * 100;
     if ((imax * K_AMPACITY_AC_MAIN) >= I_ac_design && dV_pct <= 1.5) {
       S_ac_opt = s;
@@ -2918,7 +2956,7 @@
   const cosPAcOpt = cosPhiAc;
   const sinPAcOpt = Math.sqrt(Math.max(0, 1.0 - cosPAcOpt * cosPAcOpt));
   const factorPhaseOpt = monofasico ? 2.0 : Math.sqrt(3);
-  const dV_ac = factorPhaseOpt * I_ac * L_ac * ((rho90 / S_ac_opt) * cosPAcOpt + xMeterAcOpt * sinPAcOpt);
+  const dV_ac = factorPhaseOpt * I_ac_common * L_ac * ((rho90 / S_ac_opt) * cosPAcOpt + xMeterAcOpt * sinPAcOpt);
   const dVac_pct = (dV_ac / V_ac) * 100;
 
   const isCompliantREBT = isDcCompliant && (dVdc_pct <= ELEC_CONSTANTS.DV_MAX_DC_PCT) && isAcCompliant && (dVac_pct <= ELEC_CONSTANTS.DV_MAX_AC_PCT) && ((dVdc_pct + dVac_pct) <= ELEC_CONSTANTS.DV_MAX_TOTAL_PCT);
@@ -2935,7 +2973,7 @@
   const rcdSpec = raResolveRcdSpec({
     igaIn: I_iga,
     isThreePhase: !monofasico,
-    totalAcKw: total_ac_kW,
+    totalAcKw: total_ac_kW + P_wind_ac_kW,
     topology: isMicroinverter ? 'microinverter' : (_cfgAc && _cfgAc.selectedTopology),
     inv: activeInv || _selInv
   });
@@ -3062,7 +3100,8 @@
       V_mppt_max: V_mppt_max,
       V_ac,
       phases: monofasico ? 1 : 3,
-      gridSupply: _gridSupply
+      gridSupply: _gridSupply,
+      windTurbines: _windCoordEntries
     });
     if (voltageCoordination && Array.isArray(voltageCoordination.errors)) {
       voltageCoordination.errors.forEach(err => {
@@ -3070,6 +3109,21 @@
       });
     }
   }
+
+  const windElectricalSummary = _windCoordEntries.length > 0 ? {
+    count: _windCoordEntries.length,
+    totalKw: Number(_windCoordEntries.reduce((s, w) => s + w.ratedKw, 0).toFixed(2)),
+    totalAcKw: Number(P_wind_ac_kW.toFixed(2)),
+    totalAcCurrentA: Number(I_wind_ac.toFixed(1)),
+    totalDumpLoadKw: Number(_windCoordEntries.reduce((s, w) => s + w.dumpLoadKw, 0).toFixed(2)),
+    outputVoltageV: _windCoordEntries[0].outputVoltageV,
+    isDcBus: _windCoordEntries.every(w => w.isDcBus),
+    isThreePhase: _windCoordEntries.some(w => w.isThreePhase),
+    cableSectionMm2: Math.max(..._windCoordEntries.map(w => w.cableSectionMm2)),
+    cableLengthM: Math.max(..._windCoordEntries.map(w => w.cableLengthM)),
+    modelLabel: _windCoordEntries.length === 1 ? _windCoordEntries[0].model : (_windCoordEntries.length + '× Aerogeneradores'),
+    turbines: _windCoordEntries
+  } : null;
 
   const isVoltageCompliant = !voltageCoordination || voltageCoordination.status !== 'error';
   const inverterLimitsCompliant = isInvCountCompliant && isMpptInputsCompliant && isInvIscCompliant && isVoltageCompliant;
@@ -3102,6 +3156,7 @@
   return {
     P_dc_kW,
     P_ac_kW: total_ac_kW,
+    P_wind_ac_kW: Number(P_wind_ac_kW.toFixed(2)),
     inv_kW,
     invCount,
     total_P_ac_kW,
@@ -3112,8 +3167,11 @@
     V_mppt_max: V_mppt_max,
     activeInv: activeInv,
     Voc_mod_cold: Math.round(Voc_cold * 100) / 100,
-    I_ac: Math.round(I_ac * 10) / 10,
+    I_ac: Math.round(I_ac_common * 10) / 10,
+    I_ac_solar: Math.round(I_ac_solar * 10) / 10,
+    I_wind_ac: Math.round(I_wind_ac * 10) / 10,
     I_ac_design: Math.round(I_ac_design * 10) / 10,
+    windElectricalSummary,
     rcdType,
     rcdSensMa,
     numStrings,

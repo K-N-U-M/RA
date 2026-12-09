@@ -608,7 +608,10 @@ function getProjectCalcs() {
     S_ac_real: (window.inverterEquipmentState && window.inverterEquipmentState.S_ac_recommended) ? window.inverterEquipmentState.S_ac_recommended : eng.S_ac,
     isCoplanar: _isCoplanarResolved,
     isVoltageCompliant: eng.isVoltageCompliant !== undefined ? Boolean(eng.isVoltageCompliant) : true,
-    voltageCoordination: eng.voltageCoordination || null
+    voltageCoordination: eng.voltageCoordination || null,
+    P_wind_ac_kW: eng.P_wind_ac_kW || 0,
+    I_wind_ac: eng.I_wind_ac || 0,
+    windElectricalSummary: eng.windElectricalSummary || null
 };
 }
 
