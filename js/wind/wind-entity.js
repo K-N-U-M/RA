@@ -260,8 +260,7 @@
     }
     if (typeof global.wpUpdateInverterSmartAssistantUI === 'function') {
       global.wpUpdateInverterSmartAssistantUI();
-    }
-    if (global.RAWindElectronicsUI && typeof global.RAWindElectronicsUI.renderStep4Card === 'function') {
+    } else if (global.RAWindElectronicsUI && typeof global.RAWindElectronicsUI.renderStep4Card === 'function') {
       global.RAWindElectronicsUI.renderStep4Card();
     }
     // Notificar al visualizador 3D

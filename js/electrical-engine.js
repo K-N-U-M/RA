@@ -2891,6 +2891,9 @@
         P_wind_ac_kW += ratedKw;
         I_wind_ac += nomA;
       }
+      const _selWindKit = (root.RAWindElectronicsUI && _cfgAc && _cfgAc.windElectronics && typeof root.RAWindElectronicsUI.getKitById === 'function')
+        ? root.RAWindElectronicsUI.getKitById(_cfgAc.windElectronics.kitId)
+        : null;
       _windCoordEntries.push({
         model: (cat.manufacturer ? cat.manufacturer + ' ' : '') + (cat.model || wt.name || 'Aerogenerador'),
         ratedKw,
@@ -2901,7 +2904,9 @@
         dumpLoadKw: rep && rep.dumpLoad ? Number(rep.dumpLoad.requiredPowerKw) : Number((ratedKw * 1.2).toFixed(2)),
         cableSectionMm2: rep && rep.cable ? Number(rep.cable.sectionMm2) : 6,
         cableLengthM: rep && rep.cable ? Number(rep.cable.lengthM) : 35,
-        cableCompliesREBT: rep && rep.cable ? Boolean(rep.cable.compliesREBT) : true
+        cableCompliesREBT: rep && rep.cable ? Boolean(rep.cable.compliesREBT) : true,
+        kitMaxKw: _selWindKit ? Number(_selWindKit.maxKw) : 0,
+        kitName: _selWindKit ? _selWindKit.name : null
       });
     });
   }

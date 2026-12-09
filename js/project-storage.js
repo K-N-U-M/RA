@@ -308,6 +308,7 @@ function raExportProjectData() {
       selectedInverterId: window.solarProjectConfig.selectedInverterId || null,
       selectedMicroinverterId: window.solarProjectConfig.selectedMicroinverterId || null,
       selectedBatteryId: window.solarProjectConfig.selectedBatteryId || null,
+      windElectronics: window.solarProjectConfig.windElectronics ? JSON.parse(JSON.stringify(window.solarProjectConfig.windElectronics)) : null,
       selectedOptimizerId: window.solarProjectConfig.selectedOptimizerId || null,
       selectedProtectionDcId: window.solarProjectConfig.selectedProtectionDcId || null,
       selectedProtectionAcId: window.solarProjectConfig.selectedProtectionAcId || null,
@@ -1833,6 +1834,9 @@ async function raImportProjectData(projectData, options = {}) {
         const batEl = document.getElementById('step3-sel-battery');
         if (batEl) batEl.value = projectData.projectConfig.selectedBatteryId;
       }
+      if (projectData.projectConfig.windElectronics && typeof projectData.projectConfig.windElectronics === 'object') {
+        window.solarProjectConfig.windElectronics = Object.assign({ coupling: 'auto', kitId: 'auto' }, projectData.projectConfig.windElectronics);
+      }
       if (projectData.projectConfig.selectedMicroinverterId) {
         window.solarProjectConfig.selectedMicroinverterId = projectData.projectConfig.selectedMicroinverterId;
         const miEl = document.getElementById('step3-sel-microinverter');
@@ -2578,6 +2582,7 @@ async function raNewProjectConfirm() {
     window.solarProjectConfig.selectedModuleId = 'ja_550';
     window.solarProjectConfig.selectedInverterId = 'inv_huawei_5k';
     window.solarProjectConfig.selectedBatteryId = 'bat_none';
+    window.solarProjectConfig.windElectronics = { coupling: 'auto', kitId: 'auto' };
     window.solarProjectConfig.userManuallySelectedInverter = false;
     window.solarProjectConfig.userManuallySelectedBattery = false;
     window.solarProjectConfig.userManuallySelectedGridSupply = false;

@@ -100,6 +100,7 @@
   }
 
   function _notifyHybridRecalc() {
+    var didRender = false;
     try {
       if (global.RAWind && global.RAWind.Entity && typeof global.RAWind.Entity.recalculateAllEngineering === 'function') {
         global.RAWind.Entity.recalculateAllEngineering();
@@ -108,14 +109,17 @@
     try {
       if (typeof global.step3UpdateHardwareSelection === 'function') {
         global.step3UpdateHardwareSelection();
+        didRender = true;
       } else if (typeof global.wpUpdateInverterSmartAssistantUI === 'function') {
         global.wpUpdateInverterSmartAssistantUI();
+        didRender = true;
       }
     } catch (_) {}
     try {
       if (typeof global.raUpdateEnergyHUD === 'function') global.raUpdateEnergyHUD();
       if (global.RAProjectStatusHUD && typeof global.RAProjectStatusHUD.update === 'function') global.RAProjectStatusHUD.update();
     } catch (_) {}
+    if (!didRender) renderStep4Card();
   }
 
   function onCouplingChange(val) {
@@ -127,7 +131,6 @@
       cfg.kitId = 'auto';
     }
     _notifyHybridRecalc();
-    renderStep4Card();
   }
 
   function onKitChange(val) {
@@ -138,7 +141,6 @@
       cfg.coupling = kit.coupling;
     }
     _notifyHybridRecalc();
-    renderStep4Card();
   }
 
   function _ensureCardContainer() {
@@ -165,6 +167,7 @@
 
     var cfg = _getConfig();
     var totalKw = 0;
+    var maxUnitKw = 0;
     var totalDumpKw = 0;
     var maxSecMm2 = 6;
     var maxLenM = 0;
@@ -179,6 +182,7 @@
       var cat = wt._catalog || {};
       var pKw = cat.ratedPowerW ? (cat.ratedPowerW / 1000) : (wt.ratedPowerKw || 3.0);
       totalKw += pKw;
+      if (pKw > maxUnitKw) maxUnitKw = pKw;
       if (idx === 0) effV = rep ? rep.outputVoltageV : resolveEffectiveWindVoltage(wt, cat);
       totalDumpKw += (rep && rep.dumpLoad) ? Number(rep.dumpLoad.requiredPowerKw) : (pKw * 1.2);
       if (rep && rep.cable) {
@@ -187,6 +191,8 @@
       }
     });
 
+    var selKit = getKitById(cfg.kitId);
+    var kitUndersized = Boolean(selKit && maxUnitKw > selKit.maxKw);
     var isDc = effV <= 120;
     var kitOptions = '<option value="auto"' + (cfg.kitId === 'auto' ? ' selected' : '') + '>Automático según turbina (paramétrico)</option>';
     WIND_ELECTRONICS_KITS.forEach(function(k) {
@@ -198,13 +204,18 @@
       ? 'BUS CC ' + effV + ' V → BATERÍA'
       : ('BUS AC ' + effV + ' V (' + (effV >= 380 ? '3F+N' : '1F+N') + ') → CUADRO COMÚN');
 
+    var undersizedBanner = kitUndersized
+      ? '<div style="font-size:9.5px;line-height:1.3;color:#FECACA;font-weight:700;padding:4px 7px;border-radius:4px;background:rgba(239,68,68,0.18);border:1px solid #EF4444;">⛔ Kit infradimensionado: turbina de ' + maxUnitKw.toFixed(1) + ' kW supera el límite del kit (' + selKit.maxKw.toFixed(1) + ' kW). Selecciona un kit de mayor potencia o modo Automático.</div>'
+      : '';
+
     box.style.display = 'block';
     box.innerHTML =
-      '<div style="background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.4);border-radius:7px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;">' +
+      '<div style="background:rgba(14,165,233,0.09);border:1px solid ' + (kitUndersized ? '#EF4444' : 'rgba(56,189,248,0.4)') + ';border-radius:7px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
           '<span style="font-size:10px;font-weight:900;color:#38BDF8;letter-spacing:0.2px;">💨 ELECTRÓNICA EÓLICA E INTEGRACIÓN HÍBRIDA (' + active.length + ' ud · ' + totalKw.toFixed(1) + ' kW)</span>' +
           '<span style="background:rgba(14,165,233,0.22);color:#BAE6FD;font-size:8.5px;font-weight:800;padding:1px 6px;border-radius:4px;white-space:nowrap;">' + couplingBadge + '</span>' +
         '</div>' +
+        undersizedBanner +
         '<div style="display:grid;grid-template-columns:1fr;gap:5px;">' +
           '<label style="font-size:9px;color:#CBD5E1;font-weight:700;display:flex;flex-direction:column;gap:2px;">' +
             'Modo de integración eléctrica (independiente del inversor solar):' +

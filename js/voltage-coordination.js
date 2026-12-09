@@ -530,6 +530,17 @@
         const wIsDc = wV <= 120;
         const wIs3Ph = wV >= 380;
 
+        if (wt.kitMaxKw && _num(wt.kitMaxKw, 0) > 0 && wKw > Number(wt.kitMaxKw)) {
+          addCheck(
+            wLabel,
+            'Capacidad kit electrónica eólica',
+            `Turbina ${wKw.toFixed(1)} kW`,
+            `Kit máx. ${Number(wt.kitMaxKw).toFixed(1)} kW`,
+            'error',
+            `Kit infradimensionado: ${wLabel} (${wKw.toFixed(1)} kW) supera la potencia máxima del kit de electrónica eólica elegido (${Number(wt.kitMaxKw).toFixed(1)} kW).`
+          );
+        }
+
         if (wIsDc) {
           if (!batVForWind || batVForWind.coupling !== 'dc') {
             addCheck(

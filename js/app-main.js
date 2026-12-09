@@ -6858,6 +6858,24 @@ function saveEditedEquipment() {
 
     window.RAWindCatalog.upsert(updatedTurbine);
     window.RAWindCatalog.refreshPanel();
+    if (Array.isArray(window.windTurbines) && window.windTurbines.length > 0) {
+      let syncedAny = false;
+      window.windTurbines.forEach(function(wt) {
+        if (wt && wt.catalogId === id) {
+          wt._catalog = Object.assign({}, updatedTurbine);
+          wt.ratedPowerKw = updatedTurbine.ratedPowerW / 1000;
+          syncedAny = true;
+        }
+      });
+      if (syncedAny) {
+        if (window.RAWind && window.RAWind.Entity && typeof window.RAWind.Entity.recalculateAllEngineering === 'function') {
+          window.RAWind.Entity.recalculateAllEngineering();
+        }
+        if (typeof window.wpUpdateInverterSmartAssistantUI === 'function') {
+          window.wpUpdateInverterSmartAssistantUI();
+        }
+      }
+    }
 
     showStatus('<i data-lucide="check-circle" class="icon-sm"></i> AEROGENERADOR ACTUALIZADO: ' + manufacturer + ' ' + model, 2500);
     if (typeof showToast === 'function') {
