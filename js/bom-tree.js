@@ -822,7 +822,7 @@
           ? window.raResolveRcdSpec({
               igaIn: reqIgaA,
               isThreePhase: (invPhases === 3),
-              totalAcKw: totalAcKwBom,
+              totalAcKw: totalAcKwBom + ((engCanonical && engCanonical.P_wind_ac_kW) || 0),
               topology: projectConfig.selectedTopology || 'inverter',
               inv: activeInvSpec
             })

@@ -258,6 +258,9 @@
     if (global.RAProjectStatusHUD && typeof global.RAProjectStatusHUD.update === 'function') {
       global.RAProjectStatusHUD.update();
     }
+    if (typeof global.wpUpdateInverterSmartAssistantUI === 'function') {
+      global.wpUpdateInverterSmartAssistantUI();
+    }
     // Notificar al visualizador 3D
     if (global.RAWindVisualizer && typeof global.RAWindVisualizer.onTurbinesChanged === 'function') {
       global.RAWindVisualizer.onTurbinesChanged(eventType, data);

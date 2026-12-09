@@ -2599,46 +2599,42 @@ function buildUnifilarSvg(D) {
   </g>` : ''}
 
   ${windSum ? `
-  <!-- 3.c GENERACIÓN EÓLICA HÍBRIDA INDEPENDIENTE (-G_EOL) -->
+  <!-- 3.c GENERACIÓN EÓLICA HÍBRIDA INDEPENDIENTE (-G_EOL) — FRANJA SUPERIOR LIBRE -->
   <g id="modulo_eolico">
-    <rect x="64" y="424" width="380" height="154" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="6,3" rx="4"/>
-    <rect x="64" y="424" width="380" height="24" fill="#e0f2fe" rx="3"/>
-    <text x="74" y="440" font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#0369a1">3c. RAMA EÓLICA HÍBRIDA (-G_EOL · ELECTRÓNICA INDEPENDIENTE)</text>
-
+    <rect x="812" y="104" width="680" height="56" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="6,3" rx="4"/>
+    <rect x="812" y="104" width="166" height="56" fill="#e0f2fe" rx="3"/>
     <!-- Símbolo IEC 60617 Generador Eólico PMSG -->
-    <circle cx="104" cy="492" r="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-    <text x="104" y="490" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#0369a1" text-anchor="middle">G</text>
-    <text x="104" y="504" font-family="Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#0284c7" text-anchor="middle">~ 3Φ</text>
-    <text x="104" y="528" font-family="monospace" font-size="7.2" font-weight="bold" fill="#0f172a" text-anchor="middle">-G_EOL (${windSum.totalKw} kW)</text>
-    <text x="104" y="539" font-family="Arial, sans-serif" font-size="6.8" fill="#475569" text-anchor="middle">${escapeHtml(windSum.modelLabel).slice(0, 22)}</text>
+    <circle cx="838" cy="132" r="18" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="838" y="130" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#0369a1" text-anchor="middle">G</text>
+    <text x="838" y="141" font-family="Arial, sans-serif" font-size="7.2" font-weight="bold" fill="#0284c7" text-anchor="middle">~ 3Φ</text>
+    <text x="862" y="123" font-family="Arial, sans-serif" font-size="7.8" font-weight="bold" fill="#0369a1">3c. EÓLICA (-G_EOL)</text>
+    <text x="862" y="136" font-family="monospace" font-size="7.6" font-weight="bold" fill="#0f172a">${windSum.totalKw} kW · ${windSum.outputVoltageV} V</text>
+    <text x="862" y="148" font-family="Arial, sans-serif" font-size="6.7" fill="#475569">${escapeHtml(windSum.modelLabel).slice(0, 20)}</text>
 
-    <!-- Conexión Generador -> Rectificador/Inversor Eólico -->
-    <line x1="128" y1="492" x2="170" y2="492" stroke="#0284c7" stroke-width="2"/>
-    <rect x="170" y="468" width="76" height="48" fill="#ffffff" stroke="#0369a1" stroke-width="1.6" rx="3"/>
-    <line x1="170" y1="516" x2="246" y2="468" stroke="#0369a1" stroke-width="1.1"/>
-    <text x="184" y="484" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#0369a1">~</text>
-    <text x="228" y="508" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#0369a1">${windSum.isDcBus ? '=' : '~'}</text>
-    <text x="208" y="462" font-family="monospace" font-size="7.4" font-weight="bold" fill="#0369a1" text-anchor="middle">-T_EOL (RECT/INV)</text>
+    <!-- Rectificador / Inversor Eólico independiente -->
+    <line x1="978" y1="132" x2="998" y2="132" stroke="#0284c7" stroke-width="1.8"/>
+    <rect x="998" y="113" width="96" height="38" fill="#ffffff" stroke="#0369a1" stroke-width="1.5" rx="3"/>
+    <text x="1046" y="127" font-family="monospace" font-size="7.2" font-weight="bold" fill="#0369a1" text-anchor="middle">-T_EOL (RECT/INV)</text>
+    <text x="1046" y="140" font-family="Arial, sans-serif" font-size="6.8" fill="#475569" text-anchor="middle">Electrónica Indep.</text>
 
-    <!-- Derivación a Resistencia de Frenado (Dump Load) -->
-    <line x1="208" y1="516" x2="208" y2="540" stroke="#dc2626" stroke-width="1.6"/>
-    <rect x="174" y="540" width="68" height="22" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" rx="2"/>
-    <text x="208" y="554" font-family="monospace" font-size="7.2" font-weight="bold" fill="#b91c1c" text-anchor="middle">DUMP ${windSum.totalDumpLoadKw} kW</text>
-    <text x="208" y="572" font-family="Arial, sans-serif" font-size="6.8" fill="#991b1b" text-anchor="middle">Freno Reostático 120% (30m)</text>
+    <!-- Resistencia de Frenado (Dump Load 120%) -->
+    <line x1="1094" y1="132" x2="1112" y2="132" stroke="#dc2626" stroke-width="1.6"/>
+    <rect x="1112" y="115" width="94" height="34" fill="#fef2f2" stroke="#dc2626" stroke-width="1.4" rx="2"/>
+    <text x="1159" y="129" font-family="monospace" font-size="7.2" font-weight="bold" fill="#b91c1c" text-anchor="middle">DUMP ${windSum.totalDumpLoadKw} kW</text>
+    <text x="1159" y="141" font-family="Arial, sans-serif" font-size="6.5" fill="#991b1b" text-anchor="middle">Freno 120% · 30m</text>
 
-    <!-- Protecciones Eólicas dedicadas (PIA + ID Clase B 300mA + SPD T1+2) -->
-    <line x1="246" y1="492" x2="280" y2="492" stroke="#0f172a" stroke-width="2"/>
-    <rect x="280" y="468" width="146" height="48" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" rx="3"/>
-    <text x="353" y="482" font-family="monospace" font-size="7.5" font-weight="bold" fill="#0369a1" text-anchor="middle">CUADRO PROT. EÓLICA</text>
-    <text x="353" y="495" font-family="Arial, sans-serif" font-size="7.1" fill="#0f172a" text-anchor="middle">${windSum.isDcBus ? ('Secc. CC + Fus. gPV (' + windSum.outputVoltageV + 'V)') : ('PIA + ID Clase B 300 mA (' + windSum.outputVoltageV + 'V)')}</text>
-    <text x="353" y="507" font-family="Arial, sans-serif" font-size="6.9" fill="#475569" text-anchor="middle">SPD T1+2 Torre · RV-K ${windSum.cableSectionMm2} mm² (${windSum.cableLengthM}m)</text>
+    <!-- Protecciones Eólicas dedicadas -->
+    <line x1="1206" y1="132" x2="1224" y2="132" stroke="#0f172a" stroke-width="1.8"/>
+    <rect x="1224" y="113" width="256" height="38" fill="#ffffff" stroke="#0f172a" stroke-width="1.3" rx="3"/>
+    <text x="1352" y="126" font-family="monospace" font-size="7.2" font-weight="bold" fill="#0369a1" text-anchor="middle">${windSum.isDcBus ? ('SECC. CC + FUS. gPV (' + windSum.outputVoltageV + 'V DC)') : ('PIA + ID CLASE B 300 mA + SPD T1+2 (' + windSum.outputVoltageV + 'V)')}</text>
+    <text x="1352" y="140" font-family="Arial, sans-serif" font-size="6.9" fill="#475569" text-anchor="middle">Línea RV-K ${windSum.cableSectionMm2} mm² (${windSum.cableLengthM} m) · Pica Tierra Torre ≤10 Ω</text>
 
-    <!-- Enlace ortogonal hacia Cuadro General AC (-XAC) o Batería (-BAT1) -->
+    <!-- Enlace limpio sin solapes hacia Cuadro General AC (-XAC) o Batería (-BAT1) -->
     ${windSum.isDcBus && hasBat
-      ? `<polyline points="426,492 ${batX},492" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-dasharray="5,2" marker-end="url(#arr-dark)"/>
-         <text x="${Math.round((426 + batX) / 2)}" y="485" font-family="monospace" font-size="7.2" font-weight="bold" fill="#15803d" text-anchor="middle">BUS CC ${windSum.outputVoltageV}V → -BAT1</text>`
-      : `<polyline points="426,492 486,492 486,608 ${acX + 20},608 ${acX + 20},${acY + acH}" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arr-cyan)"/>
-         <text x="645" y="601" font-family="monospace" font-size="7.4" font-weight="bold" fill="#0369a1" text-anchor="middle">ACOPLAMIENTO AC EÓLICO (${windSum.totalAcKw} kW · ${windSum.totalAcCurrentA} A · ${windSum.outputVoltageV} V) → EMBARRADO COMÚN -XAC</text>`}
+      ? `<polyline points="812,132 778,132 778,${batY + 60} ${batX + batW},${batY + 60}" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="5,2" marker-end="url(#arr-dark)"/>
+         <text x="774" y="126" font-family="monospace" font-size="6.8" font-weight="bold" fill="#15803d" text-anchor="end">BUS CC ${windSum.outputVoltageV}V → -BAT1</text>`
+      : `<line x1="${acX + 195}" y1="160" x2="${acX + 195}" y2="${acY}" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arr-cyan)"/>
+         <text x="${acX + 203}" y="170" font-family="monospace" font-size="6.9" font-weight="bold" fill="#0369a1">BUS AC EÓLICO (${windSum.totalAcKw} kW · ${windSum.totalAcCurrentA} A) → -XAC</text>`}
   </g>` : ''}
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
@@ -3092,6 +3088,18 @@ function generateUnifilarDxfString(D) {
   dxf += rect('4_TIERRA', acBoxX + 30, acBoxY + 200, acBoxW - 60, 26);
   dxf += text('4_TIERRA', acBoxX + 40, acBoxY + 216, 3.5, 'EMBARRADO TIERRA (PE) R<=' + D.R_tierra + ' Ohm');
   dxf += line('4_TIERRA', acBoxX + acBoxW / 2, acBoxY + 226, acBoxX + acBoxW / 2, acBoxY + 251);
+
+  // 5b. Rama Eólica Híbrida (-G_EOL) si hay aerogeneradores activos
+  const windSumDxf = (D && D.windSummary && D.windSummary.count > 0) ? D.windSummary : null;
+  if (windSumDxf) {
+    const wBoxX = acBoxX;
+    const wBoxY = acBoxY - 105;
+    dxf += rect('1_EQUIPOS', wBoxX, wBoxY, acBoxW, 70);
+    dxf += text('5_TEXTOS', wBoxX + 10, wBoxY + 18, 3.6, '-G_EOL RAMA EOLICA HIBRIDA (' + windSumDxf.totalKw + ' kW · ' + windSumDxf.outputVoltageV + 'V)');
+    dxf += text('5_TEXTOS', wBoxX + 10, wBoxY + 38, 3.2, '-T_EOL RECT/INV + DUMP LOAD ' + windSumDxf.totalDumpLoadKw + ' kW (120%)');
+    dxf += text('5_TEXTOS', wBoxX + 10, wBoxY + 56, 3.0, (windSumDxf.isDcBus ? 'Secc. CC + Fus. gPV' : 'PIA + ID Clase B 300mA + SPD T1+2') + ' · RV-K ' + windSumDxf.cableSectionMm2 + 'mm2');
+    dxf += line('3_AC', wBoxX + acBoxW / 2, wBoxY + 70, wBoxX + acBoxW / 2, acBoxY);
+  }
 
   // 6. Red
   const gridX = acBoxX + acBoxW + 60;
