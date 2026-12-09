@@ -6705,6 +6705,7 @@ function openEditEquipmentModal(category, id) {
     const iscIn = document.getElementById('edit-mod-isc');
     const vmpIn = document.getElementById('edit-mod-vmp');
     const impIn = document.getElementById('edit-mod-imp');
+    const vMaxSysIn = document.getElementById('edit-mod-vmaxsys');
     const tecIn = document.getElementById('edit-mod-tec');
 
     if (wpIn) wpIn.value = item.wp || 450;
@@ -6715,6 +6716,7 @@ function openEditEquipmentModal(category, id) {
     if (iscIn) iscIn.value = item.isc || 13.0;
     if (vmpIn) vmpIn.value = item.vmp || 34.5;
     if (impIn) impIn.value = item.imp || 12.5;
+    if (vMaxSysIn) vMaxSysIn.value = item.vMaxSystem || 1500;
     if (tecIn) tecIn.value = item.tec || 'Monocristalino';
 
   } else if (category === 'inverters') {
@@ -6727,6 +6729,8 @@ function openEditEquipmentModal(category, id) {
     const vstartIn = document.getElementById('edit-inv-vstart');
     const vminIn = document.getElementById('edit-inv-vmpptmin');
     const vmaxIn = document.getElementById('edit-inv-vmpptmax');
+    const vbatMinIn = document.getElementById('edit-inv-vbatmin');
+    const vbatMaxIn = document.getElementById('edit-inv-vbatmax');
     const iOperIn = document.getElementById('edit-inv-imaxoper');
     const iScIn = document.getElementById('edit-inv-imaxsc');
     const ovIn = document.getElementById('edit-inv-overload');
@@ -6739,6 +6743,8 @@ function openEditEquipmentModal(category, id) {
     if (vstartIn) vstartIn.value = item.vStart || (item.vMpptMin ? Math.round(item.vMpptMin * 1.1) : 120);
     if (vminIn) vminIn.value = item.vMpptMin || (item.vMpptNomMin || 160);
     if (vmaxIn) vmaxIn.value = item.vMpptMax || (item.vMpptNomMax || 850);
+    if (vbatMinIn) vbatMinIn.value = item.vBatMin || '';
+    if (vbatMaxIn) vbatMaxIn.value = item.vBatMax || '';
     if (iOperIn) iOperIn.value = item.iMaxOperA || (item.iMaxScA ? Math.round(item.iMaxScA * 0.75 * 10) / 10 : 15.0);
     if (iScIn) iScIn.value = item.iMaxScA || 25.0;
     if (ovIn) ovIn.value = item.maxOverload || 1.30;
@@ -6749,18 +6755,32 @@ function openEditEquipmentModal(category, id) {
     if (wrap) wrap.style.display = 'grid';
     const kwhIn = document.getElementById('edit-bat-kwh');
     const typeIn = document.getElementById('edit-bat-type');
+    const coupIn = document.getElementById('edit-bat-coupling');
+    const vminIn = document.getElementById('edit-bat-vmin');
+    const vmaxIn = document.getElementById('edit-bat-vmax');
 
     if (kwhIn) kwhIn.value = item.kwh || 5.0;
     if (typeIn) typeIn.value = item.type || 'LFP Litio';
+    if (coupIn) coupIn.value = item.coupling || 'dc';
+    if (vminIn) vminIn.value = item.vBatMin || (item.coupling === 'ac' ? 207 : 44);
+    if (vmaxIn) vmaxIn.value = item.vBatMax || (item.coupling === 'ac' ? 253 : 58);
 
   } else if (category === 'microinverters') {
     const wrap = document.getElementById('edit-mi-wrap');
     if (wrap) wrap.style.display = 'grid';
     const kwIn = document.getElementById('edit-mi-kw');
     const typeIn = document.getElementById('edit-mi-type');
+    const vdcIn = document.getElementById('edit-mi-vdcmax');
+    const vminIn = document.getElementById('edit-mi-vmpptmin');
+    const vmaxIn = document.getElementById('edit-mi-vmpptmax');
+    const vstartIn = document.getElementById('edit-mi-vstart');
 
     if (kwIn) kwIn.value = item.kw || 0.45;
     if (typeIn) typeIn.value = item.type || 'Microinversor 1-en-1';
+    if (vdcIn) vdcIn.value = item.vDcMax || 60;
+    if (vminIn) vminIn.value = item.vMpptMin || 18;
+    if (vmaxIn) vmaxIn.value = item.vMpptMax || 55;
+    if (vstartIn) vstartIn.value = item.vStart || 22;
   }
 
   switchCatalogTab('edit');
@@ -6886,6 +6906,8 @@ function saveEditedEquipment() {
     item.isc = parseFloat(document.getElementById('edit-mod-isc').value) || item.isc || 13.0;
     item.vmp = parseFloat(document.getElementById('edit-mod-vmp').value) || item.vmp || 34.5;
     item.imp = parseFloat(document.getElementById('edit-mod-imp').value) || item.imp || 12.5;
+    const vMaxSysEl = document.getElementById('edit-mod-vmaxsys');
+    if (vMaxSysEl) item.vMaxSystem = Math.max(600, parseFloat(vMaxSysEl.value) || item.vMaxSystem || 1500);
     item.tec = (document.getElementById('edit-mod-tec').value || item.tec || 'Monocristalino').trim();
 
     if (typeof panelConfig !== 'undefined' && (panelConfig.modelo.includes(item.model) || (window.solarProjectConfig && window.solarProjectConfig.selectedModuleId === item.id))) {
@@ -6899,6 +6921,7 @@ function saveEditedEquipment() {
       panelConfig.isc = item.isc;
       panelConfig.vmp = item.vmp;
       panelConfig.imp = item.imp;
+      panelConfig.vMaxSystem = item.vMaxSystem;
     }
 
   } else if (category === 'inverters') {
@@ -6909,8 +6932,26 @@ function saveEditedEquipment() {
     item.vStart = Math.max(50, parseFloat(document.getElementById('edit-inv-vstart').value) || 120);
     item.vMpptMin = Math.max(40, parseFloat(document.getElementById('edit-inv-vmpptmin').value) || 160);
     item.vMpptMax = Math.max(100, parseFloat(document.getElementById('edit-inv-vmpptmax').value) || 850);
-    item.vMpptNomMin = item.vMpptMin;
-    item.vMpptNomMax = item.vMpptMax;
+    // Preservar la ventana MPPT nominal a plena carga (solo acotarla si sale del nuevo rango operativo)
+    if (!item.vMpptNomMin || item.vMpptNomMin < item.vMpptMin) item.vMpptNomMin = item.vMpptMin;
+    if (!item.vMpptNomMax || item.vMpptNomMax > item.vMpptMax) item.vMpptNomMax = item.vMpptMax;
+    const vbatMinEl = document.getElementById('edit-inv-vbatmin');
+    const vbatMaxEl = document.getElementById('edit-inv-vbatmax');
+    if (vbatMinEl && vbatMaxEl) {
+      const vbMin = parseFloat(vbatMinEl.value) || 0;
+      const vbMax = parseFloat(vbatMaxEl.value) || 0;
+      if (vbMin > 0 && vbMax >= vbMin) {
+        item.batterySupported = true;
+        item.vBatMin = vbMin;
+        item.vBatMax = vbMax;
+        item.vBatNom = Math.round((vbMin + vbMax) / 2);
+      } else {
+        item.batterySupported = false;
+        delete item.vBatMin;
+        delete item.vBatMax;
+        delete item.vBatNom;
+      }
+    }
     item.iMaxOperA = Math.max(5.0, parseFloat(document.getElementById('edit-inv-imaxoper').value) || 15.0);
     item.iMaxScA = Math.max(item.iMaxOperA, parseFloat(document.getElementById('edit-inv-imaxsc').value) || 25.0);
     item.maxOverload = Math.max(1.0, parseFloat(document.getElementById('edit-inv-overload').value) || 1.30);
@@ -6919,10 +6960,30 @@ function saveEditedEquipment() {
   } else if (category === 'batteries') {
     item.kwh = Math.max(0, parseFloat(document.getElementById('edit-bat-kwh').value) || 0);
     item.type = (document.getElementById('edit-bat-type').value || item.type || 'LFP Litio').trim();
+    const coupEl = document.getElementById('edit-bat-coupling');
+    const vminEl = document.getElementById('edit-bat-vmin');
+    const vmaxEl = document.getElementById('edit-bat-vmax');
+    if (coupEl) item.coupling = coupEl.value || 'dc';
+    if (vminEl && vmaxEl) {
+      const vbMin = Math.max(0, parseFloat(vminEl.value) || 0);
+      const vbMax = Math.max(vbMin, parseFloat(vmaxEl.value) || vbMin);
+      item.vBatMin = vbMin;
+      item.vBatMax = vbMax;
+      item.vBatNom = vbMax > 0 ? Math.round((vbMin + vbMax) / 2) : 0;
+      item.vBatClass = item.coupling === 'ac' ? 'AC' : (vbMax === 0 ? 'NONE' : (vbMax <= 80 ? 'LV' : 'HV'));
+    }
 
   } else if (category === 'microinverters') {
     item.kw = Math.max(0.1, parseFloat(document.getElementById('edit-mi-kw').value) || 0.45);
     item.type = (document.getElementById('edit-mi-type').value || item.type || 'Microinversor').trim();
+    const vdcEl = document.getElementById('edit-mi-vdcmax');
+    const vminEl = document.getElementById('edit-mi-vmpptmin');
+    const vmaxEl = document.getElementById('edit-mi-vmpptmax');
+    const vstartEl = document.getElementById('edit-mi-vstart');
+    if (vdcEl) item.vDcMax = Math.max(20, parseFloat(vdcEl.value) || item.vDcMax || 60);
+    if (vminEl) item.vMpptMin = Math.max(10, parseFloat(vminEl.value) || item.vMpptMin || 18);
+    if (vmaxEl) item.vMpptMax = Math.max(item.vMpptMin, parseFloat(vmaxEl.value) || item.vMpptMax || 55);
+    if (vstartEl) item.vStart = Math.max(10, parseFloat(vstartEl.value) || item.vStart || 22);
   }
 
   saveEquipmentCatalog();

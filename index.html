@@ -83,15 +83,15 @@ window.RA_App = window.RA_App || {};
 
 
   <script defer src="js/solar-materials.js?v=20261127_aaa1"></script>
-  <script defer src="js/voltage-coordination.js?v=20261209_volt1"></script>
-  <script defer src="js/electrical-engine.js?v=20261209_volt1"></script>
+  <script defer src="js/voltage-coordination.js?v=20261209_volt2"></script>
+  <script defer src="js/electrical-engine.js?v=20261209_volt2"></script>
   <script defer src="js/mppt-matrix-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/project-calcs.js?v=20261209_volt1"></script>
   <script defer src="js/undo-manager.js?v=20261201_del1"></script>
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261209_volt1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261209_volt1"></script>
+  <script defer src="js/working-plane.js?v=20261209_volt2"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -130,7 +130,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/mobile-ux.js?v=20261129_mob3"></script>
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
-  <script defer src="js/app-main.js?v=20261203_shf1"></script>
+  <script defer src="js/app-main.js?v=20261209_volt2"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261203_dock2">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
@@ -2822,7 +2822,8 @@ window.RA_App = window.RA_App || {};
             <div class="doc-field"><label for="new-mod-eff">Rendimiento STC (%):</label><input aria-label="Rendimiento STC (%)" type="number" id="new-mod-eff" value="22.0" step="0.1"></div>
             <div class="doc-field"><label for="new-mod-largo">Largo (m):</label><input aria-label="Largo (m)" type="number" id="new-mod-largo" value="2.10" step="0.01"></div>
             <div class="doc-field"><label for="new-mod-ancho">Ancho (m):</label><input aria-label="Ancho (m)" type="number" id="new-mod-ancho" value="1.05" step="0.01"></div>
-            <div class="doc-field full"><label for="new-mod-tec">Tecnología:</label><input aria-label="Tecnología" type="text" id="new-mod-tec" value="N-Type TOPCon"></div>
+            <div class="doc-field"><label for="new-mod-vmaxsys">Tensión Máx. Sistema IEC (V):</label><input aria-label="Tensión Máx. Sistema IEC (V)" type="number" id="new-mod-vmaxsys" value="1500" step="100"></div>
+            <div class="doc-field"><label for="new-mod-tec">Tecnología:</label><input aria-label="Tecnología" type="text" id="new-mod-tec" value="N-Type TOPCon"></div>
           </div>
 
           <!-- Campos específicos Inversor -->
@@ -2834,18 +2835,32 @@ window.RA_App = window.RA_App || {};
             <div class="doc-field"><label for="new-inv-vstart">Tensión Arranque Vstart (V):</label><input aria-label="Tensión Arranque Vstart (V)" type="number" id="new-inv-vstart" value="120" step="5"></div>
             <div class="doc-field"><label for="new-inv-imaxoper">Corriente Imp Máx (A):</label><input aria-label="Corriente Imp Máx (A)" type="number" id="new-inv-imaxoper" value="15.0" step="0.5"></div>
             <div class="doc-field"><label for="new-inv-imaxsc">Corriente Isc Máx (A):</label><input aria-label="Corriente Isc Máx (A)" type="number" id="new-inv-imaxsc" value="25.0" step="0.5"></div>
+            <div class="doc-field"><label for="new-inv-vbatmin">Puerto Batería Mín (V, vacío=Red):</label><input aria-label="Puerto Batería Mín (V)" type="number" id="new-inv-vbatmin" placeholder="Ej. 150 o 40" step="10"></div>
+            <div class="doc-field"><label for="new-inv-vbatmax">Puerto Batería Máx (V, vacío=Red):</label><input aria-label="Puerto Batería Máx (V)" type="number" id="new-inv-vbatmax" placeholder="Ej. 600 o 60" step="10"></div>
             <div class="doc-field full"><label for="new-inv-type">Tipo de Red:</label><input aria-label="Tipo de Red" type="text" id="new-inv-type" value="Monofásico Híbrido"></div>
           </div>
 
           <!-- Campos específicos Batería -->
           <div id="bat-fields-wrap" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
             <div class="doc-field"><label for="new-bat-kwh">Capacidad Nominal (kWh):</label><input aria-label="Capacidad Nominal (kWh)" type="number" id="new-bat-kwh" value="5.12" step="0.5"></div>
-            <div class="doc-field"><label for="new-bat-type">Tipo de Batería:</label><input aria-label="Tipo de Batería" type="text" id="new-bat-type" value="LFP Litio FerroFosfato"></div>
+            <div class="doc-field"><label for="new-bat-coupling">Acoplamiento:</label>
+              <select aria-label="Acoplamiento de batería" id="new-bat-coupling">
+                <option value="dc" selected>Continua (DC)</option>
+                <option value="ac">Alterna (AC)</option>
+              </select>
+            </div>
+            <div class="doc-field"><label for="new-bat-vmin">Tensión Mínima Trabajo (V):</label><input aria-label="Tensión Mínima Trabajo (V)" type="number" id="new-bat-vmin" value="44" step="5"></div>
+            <div class="doc-field"><label for="new-bat-vmax">Tensión Máxima Trabajo (V):</label><input aria-label="Tensión Máxima Trabajo (V)" type="number" id="new-bat-vmax" value="58" step="5"></div>
+            <div class="doc-field full"><label for="new-bat-type">Tipo de Batería:</label><input aria-label="Tipo de Batería" type="text" id="new-bat-type" value="LFP Litio FerroFosfato"></div>
           </div>
 
           <!-- Campos específicos Microinversor -->
           <div id="mi-fields-wrap" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
             <div class="doc-field"><label for="new-mi-kw">Potencia AC Salida (kW):</label><input aria-label="Potencia AC Salida (kW)" type="number" id="new-mi-kw" value="0.45" step="0.05"></div>
+            <div class="doc-field"><label for="new-mi-vdcmax">Tensión Máx. Entrada DC (V):</label><input aria-label="Tensión Máx. Entrada DC (V)" type="number" id="new-mi-vdcmax" value="60" step="1"></div>
+            <div class="doc-field"><label for="new-mi-vmpptmin">Ventana MPPT Mín (V):</label><input aria-label="Ventana MPPT Mín (V)" type="number" id="new-mi-vmpptmin" value="18" step="1"></div>
+            <div class="doc-field"><label for="new-mi-vmpptmax">Ventana MPPT Máx (V):</label><input aria-label="Ventana MPPT Máx (V)" type="number" id="new-mi-vmpptmax" value="55" step="1"></div>
+            <div class="doc-field"><label for="new-mi-vstart">Tensión Arranque Vstart (V):</label><input aria-label="Tensión Arranque Vstart (V)" type="number" id="new-mi-vstart" value="22" step="1"></div>
             <div class="doc-field"><label for="new-mi-type">Tipo / Configuración:</label><input aria-label="Tipo / Configuración" type="text" id="new-mi-type" value="Microinversor 1-en-1"></div>
           </div>
 
@@ -2952,7 +2967,8 @@ window.RA_App = window.RA_App || {};
             <div class="doc-field"><label for="edit-mod-isc">Isc (A - Corriente cortocircuito):</label><input aria-label="Isc (A - Corriente cortocircuito)" type="number" id="edit-mod-isc" step="0.1"></div>
             <div class="doc-field"><label for="edit-mod-vmp">Vmp (V - Tensión máx potencia):</label><input aria-label="Vmp (V - Tensión máx potencia)" type="number" id="edit-mod-vmp" step="0.1"></div>
             <div class="doc-field"><label for="edit-mod-imp">Imp (A - Corriente máx potencia):</label><input aria-label="Imp (A - Corriente máx potencia)" type="number" id="edit-mod-imp" step="0.1"></div>
-            <div class="doc-field full"><label for="edit-mod-tec">Tecnología:</label><input aria-label="Tecnología" type="text" id="edit-mod-tec"></div>
+            <div class="doc-field"><label for="edit-mod-vmaxsys">Tensión Máx. Sistema IEC (V):</label><input aria-label="Tensión Máx. Sistema IEC (V)" type="number" id="edit-mod-vmaxsys" step="100" placeholder="1000 o 1500"></div>
+            <div class="doc-field"><label for="edit-mod-tec">Tecnología:</label><input aria-label="Tecnología" type="text" id="edit-mod-tec"></div>
           </div>
 
           <!-- Campos específicos Inversor -->
@@ -2964,6 +2980,8 @@ window.RA_App = window.RA_App || {};
             <div class="doc-field"><label for="edit-inv-vstart">Tensión Arranque (Vstart):</label><input aria-label="Tensión Arranque (Vstart)" type="number" id="edit-inv-vstart" step="5" placeholder="Ej. 120"></div>
             <div class="doc-field"><label for="edit-inv-vmpptmin">Rango MPPT Mín (V):</label><input aria-label="Rango MPPT Mín (V)" type="number" id="edit-inv-vmpptmin" step="5"></div>
             <div class="doc-field"><label for="edit-inv-vmpptmax">Rango MPPT Máx (V):</label><input aria-label="Rango MPPT Máx (V)" type="number" id="edit-inv-vmpptmax" step="10"></div>
+            <div class="doc-field"><label for="edit-inv-vbatmin">Puerto Batería Mín (V, vacío=Red):</label><input aria-label="Puerto Batería Mín (V)" type="number" id="edit-inv-vbatmin" step="10" placeholder="Ej. 150 o 40"></div>
+            <div class="doc-field"><label for="edit-inv-vbatmax">Puerto Batería Máx (V, vacío=Red):</label><input aria-label="Puerto Batería Máx (V)" type="number" id="edit-inv-vbatmax" step="10" placeholder="Ej. 600 o 60"></div>
             <div class="doc-field"><label for="edit-inv-imaxoper">Corriente Operativa Máx Imp (A):</label><input aria-label="Corriente Operativa Máx Imp (A)" type="number" id="edit-inv-imaxoper" step="0.5" placeholder="Ej. 15.0"></div>
             <div class="doc-field"><label for="edit-inv-imaxsc">Corriente Cortocircuito Isc (A):</label><input aria-label="Corriente Cortocircuito Isc (A)" type="number" id="edit-inv-imaxsc" step="0.5" placeholder="Ej. 25.0"></div>
             <div class="doc-field"><label for="edit-inv-overload">Sobrecarga Máx DC/AC (Ratio):</label><input aria-label="Sobrecarga Máx DC/AC (Ratio)" type="number" id="edit-inv-overload" step="0.05"></div>
@@ -2973,12 +2991,24 @@ window.RA_App = window.RA_App || {};
           <!-- Campos específicos Batería -->
           <div id="edit-bat-wrap" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
             <div class="doc-field"><label for="edit-bat-kwh">Capacidad Útil (kWh):</label><input aria-label="Capacidad Útil (kWh)" type="number" id="edit-bat-kwh" step="0.5"></div>
-            <div class="doc-field"><label for="edit-bat-type">Química / Tipo de Celda:</label><input aria-label="Química / Tipo de Celda" type="text" id="edit-bat-type"></div>
+            <div class="doc-field"><label for="edit-bat-coupling">Acoplamiento:</label>
+              <select aria-label="Acoplamiento de batería" id="edit-bat-coupling">
+                <option value="dc">Continua (DC)</option>
+                <option value="ac">Alterna (AC)</option>
+              </select>
+            </div>
+            <div class="doc-field"><label for="edit-bat-vmin">Tensión Mínima Trabajo (V):</label><input aria-label="Tensión Mínima Trabajo (V)" type="number" id="edit-bat-vmin" step="5"></div>
+            <div class="doc-field"><label for="edit-bat-vmax">Tensión Máxima Trabajo (V):</label><input aria-label="Tensión Máxima Trabajo (V)" type="number" id="edit-bat-vmax" step="5"></div>
+            <div class="doc-field full"><label for="edit-bat-type">Química / Tipo de Celda:</label><input aria-label="Química / Tipo de Celda" type="text" id="edit-bat-type"></div>
           </div>
 
           <!-- Campos específicos Microinversor -->
           <div id="edit-mi-wrap" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
             <div class="doc-field"><label for="edit-mi-kw">Potencia AC Salida (kW):</label><input aria-label="Potencia AC Salida (kW)" type="number" id="edit-mi-kw" step="0.05"></div>
+            <div class="doc-field"><label for="edit-mi-vdcmax">Tensión Máx. Entrada DC (V):</label><input aria-label="Tensión Máx. Entrada DC (V)" type="number" id="edit-mi-vdcmax" step="1"></div>
+            <div class="doc-field"><label for="edit-mi-vmpptmin">Ventana MPPT Mín (V):</label><input aria-label="Ventana MPPT Mín (V)" type="number" id="edit-mi-vmpptmin" step="1"></div>
+            <div class="doc-field"><label for="edit-mi-vmpptmax">Ventana MPPT Máx (V):</label><input aria-label="Ventana MPPT Máx (V)" type="number" id="edit-mi-vmpptmax" step="1"></div>
+            <div class="doc-field"><label for="edit-mi-vstart">Tensión Arranque Vstart (V):</label><input aria-label="Tensión Arranque Vstart (V)" type="number" id="edit-mi-vstart" step="1"></div>
             <div class="doc-field"><label for="edit-mi-type">Tipo / Configuración:</label><input aria-label="Tipo / Configuración" type="text" id="edit-mi-type" placeholder="Ej. Microinversor 2-en-1, 1-en-1..."></div>
           </div>
 

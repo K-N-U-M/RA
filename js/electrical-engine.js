@@ -2337,7 +2337,15 @@
       const activePanels = Array.isArray(root.allRenderedPanels) ? root.allRenderedPanels.filter(p => p && !p.isGhost && !p.deleted && !p.disabled) : [];
       const nPan = activePanels.length;
       if (nPan <= 0) return;
-      const eng = computeSizingEngineering({ numPanels: nPan, cfg: pCfg });
+
+      // Resolver coordenadas climáticas reales del emplazamiento para paridad 100% con Memoria Técnica
+      const _ri = root.lastRoofInfo || null;
+      const _sc = root.solarProjectConfig || null;
+      const latDeg = (_ri && typeof _ri.latDeg === 'number') ? _ri.latDeg : ((_sc && typeof (_sc.latitude ?? _sc.lat) === 'number') ? (_sc.latitude ?? _sc.lat) : undefined);
+      const lonDeg = (_ri && typeof _ri.lonDeg === 'number') ? _ri.lonDeg : ((_sc && typeof (_sc.longitude ?? _sc.lon ?? _sc.lng) === 'number') ? (_sc.longitude ?? _sc.lon ?? _sc.lng) : undefined);
+      const tiltDeg = (_ri && typeof (_ri.moduleTiltDeg ?? _ri.tiltDeg) === 'number') ? (_ri.moduleTiltDeg ?? _ri.tiltDeg) : undefined;
+
+      const eng = computeSizingEngineering({ numPanels: nPan, cfg: pCfg, latDeg, lng: lonDeg, tiltDeg });
       if (!eng || !eng.voltageCoordination) return;
       const cardHtml = vcApi.renderChecklistCardHtml(eng.voltageCoordination);
       if (!cardHtml) return;
@@ -2348,10 +2356,11 @@
     } catch (_) {}
   }
 
-  root.wpUpdateInverterSmartAssistantUI = function() {
+  function wpUpdateInverterSmartAssistantUIWithVoltage() {
     wpUpdateInverterSmartAssistantUI();
     _appendVoltageCoordCardToStep4();
-  };
+  }
+  root.wpUpdateInverterSmartAssistantUI = wpUpdateInverterSmartAssistantUIWithVoltage;
 
   /**
    * Aplica directamente el inversor recomendado en 1 clic
@@ -2361,7 +2370,7 @@
     if (sel) sel.value = invId;
     if (root.solarProjectConfig) root.solarProjectConfig.selectedInverterId = invId;
     if (typeof root.step3UpdateHardwareSelection === 'function') root.step3UpdateHardwareSelection();
-    wpUpdateInverterSmartAssistantUI();
+    wpUpdateInverterSmartAssistantUIWithVoltage();
     if (typeof root.showToast === 'function') {
       const catalog = (root.equipmentCatalog && root.equipmentCatalog.inverters) ? root.equipmentCatalog.inverters : [];
       const inv = catalog.find(i => i.id === invId);
@@ -2979,6 +2988,7 @@
   let voltageCoordination = null;
   const _vcApi = (typeof window !== 'undefined' && window.RAVoltageCoordination) || (typeof root !== 'undefined' && root.RAVoltageCoordination) || null;
   if (_vcApi && typeof _vcApi.evaluate === 'function') {
+    const _topoResolved = isMicroinverter ? 'microinverter' : ((_cfgAc && _cfgAc.selectedTopology) || 'inverter');
     const _modCat = (_eqCat && Array.isArray(_eqCat.modules)) ? _eqCat.modules : [];
     const _modSelId = (_cfgAc && _cfgAc.selectedModuleId) || null;
     const _activeMod = (_modSelId ? _modCat.find(m => m && m.id === _modSelId) : null) || cfg || {};
@@ -2987,11 +2997,21 @@
     const _activeBat = (_batSelId && _batSelId !== 'bat_none') ? (_batCat.find(b => b && b.id === _batSelId) || null) : null;
     const _mlpeCat = (_eqCat && Array.isArray(_eqCat.microinverters)) ? _eqCat.microinverters : [];
     const _mlpeSelId = (generator && generator.selectedMicroinverterId) || (_cfgAc && _cfgAc.selectedMicroinverterId) || null;
-    const _activeMlpe = isMicroinverter
-      ? activeInv
-      : (_mlpeSelId ? (_mlpeCat.find(m => m && m.id === _mlpeSelId) || null) : (_mlpeCat.find(m => m && m.type && m.type.indexOf('Optimizador') !== -1) || null));
+    const _isOptEntry = m => !!(m && /optimizador|optimizer/i.test((m.type || '') + ' ' + (m.model || '')));
+    let _activeMlpe = null;
+    if (isMicroinverter) {
+      _activeMlpe = activeInv;
+    } else if (_topoResolved === 'optimizer') {
+      const _selMlpeObj = _mlpeSelId ? _mlpeCat.find(m => m && m.id === _mlpeSelId) : null;
+      _activeMlpe = (_selMlpeObj && _isOptEntry(_selMlpeObj))
+        ? _selMlpeObj
+        : (_mlpeCat.find(_isOptEntry) || null);
+    }
     const _panelCat = (_eqCat && Array.isArray(_eqCat.electricalPanels)) ? _eqCat.electricalPanels : [];
-    const _dcPanel = _panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && (numStrings >= 3 ? p.type === 'Combiner Box' : (p.mppt || 1) >= Math.min(2, totalMpptsInv)))
+    const _dcPanel = (V_dc_max > 1000
+      ? (_panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && Number(p.vMax) >= V_dc_max) || null)
+      : null)
+      || _panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && (numStrings >= 3 ? p.type === 'Combiner Box' : (p.mppt || 1) >= Math.min(2, totalMpptsInv)))
       || _panelCat.find(p => p && p.vMax)
       || null;
     const _acPanel = _panelCat.find(p => p && p.phases === (monofasico ? 1 : 3)) || null;
@@ -2999,8 +3019,12 @@
     const _dcCable = _cableCat.find(c => c && c.vMaxDc && c.sec >= S_str_opt) || _cableCat.find(c => c && c.vMaxDc) || null;
     const _acCable = _cableCat.find(c => c && c.vMaxAc && c.phases === (monofasico ? 1 : 3)) || _cableCat.find(c => c && c.vMaxAc) || null;
 
+    const Voc_hot_mod = Voc * (1 + betaVoc * (T_cell_max_eff - 25));
+    const Voc_str_hot = Voc_hot_mod * minModsInStrings;
+    const _gridSupply = (_cfgAc && _cfgAc.gridSupply) || (generator && generator.gridSupply) || null;
+
     voltageCoordination = _vcApi.evaluate({
-      topology: isMicroinverter ? 'microinverter' : ((_cfgAc && _cfgAc.selectedTopology) || 'inverter'),
+      topology: _topoResolved,
       isMicroinverter,
       mod: _activeMod,
       inv: isMicroinverter ? null : _resolvedInvForLimits,
@@ -3014,7 +3038,9 @@
       modsPerString,
       minModsInStrings,
       Voc_cold,
+      Voc_hot: Voc_hot_mod,
       Voc_str_max,
+      Voc_str_hot,
       Vmp_hot,
       Vmp_cold,
       Vmp_str_hot,
@@ -3023,7 +3049,8 @@
       V_mppt_min: V_mppt_min,
       V_mppt_max: V_mppt_max,
       V_ac,
-      phases: monofasico ? 1 : 3
+      phases: monofasico ? 1 : 3,
+      gridSupply: _gridSupply
     });
     if (voltageCoordination && Array.isArray(voltageCoordination.errors)) {
       voltageCoordination.errors.forEach(err => {
@@ -3207,7 +3234,7 @@
     getMicroinverterRatio: raGetMicroinverterRatio,
     resolveRcdSpec: raResolveRcdSpec,
     getBifacialGainFactor: raGetBifacialGainFactor,
-    updateInverterAssistant: wpUpdateInverterSmartAssistantUI,
+    updateInverterAssistant: wpUpdateInverterSmartAssistantUIWithVoltage,
     applyRecommendedInverter: wpApplyRecommendedInverter,
     updateMeterPlacementGuide: wpUpdateMeterPlacementGuideUI,
     setStringWiringTopology: wpSetStringWiringTopology

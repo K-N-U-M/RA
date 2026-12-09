@@ -7325,6 +7325,7 @@ const DEFAULT_EQUIPMENT_CATALOG = {
   electricalPanels: [
     { id: 'panel_dc_1mppt', brand: 'Schneider / Dehn', model: 'Cuadro DC 1-MPPT (1000V SPD II + Secc. 25A)', type: 'Protección DC', price: 165, mppt: 1, vMax: 1000 },
     { id: 'panel_dc_2mppt', brand: 'Schneider / Dehn', model: 'Cuadro DC 2-MPPT (1000V 2x SPD II + 2x Secc. 25A)', type: 'Protección DC', price: 245, mppt: 2, vMax: 1000 },
+    { id: 'panel_dc_2mppt_1500v', brand: 'Schneider / Dehn', model: 'Cuadro DC 2-MPPT 1500V (2x SPD II 1500V + 2x Secc. 32A)', type: 'Protección DC', price: 325, mppt: 2, vMax: 1500 },
     { id: 'panel_dc_combiner_4str', brand: 'Weidmüller / ABB', model: 'Combiner Box DC 4-Strings (Fusibles gPV 15A + SPD II)', type: 'Combiner Box', price: 340, mppt: 2, vMax: 1000 },
     { id: 'panel_ac_mono_25a', brand: 'Hager / Schneider', model: 'Cuadro General AC 1F (IGA 25A + Dif SI 30mA + SPD II)', type: 'Cuadro AC / CGBT', price: 185, amps: 25, phases: 1, vAcNom: 230 },
     { id: 'panel_ac_mono_40a', brand: 'Hager / Schneider', model: 'Cuadro General AC 1F (IGA 40A + Dif SI 30mA + SPD II)', type: 'Cuadro AC / CGBT', price: 215, amps: 40, phases: 1, vAcNom: 230 },
@@ -7391,6 +7392,12 @@ function loadEquipmentCatalog() {
       const microinverters = Array.isArray(parsed.microinverters) && parsed.microinverters.length > 0 ? parsed.microinverters : DEFAULT_EQUIPMENT_CATALOG.microinverters;
       const electricalPanels = Array.isArray(parsed.electricalPanels) && parsed.electricalPanels.length > 0 ? parsed.electricalPanels : DEFAULT_EQUIPMENT_CATALOG.electricalPanels;
       const cables = Array.isArray(parsed.cables) && parsed.cables.length > 0 ? parsed.cables : DEFAULT_EQUIPMENT_CATALOG.cables;
+
+      // Garantizar existencia de cuadro DC 1500V para inversores de 1100V
+      if (!electricalPanels.some(p => p && p.id === 'panel_dc_2mppt_1500v')) {
+        const def1500 = DEFAULT_EQUIPMENT_CATALOG.electricalPanels.find(p => p.id === 'panel_dc_2mppt_1500v');
+        if (def1500) electricalPanels.push(Object.assign({}, def1500));
+      }
 
       _hydrateVoltageFieldsFromDefault(modules, DEFAULT_EQUIPMENT_CATALOG.modules, ['vMaxSystem']);
       _hydrateVoltageFieldsFromDefault(batteries, DEFAULT_EQUIPMENT_CATALOG.batteries, ['coupling', 'vBatClass', 'vAcNom', 'vBatNom', 'vBatMin', 'vBatMax']);
@@ -8079,6 +8086,7 @@ function addNewEquipmentFromForm() {
     const l = Math.max(parseFloat(document.getElementById('new-mod-largo').value) || 2.10, 0.4);
     const w = Math.max(parseFloat(document.getElementById('new-mod-ancho').value) || 1.05, 0.3);
     const eff = Math.max(parseFloat(document.getElementById('new-mod-eff').value) || 21.5, 1);
+    const vMaxSystem = Math.max(parseFloat(document.getElementById('new-mod-vmaxsys') ? document.getElementById('new-mod-vmaxsys').value : 1500) || 1500, 600);
     const tec = (document.getElementById('new-mod-tec') ? document.getElementById('new-mod-tec').value : 'Monocristalino') || 'Monocristalino';
 
     equipmentCatalog.modules.push({
@@ -8087,6 +8095,7 @@ function addNewEquipmentFromForm() {
       isc: Math.round((wp / 34.5) * 10) / 10,
       vmp: Math.round(wp * 0.076 * 10) / 10,
       imp: Math.round((wp / 38.0) * 10) / 10,
+      vMaxSystem,
       tier: 'Custom'
     });
     saveEquipmentCatalog();
@@ -8102,14 +8111,25 @@ function addNewEquipmentFromForm() {
     const iMaxOperA = parseFloat(document.getElementById('new-inv-imaxoper').value) || 15.0;
     const iMaxScA = parseFloat(document.getElementById('new-inv-imaxsc').value) || 25.0;
     const invType = (document.getElementById('new-inv-type') ? document.getElementById('new-inv-type').value : 'Híbrido') || 'Híbrido';
+    const vBatMin = parseFloat(document.getElementById('new-inv-vbatmin') ? document.getElementById('new-inv-vbatmin').value : 0) || 0;
+    const vBatMax = parseFloat(document.getElementById('new-inv-vbatmax') ? document.getElementById('new-inv-vbatmax').value : 0) || 0;
+    const hasBatPort = (vBatMin > 0 && vBatMax >= vBatMin) || /h[ií]brido|hybrid/i.test(invType);
+    const phases = /trif[áa]sico|3f/i.test(invType) || kw > 6.0 ? 3 : 1;
 
-    equipmentCatalog.inverters.push({
-      id, brand, model, kw, mppt, inputsPerMppt: inputs,
+    const newInvObj = {
+      id, brand, model, kw, phases, vAcNom: phases === 3 ? 400 : 230, mppt, inputsPerMppt: inputs,
       vDcMax, vStart, vMpptMin: Math.round(vStart * 0.8), vMpptMax: Math.round(vDcMax * 0.85),
       vMpptNomMin: Math.round(vStart * 1.1), vMpptNomMax: Math.round(vDcMax * 0.8),
+      batterySupported: hasBatPort,
       iMaxOperA, iMaxScA, maxOverload: 1.30,
       type: invType, eff: 98.2, price
-    });
+    };
+    if (vBatMin > 0 && vBatMax >= vBatMin) {
+      newInvObj.vBatMin = vBatMin;
+      newInvObj.vBatMax = vBatMax;
+      newInvObj.vBatNom = Math.round((vBatMin + vBatMax) / 2);
+    }
+    equipmentCatalog.inverters.push(newInvObj);
     saveEquipmentCatalog();
     applyInverterFromCatalog(id);
     switchCatalogTab('inverters');
@@ -8117,8 +8137,13 @@ function addNewEquipmentFromForm() {
   } else if (type === 'battery') {
     const kwh = Math.max(parseFloat(document.getElementById('new-bat-kwh').value) || 5.0, 1.0);
     const batType = (document.getElementById('new-bat-type') ? document.getElementById('new-bat-type').value : 'LFP Litio') || 'LFP Litio';
+    const coupling = (document.getElementById('new-bat-coupling') ? document.getElementById('new-bat-coupling').value : 'dc') || 'dc';
+    const vBatMin = Math.max(parseFloat(document.getElementById('new-bat-vmin') ? document.getElementById('new-bat-vmin').value : (coupling === 'ac' ? 207 : 44)) || (coupling === 'ac' ? 207 : 44), 10);
+    const vBatMax = Math.max(parseFloat(document.getElementById('new-bat-vmax') ? document.getElementById('new-bat-vmax').value : (coupling === 'ac' ? 253 : 58)) || (coupling === 'ac' ? 253 : 58), vBatMin);
+    const vBatNom = Math.round((vBatMin + vBatMax) / 2);
+    const vBatClass = coupling === 'ac' ? 'AC' : (vBatMax <= 80 ? 'LV' : 'HV');
 
-    equipmentCatalog.batteries.push({ id, brand, model, kwh, type: batType, price });
+    equipmentCatalog.batteries.push({ id, brand, model, kwh, type: batType, coupling, vBatClass, vBatNom, vBatMin, vBatMax, price });
     saveEquipmentCatalog();
     applyBatteryFromCatalog(id);
     switchCatalogTab('batteries');
@@ -8126,8 +8151,12 @@ function addNewEquipmentFromForm() {
   } else if (type === 'microinverter') {
     const kw = Math.max(parseFloat(document.getElementById('new-mi-kw') ? document.getElementById('new-mi-kw').value : 0.45) || 0.45, 0.1);
     const miType = (document.getElementById('new-mi-type') ? document.getElementById('new-mi-type').value : 'Microinversor') || 'Microinversor';
+    const vDcMax = Math.max(parseFloat(document.getElementById('new-mi-vdcmax') ? document.getElementById('new-mi-vdcmax').value : 60) || 60, 20);
+    const vMpptMin = Math.max(parseFloat(document.getElementById('new-mi-vmpptmin') ? document.getElementById('new-mi-vmpptmin').value : 18) || 18, 10);
+    const vMpptMax = Math.max(parseFloat(document.getElementById('new-mi-vmpptmax') ? document.getElementById('new-mi-vmpptmax').value : 55) || 55, vMpptMin);
+    const vStart = Math.max(parseFloat(document.getElementById('new-mi-vstart') ? document.getElementById('new-mi-vstart').value : 22) || 22, 10);
 
-    equipmentCatalog.microinverters.push({ id, brand, model, kw, type: miType, price });
+    equipmentCatalog.microinverters.push({ id, brand, model, kw, type: miType, vDcMax, vMpptMin, vMpptMax, vStart, vAcNom: 230, price });
     saveEquipmentCatalog();
     switchCatalogTab('microinverters');
     showStatus('NUEVO MICROINVERSOR AÑADIDO', 2500);

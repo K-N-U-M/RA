@@ -104,10 +104,12 @@
     const minModsInStrings = Math.max(1, Number(c.minModsInStrings) || modsPerString);
 
     const Voc_cold_mod = _num(c.Voc_cold, _num(mod.voc, 45) * 1.10);
+    const Voc_hot_mod = _num(c.Voc_hot, _num(mod.voc, 45) * 0.87);
     const Vmp_hot_mod = _num(c.Vmp_hot, _num(mod.vmp, 36) * 0.86);
     const Vmp_cold_mod = _num(c.Vmp_cold, _num(mod.vmp, 36) * 1.09);
 
     const Voc_str_max = _num(c.Voc_str_max, Voc_cold_mod * modsPerString);
+    const Voc_str_hot = _num(c.Voc_str_hot, Voc_hot_mod * minModsInStrings);
     const Vmp_str_hot = _num(c.Vmp_str_hot, Vmp_hot_mod * minModsInStrings);
     const Vmp_str_cold = _num(c.Vmp_str_cold, Vmp_cold_mod * modsPerString);
 
@@ -177,7 +179,16 @@
         );
       }
 
-      if (Vmp_hot_mod < mlpeMpptMin || Vmp_cold_mod > mlpeMpptMax) {
+      if (Voc_hot_mod < mlpeStart) {
+        addCheck(
+          'Microinversor',
+          'Tensión de arranque (Vstart)',
+          `${Voc_hot_mod.toFixed(1)} V (Voc caliente)`,
+          `≥ ${mlpeStart} V DC`,
+          'error',
+          `La tensión en circuito abierto en caliente del módulo (${Voc_hot_mod.toFixed(1)} V) no alcanza la tensión de arranque del microinversor (${mlpeStart} V).`
+        );
+      } else if (Vmp_hot_mod < mlpeMpptMin || Vmp_cold_mod > mlpeMpptMax) {
         addCheck(
           'Microinversor',
           'Ventana MPPT unitaria',
@@ -185,6 +196,15 @@
           `${mlpeMpptMin}–${mlpeMpptMax} V`,
           'warning',
           `El rango Vmp del módulo (${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V) rebasa parcialmente la ventana MPPT del microinversor (${mlpeMpptMin}–${mlpeMpptMax} V).`
+        );
+      } else if (Vmp_hot_mod < mlpeStart) {
+        addCheck(
+          'Microinversor',
+          'Tensión de arranque (Vstart)',
+          `${Vmp_hot_mod.toFixed(1)} V (Vmp caliente)`,
+          `≥ ${mlpeStart} V DC`,
+          'warning',
+          `Vmp en caliente (${Vmp_hot_mod.toFixed(1)} V) queda por debajo de Vstart (${mlpeStart} V); posibles retrasos de reenganche con calor extremo.`
         );
       } else {
         addCheck(
@@ -249,7 +269,7 @@
         );
       }
 
-      // 2c. Ventana MPPT operativa + Tensión de arranque (Vstart)
+      // 2c. Ventana MPPT operativa (suelo y techo) + Tensión de arranque (Vstart)
       if (Vmp_str_hot < invMpptMin) {
         addCheck(
           'Inversor FV',
@@ -259,14 +279,32 @@
           'error',
           `Vmp de cadena en caliente (${Vmp_str_hot.toFixed(1)} V) cae por debajo del mínimo MPPT del inversor (${invMpptMin} V). Añade módulos por string.`
         );
+      } else if (Voc_str_hot < invStart) {
+        addCheck(
+          'Inversor FV',
+          'Tensión de arranque (Vstart)',
+          `${Voc_str_hot.toFixed(1)} V (Voc caliente)`,
+          `≥ ${invStart} V DC`,
+          'error',
+          `Voc de cadena en caliente (${Voc_str_hot.toFixed(1)} V) no alcanza la tensión de arranque del inversor (${invStart} V); la cadena puede no arrancar en verano.`
+        );
+      } else if (Vmp_str_cold > invMpptMax) {
+        addCheck(
+          'Inversor FV',
+          'Techo MPPT operativo (frío)',
+          `${Vmp_str_cold.toFixed(1)} V`,
+          `≤ ${invMpptMax} V DC`,
+          'warning',
+          `Vmp de cadena en frío (${Vmp_str_cold.toFixed(1)} V) supera el techo MPPT operativo del inversor (${invMpptMax} V); puede sufrir recorte o desconexión MPPT en mañanas frías.`
+        );
       } else if (Vmp_str_hot < invStart) {
         addCheck(
           'Inversor FV',
           'Tensión de arranque (Vstart)',
-          `${Vmp_str_hot.toFixed(1)} V`,
+          `${Vmp_str_hot.toFixed(1)} V (Voc ${Voc_str_hot.toFixed(0)} V)`,
           `≥ ${invStart} V DC`,
           'warning',
-          `Vmp de cadena en caliente (${Vmp_str_hot.toFixed(1)} V) queda por debajo de la tensión de arranque del inversor (${invStart} V); puede sufrir arranques tardíos.`
+          `Vmp de cadena en caliente (${Vmp_str_hot.toFixed(1)} V) queda por debajo de Vstart (${invStart} V); arranca en vacío pero puede tardar en reenganchar con calor extremo.`
         );
       } else {
         addCheck(
@@ -275,7 +313,7 @@
           `${Vmp_str_hot.toFixed(1)}–${Vmp_str_cold.toFixed(1)} V`,
           `${invMpptMin}–${invMpptMax} V (Vstart ${invStart} V)`,
           'ok',
-          `Cadena dentro de ventana MPPT operativa y por encima de arranque (${invStart} V).`
+          `Cadena dentro de ventana MPPT operativa (${invMpptMin}–${invMpptMax} V) y por encima de arranque (${invStart} V).`
         );
       }
 
@@ -417,14 +455,34 @@
       }
     }
 
-    // 5. RED AC, CUADRO AC Y CABLE AC (230 V 1F / 400 V 3F)
+    // 5. RED AC, SUMINISTRO REAL DEL CLIENTE Y CABLE AC (230 V 1F / 400 V 3F)
     const phases = Number(c.phases) || (inv.phases === 3 ? 3 : 1);
     const vAcProject = _num(c.V_ac, phases === 3 ? 400 : 230);
     const acCableVMax = _num(acCable && (acCable.vMaxAc || acCable.vMax), 1000);
-    const acPanelPhases = acPanel && acPanel.phases ? Number(acPanel.phases) : phases;
-    const acPanelV = acPanelPhases === 3 ? 400 : 230;
+    const gridSupply = c.gridSupply || null; // 'single_phase' | 'three_phase' | null
+    const supplyPhases = gridSupply === 'three_phase' ? 3 : (gridSupply === 'single_phase' ? 1 : null);
 
-    if (acPanel && acPanelPhases !== phases) {
+    if (supplyPhases === 1 && phases === 3) {
+      addCheck(
+        'Red AC ↔ Suministro',
+        'Tensión nominal AC',
+        `Inversor 400 V (3F)`,
+        `Acometida 230 V (1F)`,
+        'error',
+        `Incompatibilidad de red: el inversor seleccionado es trifásico (400 V) pero la acometida del emplazamiento es monofásica (230 V).`
+      );
+    } else if (supplyPhases === 3 && phases === 1) {
+      addCheck(
+        'Red AC ↔ Suministro',
+        'Tensión nominal AC',
+        `Inversor 230 V (1F)`,
+        `Acometida 400 V (3F)`,
+        'warning',
+        `Inversor monofásico (230 V) conectado en suministro trifásico (400 V): posible desequilibrio entre fases (límite habitual 5 kW en una sola fase).`
+      );
+    } else if (acPanel && acPanel.phases && Number(acPanel.phases) !== phases) {
+      const acPanelPhases = Number(acPanel.phases);
+      const acPanelV = acPanelPhases === 3 ? 400 : 230;
       addCheck(
         'Cuadro AC / Red',
         'Tensión nominal AC',
