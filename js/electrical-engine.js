@@ -91,7 +91,9 @@
     const Vmp_Tmax = Vmp_STC * (1 + betaVmp * (Tmax_cell - 25.0));
     const Vmp_Tmin = Vmp_STC * (1 + betaVmp * (Tmin - 25.0));
 
-    const Ns_max_voc = Math.floor(Vmax_inv / Voc_Tmin);
+    const Vmax_mod_sys = Number(modParams.vMaxSystem || modParams.vMaxDc || pCfg.vMaxSystem) || 1500.0;
+    const Vmax_dc_eff = Math.min(Vmax_inv, Vmax_mod_sys);
+    const Ns_max_voc = Math.floor(Vmax_dc_eff / Voc_Tmin);
     const Ns_max_mppt = Math.floor(Vmppt_max / Vmp_Tmin);
     const Ns_max = Math.max(1, Math.min(Ns_max_voc, Ns_max_mppt));
     const Ns_min = Math.max(1, Math.ceil(Vmppt_min / Vmp_Tmax));
