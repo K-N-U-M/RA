@@ -2102,6 +2102,25 @@ function generateUnifilar() {
   w.document.close();
 }
 
+function _isProjectOffGrid(D) {
+  try {
+    if (D && /aislad|off.?grid/i.test(String(D.modalTexto || '') + ' ' + String(D.modalidad || '') + ' ' + String(D.installationModality || ''))) {
+      return true;
+    }
+    if (typeof document !== 'undefined') {
+      const modEl = document.getElementById('doc-modalidad');
+      if (modEl && modEl.value === 'aislada') return true;
+      const step5Sel = document.getElementById('step5-installation-modality-select');
+      if (step5Sel && step5Sel.value === 'off_grid') return true;
+    }
+    if (typeof window !== 'undefined' && window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function') {
+      const sCfg = window.RAProposalStyleStudio.getActiveConfig();
+      if (sCfg && sCfg.installationModality === 'off_grid') return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
 /**
  * Motor Vectorial SVG Puro para Esquema Unifilar Normalizado (EPLAN / IEC 60617 / ISO 7200)
  */
@@ -2115,6 +2134,7 @@ function buildUnifilarSvg(D) {
     const str = String(s || '');
     return str.length > max ? str.slice(0, max - 1) + '…' : str;
   };
+  const _isOffGridUni = _isProjectOffGrid(D);
 
   // Defensive SSOT resolution (works for both generateUnifilar payload and direct getProjectCalcs object)
   const tit = D.tit || {};
@@ -2128,7 +2148,7 @@ function buildUnifilarSvg(D) {
   const ncol = _esc(D.ncol || tit.ncol || '—');
   const refNum = _esc(D.refNum || 'RA-FV-001');
   const fechaStr = _esc(D.fechaStr || new Date().toLocaleDateString('es-ES'));
-  const modalRaw = String(D.modalTexto || 'Autoconsumo con excedentes').split('(')[0].trim();
+  const modalRaw = _isOffGridUni ? 'Instalación Aislada de Red (Off-Grid)' : String(D.modalTexto || 'Autoconsumo con excedentes').split('(')[0].trim();
   const modalShort = _esc(_trunc(modalRaw, 38));
 
   const numPanels = Number(D.numPanels) || 0;
@@ -2701,12 +2721,12 @@ function buildUnifilarSvg(D) {
     <!-- Derivación a Cargas Interiores (Cuadro Vivienda/Empresa) -->
     <line x1="1135" y1="${acBusY}" x2="1135" y2="412" stroke="#0f172a" stroke-width="2" marker-end="url(#arr-dark)"/>
     <circle cx="1135" cy="${acBusY}" r="3.2" fill="#0f172a"/>
-    <rect x="1086" y="416" width="98" height="58" fill="#ffffff" stroke="#475569" stroke-width="1.4" rx="3"/>
-    <text x="1135" y="434" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#0f172a" text-anchor="middle">CARGAS</text>
-    <text x="1135" y="447" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#0f172a" text-anchor="middle">INTERIORES</text>
-    <text x="1135" y="462" font-family="Arial, sans-serif" font-size="7" fill="#64748b" text-anchor="middle">Cuadro Vivienda</text>
+    <rect x="1086" y="416" width="98" height="58" fill="${_isOffGridUni ? '#f0fdf4' : '#ffffff'}" stroke="${_isOffGridUni ? '#16a34a' : '#475569'}" stroke-width="${_isOffGridUni ? '1.8' : '1.4'}" rx="3"/>
+    <text x="1135" y="434" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="${_isOffGridUni ? '#15803d' : '#0f172a'}" text-anchor="middle">CARGAS</text>
+    <text x="1135" y="447" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="${_isOffGridUni ? '#15803d' : '#0f172a'}" text-anchor="middle">INTERIORES</text>
+    <text x="1135" y="462" font-family="Arial, sans-serif" font-size="7" fill="${_isOffGridUni ? '#166534' : '#64748b'}" text-anchor="middle">${_isOffGridUni ? 'Aislada · Sin Red' : 'Cuadro Vivienda'}</text>
 
-    <!-- Salida hacia Red + Toroide de Medida (TI) para Smart Meter -P1 -->
+    ${_isOffGridUni ? '' : `<!-- Salida hacia Red + Toroide de Medida (TI) para Smart Meter -P1 -->
     <line x1="1174" y1="${acBusY}" x2="${z5X}" y2="${acBusY}" stroke="#0f172a" stroke-width="2.2"/>
     <ellipse cx="1186" cy="${acBusY}" rx="5" ry="11" fill="none" stroke="#0284c7" stroke-width="1.8"/>
     <text x="1186" y="${acBusY - 16}" font-family="monospace" font-size="7.2" font-weight="bold" fill="#0284c7" text-anchor="middle">TI</text>
@@ -2720,7 +2740,7 @@ function buildUnifilarSvg(D) {
     <polyline points="1186,${acBusY + 11} 1186,501 1000,501" fill="none" stroke="#0284c7" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#arr-cyan)"/>
     <!-- Cable comunicación RS485 Smart Meter -> Inversor -->
     <polyline points="836,501 776,501 776,348 ${invX + invW},348" fill="none" stroke="#0284c7" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arr-cyan)"/>
-    <text x="780" y="460" font-family="monospace" font-size="7" font-weight="bold" fill="#0284c7" transform="rotate(-90 780 460)">RS485 / MODBUS</text>
+    <text x="780" y="460" font-family="monospace" font-size="7" font-weight="bold" fill="#0284c7" transform="rotate(-90 780 460)">RS485 / MODBUS</text>`}
 
     <!-- EMBARRADO EQUIPOTENCIAL PE -->
     <rect x="${peBoxX}" y="${peBoxY}" width="${peBoxW}" height="${peBoxH}" fill="#fef08a" stroke="#15803d" stroke-width="1.8" rx="2"/>
@@ -2739,34 +2759,10 @@ function buildUnifilarSvg(D) {
   </g>
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
-  <!-- ZONA 5: ENLACE, MEDIDA BIDIRECCIONAL (-M1), CGP Y RED (O CARGAS AISL.) -->
+  <!-- ZONA 5: ENLACE, MEDIDA BIDIRECCIONAL (-M1), CGP Y RED (SOLO CONECTADA)  -->
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   ${(() => {
-    const _isOffGridUni = /aislad|off.?grid/i.test(String(D.modalTexto || '') + ' ' + String(D.modalidad || ''));
-    if (_isOffGridUni) {
-      return `<g id="red_distribucion">
-        <rect x="${z5X}" y="${z5Y}" width="${z5W}" height="${z5H}" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="6,3" rx="4"/>
-        <rect x="${z5X}" y="${z5Y}" width="${z5W}" height="24" fill="#dcfce7" rx="3"/>
-        <text x="${z5X + 10}" y="${z5Y + 16}" font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#15803d">5. CONSUMOS INTERIORES · INSTALACIÓN AISLADA</text>
-
-        <line x1="${z5X}" y1="${acBusY}" x2="1484" y2="${acBusY}" stroke="#0f172a" stroke-width="2.2"/>
-        <polyline points="1484,${acBusY} 1484,${gridCardY}" fill="none" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arr-dark)"/>
-        ${drawSlashes(1360, acBusY, monofasico ? 3 : 5, false)}
-        <text x="1360" y="${acBusY - 12}" font-family="monospace" font-size="7.4" font-weight="bold" fill="#15803d" text-anchor="middle">LÍNEA INTERIOR CARGAS</text>
-
-        <rect x="${gridCardX}" y="${gridCardY}" width="${gridCardW}" height="${gridCardH}" fill="#ffffff" stroke="#16a34a" stroke-width="2" rx="4"/>
-        <rect x="${gridCardX}" y="${gridCardY}" width="${gridCardW}" height="28" fill="#14532d" rx="3"/>
-        <text x="${gridCardX + 12}" y="${gridCardY + 18}" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#86efac">CUADRO CARGAS (AISLADA)</text>
-        <text x="${gridCardX + gridCardW - 14}" y="${gridCardY + 19}" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#fbbf24" text-anchor="end">⌂</text>
-
-        <text x="${gridCardX + 12}" y="${gridCardY + 48}" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#0f172a">Instalación Aislada de Red</text>
-        <text x="${gridCardX + 12}" y="${gridCardY + 67}" font-family="monospace" font-size="7.8" fill="#334155">Sin CGP · Sin Contador Compañía</text>
-        <text x="${gridCardX + 12}" y="${gridCardY + 86}" font-family="Arial, sans-serif" font-size="8.2" font-weight="bold" fill="#15803d">Tensión: ${acVoltStr} · 50 Hz</text>
-        <text x="${gridCardX + 12}" y="${gridCardY + 104}" font-family="Arial, sans-serif" font-size="7.8" fill="#475569">Régimen:</text>
-        <text x="${gridCardX + 12}" y="${gridCardY + 119}" font-family="Arial, sans-serif" font-size="7.8" font-weight="bold" fill="#0f172a">Autoconsumo Aislado (Off-Grid)</text>
-        <text x="${gridCardX + 12}" y="${gridCardY + 136}" font-family="Arial, sans-serif" font-size="7.2" fill="#64748b">Esquema de conexión a tierra: TT (ITC-BT-08)</text>
-      </g>`;
-    }
+    if (_isOffGridUni) return '';
     return `<g id="red_distribucion">
     <rect x="${z5X}" y="${z5Y}" width="${z5W}" height="${z5H}" fill="#f8fafc" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6,3" rx="4"/>
     <rect x="${z5X}" y="${z5Y}" width="${z5W}" height="24" fill="#e0f2fe" rx="3"/>
@@ -3129,7 +3125,7 @@ function generateUnifilarDxfString(D) {
   }
 
   // 6. Red o Consumos Aislados
-  const _isOffGridDxf = /aislad|off.?grid/i.test(String(D.modalTexto || '') + ' ' + String(D.modalidad || ''));
+  const _isOffGridDxf = _isProjectOffGrid(D);
   const gridX = acBoxX + acBoxW + 60;
   const gridY = acBoxY + 60;
   dxf += line('3_AC', acBoxX + acBoxW, acBoxY + 65, gridX, gridY);

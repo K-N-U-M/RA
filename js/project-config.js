@@ -3205,12 +3205,17 @@ function wpRenderStep4SingleLineDiagramUI() {
       ${acLinePaths}
       ${busNode}
 
-      <!-- Cuadro AC & ${document.getElementById('doc-modalidad')?.value === 'aislada' ? 'Consumos Aislados' : 'Red General'} -->
+      ${(() => {
+        const isOffGrid = (document.getElementById('doc-modalidad')?.value === 'aislada') ||
+          (document.getElementById('step5-installation-modality-select')?.value === 'off_grid') ||
+          (typeof window !== 'undefined' && window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function' && window.RAProposalStyleStudio.getActiveConfig()?.installationModality === 'off_grid');
+        return `<!-- Cuadro AC & ${isOffGrid ? 'Consumos Aislados' : 'Red General'} -->
       <g>
-        <rect x="${gridX}" y="${gridY}" width="42" height="24" rx="4" fill="#0F172A" stroke="${document.getElementById('doc-modalidad')?.value === 'aislada' ? '#10B981' : '#38BDF8'}" stroke-width="1.5"/>
-        <text x="${gridX + 21}" y="${gridY + 11}" fill="${document.getElementById('doc-modalidad')?.value === 'aislada' ? '#34D399' : '#38BDF8'}" font-size="${document.getElementById('doc-modalidad')?.value === 'aislada' ? '6.8' : '7.5'}" font-weight="900" text-anchor="middle">${document.getElementById('doc-modalidad')?.value === 'aislada' ? 'CARGAS' : 'RED'}</text>
-        <text x="${gridX + 21}" y="${gridY + 20}" fill="#94A3B8" font-size="6.5" text-anchor="middle">${document.getElementById('doc-modalidad')?.value === 'aislada' ? 'AISLADA' : '230/400V'}</text>
-      </g>
+        <rect x="${gridX}" y="${gridY}" width="42" height="24" rx="4" fill="#0F172A" stroke="${isOffGrid ? '#10B981' : '#38BDF8'}" stroke-width="1.5"/>
+        <text x="${gridX + 21}" y="${gridY + 11}" fill="${isOffGrid ? '#34D399' : '#38BDF8'}" font-size="${isOffGrid ? '6.8' : '7.5'}" font-weight="900" text-anchor="middle">${isOffGrid ? 'CARGAS' : 'RED'}</text>
+        <text x="${gridX + 21}" y="${gridY + 20}" fill="#94A3B8" font-size="6.5" text-anchor="middle">${isOffGrid ? 'AISLADA' : '230/400V'}</text>
+      </g>`;
+      })()}
     </svg>
   `;
 

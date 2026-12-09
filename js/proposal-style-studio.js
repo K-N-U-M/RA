@@ -1647,6 +1647,19 @@
       cfg.referenceGridPriceEUR = refPriceEUR;
     }
     saveState();
+    try {
+      var docModEl = document.getElementById('doc-modalidad');
+      if (docModEl) {
+        if (cfg.installationModality === 'off_grid') {
+          docModEl.value = 'aislada';
+        } else if (docModEl.value === 'aislada') {
+          docModEl.value = (cfg.installationModality === 'grid_zero') ? 'sin' : 'comp';
+        }
+      }
+      if (typeof window !== 'undefined' && typeof window.wpRenderStep4SingleLineDiagramUI === 'function') {
+        window.wpRenderStep4SingleLineDiagramUI();
+      }
+    } catch (e) {}
     return cfg;
   }
 
