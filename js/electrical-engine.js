@@ -2361,6 +2361,9 @@
   function wpUpdateInverterSmartAssistantUIWithVoltage() {
     wpUpdateInverterSmartAssistantUI();
     _appendVoltageCoordCardToStep4();
+    if (root.RAWindElectronicsUI && typeof root.RAWindElectronicsUI.renderStep4Card === 'function') {
+      root.RAWindElectronicsUI.renderStep4Card();
+    }
   }
   root.wpUpdateInverterSmartAssistantUI = wpUpdateInverterSmartAssistantUIWithVoltage;
 

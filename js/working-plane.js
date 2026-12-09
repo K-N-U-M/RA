@@ -8207,9 +8207,9 @@ function addNewEquipmentFromForm() {
         : [],
       electrical: {
         generatorType: 'PMSG',
-        outputVoltageV: 400,
+        outputVoltageV: parseInt(document.getElementById('new-wt-voltage') ? document.getElementById('new-wt-voltage').value : '400', 10) || 400,
         rectifierIncluded: true,
-        dumpLoadRequiredKw: Math.round(kw * 1.2)
+        dumpLoadRequiredKw: Math.max(0.5, parseFloat(document.getElementById('new-wt-dumpload') ? document.getElementById('new-wt-dumpload').value : (kw * 1.2)) || Math.round(kw * 1.2 * 10) / 10)
       },
       structural: {
         nacelleMassKg: Math.round(kw * 30),

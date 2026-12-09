@@ -733,9 +733,13 @@ function computeWindTurbineCostBreakdown(turbines) {
     }
     sumFoundation += foundationCost;
 
-    // 4. Inversor y electrónica de potencia (1.500 - 3.000 €: inversor híbrido/eólico + rectificador + Dump Load)
-    var invElecCost = Math.round(1350 + (pKw * 135));
-    invElecCost = Math.max(1500, Math.min(3800, invElecCost));
+    // 4. Inversor y electrónica de potencia (kit comercial seleccionado en Paso 4 o estimación paramétrica 1.500 - 3.800 €)
+    var selectedKitPrice = (typeof window !== 'undefined' && window.RAWindElectronicsUI && typeof window.RAWindElectronicsUI.resolveSelectedKitPriceEur === 'function')
+      ? window.RAWindElectronicsUI.resolveSelectedKitPriceEur()
+      : null;
+    var invElecCost = (selectedKitPrice && selectedKitPrice > 0)
+      ? selectedKitPrice
+      : Math.max(1500, Math.min(3800, Math.round(1350 + (pKw * 135))));
     sumElecInverter += invElecCost;
 
     // 5. Instalación eléctrica e interconexión REBT (1.000 - 2.000 €: cableado libre de halógenos, SPD Tipo 1+2, diferencial clase B, picas)

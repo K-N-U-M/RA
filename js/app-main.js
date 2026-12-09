@@ -6613,6 +6613,10 @@ function openEditEquipmentModal(category, id) {
     if (ratedIn) ratedIn.value = turbine.ratedSpeedMs || 11.0;
     if (cutoutIn) cutoutIn.value = turbine.cutOutSpeedMs || 25.0;
     if (survIn) survIn.value = turbine.survivalSpeedMs || 59.5;
+    const wtVoltIn = document.getElementById('edit-wt-voltage');
+    const wtDumpIn = document.getElementById('edit-wt-dumpload');
+    if (wtVoltIn) wtVoltIn.value = String((turbine.electrical && turbine.electrical.outputVoltageV) || 400);
+    if (wtDumpIn) wtDumpIn.value = (turbine.electrical && turbine.electrical.dumpLoadRequiredKw) || Math.round(((turbine.ratedPowerW || 10000) / 1000) * 1.2 * 10) / 10;
 
     const tiIn = document.getElementById('edit-wt-ti');
     const lowLoadIn = document.getElementById('edit-wt-lowload-eff');
@@ -6843,6 +6847,10 @@ function saveEditedEquipment() {
       priceEur: priceEur,
       turbulenceIntensityPct: Math.max(5, Math.min(30, parseFloat(document.getElementById('edit-wt-ti') ? document.getElementById('edit-wt-ti').value : 14.0) || 14.0)),
       lowLoadEfficiencyPct: Math.max(50, Math.min(98, parseFloat(document.getElementById('edit-wt-lowload-eff') ? document.getElementById('edit-wt-lowload-eff').value : 80.0) || 80.0)),
+      electrical: Object.assign({}, existing.electrical || { generatorType: 'PMSG', rectifierIncluded: true }, {
+        outputVoltageV: parseInt(document.getElementById('edit-wt-voltage') ? document.getElementById('edit-wt-voltage').value : ((existing.electrical && existing.electrical.outputVoltageV) || 400), 10) || 400,
+        dumpLoadRequiredKw: Math.max(0.5, parseFloat(document.getElementById('edit-wt-dumpload') ? document.getElementById('edit-wt-dumpload').value : ((existing.electrical && existing.electrical.dumpLoadRequiredKw) || (kw * 1.2))) || Math.round(kw * 1.2 * 10) / 10)
+      }),
       powerCurve: (window.RAWindCatalog && typeof window.RAWindCatalog.parsePowerCurveText === 'function' && document.getElementById('edit-wt-curve-text'))
         ? window.RAWindCatalog.parsePowerCurveText(document.getElementById('edit-wt-curve-text').value)
         : (existing.powerCurve || [])

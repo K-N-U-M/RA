@@ -117,7 +117,9 @@
     var ratedKw = ratedPowerW / 1000;
     var elecSpec = cat.electrical || {};
     var genType = elecSpec.generatorType || 'PMSG';
-    var voltageV = Number(elecSpec.outputVoltageV) || (ratedPowerW >= 8000 ? 400 : 230);
+    var voltageV = (global.RAWindElectronicsUI && typeof global.RAWindElectronicsUI.resolveEffectiveWindVoltage === 'function')
+      ? global.RAWindElectronicsUI.resolveEffectiveWindVoltage(turbineInstance, cat)
+      : (Number(elecSpec.outputVoltageV) || (ratedPowerW >= 8000 ? 400 : 230));
     var isThreePhase = voltageV >= 380;
     var isDcBus = voltageV <= 120; // Bancos 48V DC (ej. Bornay Wind 6 o Kliux Gecko)
     var cosPhi = isDcBus ? 1.0 : 0.98;
