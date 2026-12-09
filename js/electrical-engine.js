@@ -2330,10 +2330,14 @@
 
   function _appendVoltageCoordCardToStep4() {
     try {
-      const container = document.getElementById('step3-inverter-smart-assistant');
+      let container = document.getElementById('step3-inverter-smart-assistant');
+      if (!container || container.style.display === 'none') {
+        const batSel = document.getElementById('step3-sel-battery');
+        container = (batSel && batSel.closest('.ui-card')) || document.getElementById('wp-step4-wind-panel') || null;
+      }
       const vcApi = root.RAVoltageCoordination;
-      if (!container || container.style.display === 'none' || !vcApi || typeof vcApi.renderChecklistCardHtml !== 'function') return;
-      const oldSlot = container.querySelector('[data-ra-voltage-coord]');
+      if (!container || !vcApi || typeof vcApi.renderChecklistCardHtml !== 'function') return;
+      const oldSlot = document.querySelector('[data-ra-voltage-coord]');
       if (oldSlot) oldSlot.remove();
       const pCfg = (typeof root.panelConfig !== 'undefined' && root.panelConfig) ? root.panelConfig : {};
       const activePanels = Array.isArray(root.allRenderedPanels) ? root.allRenderedPanels.filter(p => p && !p.isGhost && !p.deleted && !p.disabled) : [];

@@ -146,6 +146,14 @@
   function _ensureCardContainer() {
     var existing = document.getElementById('step4-wind-electronics-card');
     if (existing) return existing;
+    var windPanel = document.getElementById('wp-step4-wind-panel');
+    if (windPanel && windPanel.parentNode) {
+      var divW = document.createElement('div');
+      divW.id = 'step4-wind-electronics-card';
+      divW.style.cssText = 'margin-bottom:8px;display:none;';
+      windPanel.parentNode.insertBefore(divW, windPanel);
+      return divW;
+    }
     var anchor = document.getElementById('step3-inverter-smart-assistant');
     if (!anchor || !anchor.parentNode) return null;
     var div = document.createElement('div');
