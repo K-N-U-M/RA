@@ -1264,7 +1264,7 @@
     var badgeCol = ok ? '#10B981' : '#EF4444';
     var html = '<div class="ui-card" style="border:1px solid rgba(56,189,248,0.28);background:rgba(15,23,42,0.88);border-radius:8px;padding:10px;">';
     html += '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">';
-    html += '    <span style="color:#38BDF8;font-weight:900;font-size:10.5px;">💨 4.3 INGENIERÍA ELÉCTRICA EÓLICA (REBT ITC-BT-40)</span>';
+    html += '    <span style="color:#38BDF8;font-weight:900;font-size:10.5px;">💨 4.5 INGENIERÍA ELÉCTRICA EÓLICA (REBT ITC-BT-40)</span>';
     html += '    <span style="font-size:9px;font-weight:800;color:' + badgeCol + ';background:rgba(16,185,129,0.12);padding:2px 6px;border-radius:4px;border:1px solid ' + badgeCol + ';">' + (ok ? ('CONFORME ΔU=' + summary.worstVoltageDropPct + '%') : 'REVISAR LÍNEA') + '</span>';
     html += '  </div>';
     if (summary && Array.isArray(summary.reports)) {
