@@ -1239,6 +1239,9 @@ function generateMemoria(skipPricingModal, opt) {
     '<tr><td>Potencia pico total<\/td><td><strong>' + d.P_dc_kW.toFixed(3) + ' kWp<\/strong><\/td><td>' + d.numPanels + ' × ' + d.cfg.potencia + ' W<\/td><\/tr>' +
     '<tr><td>Potencia AC nominal<\/td><td>' + d.P_ac_kW.toFixed(3) + ' kW<\/td><td>' + (((d.inverter && d.inverter.count) || d.invCount || 1) > 1 || d.isMicroinverter ? (((d.inverter && d.inverter.count) || d.invCount || 1) + ' × ' + Number((d.inverter && d.inverter.kw) || d.inv_kW || d.P_ac_kW).toFixed(d.isMicroinverter ? 3 : 2) + ' kW AC (' + (d.isMicroinverter ? 'Microinversores' : 'Inversores') + ')') : ('1 × ' + Number((d.inverter && d.inverter.kw) || d.inv_kW || d.P_ac_kW).toFixed(2) + ' kW AC (Pn nominal inversor)')) + '<\/td><\/tr>' +
     '<\/table>' +
+    ((d.voltageCoordination && typeof window !== 'undefined' && window.RAVoltageCoordination && typeof window.RAVoltageCoordination.renderDocTableHtml === 'function')
+      ? window.RAVoltageCoordination.renderDocTableHtml(d.voltageCoordination)
+      : '') +
 
     (function() {
       const _pCfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};

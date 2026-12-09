@@ -2325,7 +2325,33 @@
     `;
     if (root.lucide && typeof root.lucide.createIcons === 'function') root.lucide.createIcons();
   }
-  root.wpUpdateInverterSmartAssistantUI = wpUpdateInverterSmartAssistantUI;
+
+  function _appendVoltageCoordCardToStep4() {
+    try {
+      const container = document.getElementById('step3-inverter-smart-assistant');
+      const vcApi = root.RAVoltageCoordination;
+      if (!container || container.style.display === 'none' || !vcApi || typeof vcApi.renderChecklistCardHtml !== 'function') return;
+      const oldSlot = container.querySelector('[data-ra-voltage-coord]');
+      if (oldSlot) oldSlot.remove();
+      const pCfg = (typeof root.panelConfig !== 'undefined' && root.panelConfig) ? root.panelConfig : {};
+      const activePanels = Array.isArray(root.allRenderedPanels) ? root.allRenderedPanels.filter(p => p && !p.isGhost && !p.deleted && !p.disabled) : [];
+      const nPan = activePanels.length;
+      if (nPan <= 0) return;
+      const eng = computeSizingEngineering({ numPanels: nPan, cfg: pCfg });
+      if (!eng || !eng.voltageCoordination) return;
+      const cardHtml = vcApi.renderChecklistCardHtml(eng.voltageCoordination);
+      if (!cardHtml) return;
+      const wrap = document.createElement('div');
+      wrap.setAttribute('data-ra-voltage-coord', '1');
+      wrap.innerHTML = cardHtml;
+      container.appendChild(wrap);
+    } catch (_) {}
+  }
+
+  root.wpUpdateInverterSmartAssistantUI = function() {
+    wpUpdateInverterSmartAssistantUI();
+    _appendVoltageCoordCardToStep4();
+  };
 
   /**
    * Aplica directamente el inversor recomendado en 1 clic
@@ -2948,7 +2974,66 @@
   if (!isInvOperCurrentCompliant) {
     inverterLimitsWarnings.push(`Corriente operativa por MPPT (${impPerMppt.toFixed(1)} A) supera iMaxOperA del inversor (${invMaxOperA} A, posible recorte de corriente).`);
   }
-  const inverterLimitsCompliant = isInvCountCompliant && isMpptInputsCompliant && isInvIscCompliant;
+
+  // Coordinación integral de tensiones de trabajo entre todos los equipos (IEC 62548 / REBT)
+  let voltageCoordination = null;
+  const _vcApi = (typeof window !== 'undefined' && window.RAVoltageCoordination) || (typeof root !== 'undefined' && root.RAVoltageCoordination) || null;
+  if (_vcApi && typeof _vcApi.evaluate === 'function') {
+    const _modCat = (_eqCat && Array.isArray(_eqCat.modules)) ? _eqCat.modules : [];
+    const _modSelId = (_cfgAc && _cfgAc.selectedModuleId) || null;
+    const _activeMod = (_modSelId ? _modCat.find(m => m && m.id === _modSelId) : null) || cfg || {};
+    const _batCat = (_eqCat && Array.isArray(_eqCat.batteries)) ? _eqCat.batteries : [];
+    const _batSelId = (_cfgAc && _cfgAc.selectedBatteryId) || null;
+    const _activeBat = (_batSelId && _batSelId !== 'bat_none') ? (_batCat.find(b => b && b.id === _batSelId) || null) : null;
+    const _mlpeCat = (_eqCat && Array.isArray(_eqCat.microinverters)) ? _eqCat.microinverters : [];
+    const _mlpeSelId = (generator && generator.selectedMicroinverterId) || (_cfgAc && _cfgAc.selectedMicroinverterId) || null;
+    const _activeMlpe = isMicroinverter
+      ? activeInv
+      : (_mlpeSelId ? (_mlpeCat.find(m => m && m.id === _mlpeSelId) || null) : (_mlpeCat.find(m => m && m.type && m.type.indexOf('Optimizador') !== -1) || null));
+    const _panelCat = (_eqCat && Array.isArray(_eqCat.electricalPanels)) ? _eqCat.electricalPanels : [];
+    const _dcPanel = _panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && (numStrings >= 3 ? p.type === 'Combiner Box' : (p.mppt || 1) >= Math.min(2, totalMpptsInv)))
+      || _panelCat.find(p => p && p.vMax)
+      || null;
+    const _acPanel = _panelCat.find(p => p && p.phases === (monofasico ? 1 : 3)) || null;
+    const _cableCat = (_eqCat && Array.isArray(_eqCat.cables)) ? _eqCat.cables : [];
+    const _dcCable = _cableCat.find(c => c && c.vMaxDc && c.sec >= S_str_opt) || _cableCat.find(c => c && c.vMaxDc) || null;
+    const _acCable = _cableCat.find(c => c && c.vMaxAc && c.phases === (monofasico ? 1 : 3)) || _cableCat.find(c => c && c.vMaxAc) || null;
+
+    voltageCoordination = _vcApi.evaluate({
+      topology: isMicroinverter ? 'microinverter' : ((_cfgAc && _cfgAc.selectedTopology) || 'inverter'),
+      isMicroinverter,
+      mod: _activeMod,
+      inv: isMicroinverter ? null : _resolvedInvForLimits,
+      micro: _activeMlpe,
+      battery: _activeBat,
+      dcPanel: _dcPanel,
+      acPanel: _acPanel,
+      dcCable: _dcCable,
+      acCable: _acCable,
+      numStrings,
+      modsPerString,
+      minModsInStrings,
+      Voc_cold,
+      Voc_str_max,
+      Vmp_hot,
+      Vmp_cold,
+      Vmp_str_hot,
+      Vmp_str_cold: Vmp_cold * modsPerString,
+      V_max_inv: V_dc_max,
+      V_mppt_min: V_mppt_min,
+      V_mppt_max: V_mppt_max,
+      V_ac,
+      phases: monofasico ? 1 : 3
+    });
+    if (voltageCoordination && Array.isArray(voltageCoordination.errors)) {
+      voltageCoordination.errors.forEach(err => {
+        if (inverterLimitsWarnings.indexOf(err) === -1) inverterLimitsWarnings.push(err);
+      });
+    }
+  }
+
+  const isVoltageCompliant = !voltageCoordination || voltageCoordination.status !== 'error';
+  const inverterLimitsCompliant = isInvCountCompliant && isMpptInputsCompliant && isInvIscCompliant && isVoltageCompliant;
 
   const useFuses = !isMicroinverter && (stringsPerMpptMax >= 3);
   const fuseMinA = Math.ceil((Isc * bifacialGainFactor) * 1.56);
@@ -3008,6 +3093,8 @@
     isInvIscCompliant,
     isInvOperCurrentCompliant,
     hasInvImpClipping: !isInvOperCurrentCompliant,
+    isVoltageCompliant,
+    voltageCoordination,
     inverterLimitsCompliant,
     inverterLimitsWarnings,
     useFuses,

@@ -607,6 +607,8 @@ function getProjectCalcs() {
     S_dc_real: (window.inverterEquipmentState && window.inverterEquipmentState.S_dc_recommended) ? window.inverterEquipmentState.S_dc_recommended : eng.S_str,
     S_ac_real: (window.inverterEquipmentState && window.inverterEquipmentState.S_ac_recommended) ? window.inverterEquipmentState.S_ac_recommended : eng.S_ac,
     isCoplanar: _isCoplanarResolved,
+    isVoltageCompliant: eng.isVoltageCompliant !== undefined ? Boolean(eng.isVoltageCompliant) : true,
+    voltageCoordination: eng.voltageCoordination || null
 };
 }
 

@@ -7289,58 +7289,58 @@ function clearActivePolyline() {
 // ============================================================================
 const DEFAULT_EQUIPMENT_CATALOG = {
   modules: [
-    { id: 'ja_550', brand: 'JA Solar', model: 'JAM72S30 550W', tec: 'Mono PERC', l: 2.279, w: 1.134, wp: 550, eff: 21.3, price: 115, voc: 49.9, isc: 14.0, vmp: 41.96, imp: 13.11, tempCoeffVoc: -0.275, tempCoeffPmax: -0.35, bifacial: false, weightKg: 28.6, tier: 'Tier 1' },
-    { id: 'longi_435', brand: 'Longi Solar', model: 'Hi-MO 6 Explorer 435W', tec: 'HPBC All-Black', l: 1.722, w: 1.134, wp: 435, eff: 22.3, price: 105, voc: 43.6, isc: 12.8, vmp: 36.6, imp: 11.9, tempCoeffVoc: -0.26, tempCoeffPmax: -0.29, bifacial: false, weightKg: 20.8, tier: 'Tier 1' },
-    { id: 'trina_450', brand: 'Trina Solar', model: 'Vertex S+ 450W', tec: 'N-Type TOPCon Dual-Glass', l: 1.762, w: 1.134, wp: 450, eff: 22.5, price: 110, voc: 52.9, isc: 10.74, vmp: 44.6, imp: 10.09, tempCoeffVoc: -0.24, tempCoeffPmax: -0.30, bifacial: true, bifacialityFactor: 0.80, weightKg: 21.0, tier: 'Tier 1' },
-    { id: 'canadian_665', brand: 'Canadian Solar', model: 'HiKu7 Mono 665W', tec: 'Mono PERC Industrial', l: 2.384, w: 1.303, wp: 665, eff: 21.4, price: 145, voc: 45.6, isc: 18.51, vmp: 38.3, imp: 17.37, tempCoeffVoc: -0.26, tempCoeffPmax: -0.34, bifacial: false, weightKg: 34.4, tier: 'Tier 1' },
-    { id: 'aiko_455', brand: 'Aiko Solar', model: 'Neostar 2S+ 455W', tec: 'All-Black ABC', l: 1.757, w: 1.134, wp: 455, eff: 23.6, price: 135, voc: 40.8, isc: 14.1, vmp: 34.2, imp: 13.3, tempCoeffVoc: -0.22, tempCoeffPmax: -0.26, bifacial: true, bifacialityFactor: 0.70, weightKg: 21.5, tier: 'Tier 1' },
-    { id: 'jinko_480', brand: 'Jinko Solar', model: 'Tiger Neo N-Type 480W', tec: 'N-Type TOPCon', l: 1.903, w: 1.134, wp: 480, eff: 22.24, price: 118, voc: 43.16, isc: 14.07, vmp: 35.69, imp: 13.45, tempCoeffVoc: -0.25, tempCoeffPmax: -0.29, bifacial: false, weightKg: 22.0, tier: 'Tier 1' },
-    { id: 'tier1_std_450', brand: 'Genérico Tier 1', model: 'Mono PERC 450W', tec: 'Monocristalino', l: 2.10, w: 1.05, wp: 450, eff: 21.5, price: 135, voc: 41.5, isc: 11.8, vmp: 34.5, imp: 13.05, tempCoeffVoc: -0.27, tempCoeffPmax: -0.34, bifacial: false, weightKg: 22.5, tier: 'Tier 1' }
+    { id: 'ja_550', brand: 'JA Solar', model: 'JAM72S30 550W', tec: 'Mono PERC', l: 2.279, w: 1.134, wp: 550, eff: 21.3, price: 115, voc: 49.9, isc: 14.0, vmp: 41.96, imp: 13.11, vMaxSystem: 1500, tempCoeffVoc: -0.275, tempCoeffPmax: -0.35, bifacial: false, weightKg: 28.6, tier: 'Tier 1' },
+    { id: 'longi_435', brand: 'Longi Solar', model: 'Hi-MO 6 Explorer 435W', tec: 'HPBC All-Black', l: 1.722, w: 1.134, wp: 435, eff: 22.3, price: 105, voc: 43.6, isc: 12.8, vmp: 36.6, imp: 11.9, vMaxSystem: 1500, tempCoeffVoc: -0.26, tempCoeffPmax: -0.29, bifacial: false, weightKg: 20.8, tier: 'Tier 1' },
+    { id: 'trina_450', brand: 'Trina Solar', model: 'Vertex S+ 450W', tec: 'N-Type TOPCon Dual-Glass', l: 1.762, w: 1.134, wp: 450, eff: 22.5, price: 110, voc: 52.9, isc: 10.74, vmp: 44.6, imp: 10.09, vMaxSystem: 1500, tempCoeffVoc: -0.24, tempCoeffPmax: -0.30, bifacial: true, bifacialityFactor: 0.80, weightKg: 21.0, tier: 'Tier 1' },
+    { id: 'canadian_665', brand: 'Canadian Solar', model: 'HiKu7 Mono 665W', tec: 'Mono PERC Industrial', l: 2.384, w: 1.303, wp: 665, eff: 21.4, price: 145, voc: 45.6, isc: 18.51, vmp: 38.3, imp: 17.37, vMaxSystem: 1500, tempCoeffVoc: -0.26, tempCoeffPmax: -0.34, bifacial: false, weightKg: 34.4, tier: 'Tier 1' },
+    { id: 'aiko_455', brand: 'Aiko Solar', model: 'Neostar 2S+ 455W', tec: 'All-Black ABC', l: 1.757, w: 1.134, wp: 455, eff: 23.6, price: 135, voc: 40.8, isc: 14.1, vmp: 34.2, imp: 13.3, vMaxSystem: 1500, tempCoeffVoc: -0.22, tempCoeffPmax: -0.26, bifacial: true, bifacialityFactor: 0.70, weightKg: 21.5, tier: 'Tier 1' },
+    { id: 'jinko_480', brand: 'Jinko Solar', model: 'Tiger Neo N-Type 480W', tec: 'N-Type TOPCon', l: 1.903, w: 1.134, wp: 480, eff: 22.24, price: 118, voc: 43.16, isc: 14.07, vmp: 35.69, imp: 13.45, vMaxSystem: 1500, tempCoeffVoc: -0.25, tempCoeffPmax: -0.29, bifacial: false, weightKg: 22.0, tier: 'Tier 1' },
+    { id: 'tier1_std_450', brand: 'Genérico Tier 1', model: 'Mono PERC 450W', tec: 'Monocristalino', l: 2.10, w: 1.05, wp: 450, eff: 21.5, price: 135, voc: 41.5, isc: 11.8, vmp: 34.5, imp: 13.05, vMaxSystem: 1000, tempCoeffVoc: -0.27, tempCoeffPmax: -0.34, bifacial: false, weightKg: 22.5, tier: 'Tier 1' }
   ],
   inverters: [
-    { id: 'inv_huawei_5k', brand: 'Huawei', model: 'SUN2000-5KTL-L1', kw: 5.0, phases: 1, type: 'Monofásico Híbrido (1F+N)', mppt: 2, inputsPerMppt: 1, vDcMax: 600, vMpptMin: 90, vMpptMax: 560, vMpptNomMin: 180, vMpptNomMax: 480, vStart: 100, iMaxOperA: 12.5, iMaxScA: 18.0, maxOverload: 1.30, eff: 98.4, price: 1080 },
-    { id: 'inv_huawei_10k', brand: 'Huawei', model: 'SUN2000-10KTL-M1', kw: 10.0, phases: 3, type: 'Trifásico Híbrido (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1100, vMpptMin: 140, vMpptMax: 980, vMpptNomMin: 320, vMpptNomMax: 800, vStart: 200, iMaxOperA: 26.0, iMaxScA: 30.0, maxOverload: 1.35, eff: 98.6, price: 1750 },
-    { id: 'inv_huawei_15k', brand: 'Huawei', model: 'SUN2000-15KTL-M2', kw: 15.0, phases: 3, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1080, vMpptMin: 160, vMpptMax: 950, vMpptNomMin: 380, vMpptNomMax: 800, vStart: 200, iMaxOperA: 22.0, iMaxScA: 30.0, maxOverload: 1.35, eff: 98.65, price: 1950 },
-    { id: 'inv_sungrow_15k', brand: 'Sungrow', model: 'SG15RT', kw: 15.0, phases: 3, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1100, vMpptMin: 160, vMpptMax: 1000, vMpptNomMin: 350, vMpptNomMax: 850, vStart: 180, iMaxOperA: 25.0, iMaxScA: 32.0, maxOverload: 1.35, eff: 98.5, price: 1680 },
-    { id: 'inv_huawei_20k', brand: 'Huawei', model: 'SUN2000-20KTL-M2', kw: 20.0, phases: 3, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1080, vMpptMin: 160, vMpptMax: 950, vMpptNomMin: 380, vMpptNomMax: 800, vStart: 200, iMaxOperA: 22.0, iMaxScA: 30.0, maxOverload: 1.35, eff: 98.65, price: 2150 },
-    { id: 'inv_fronius_6k', brand: 'Fronius', model: 'Primo GEN24 6.0 Plus', kw: 6.0, phases: 1, type: 'Monofásico Híbrido (1F+N)', mppt: 2, inputsPerMppt: 1, vDcMax: 1000, vMpptMin: 65, vMpptMax: 800, vMpptNomMin: 210, vMpptNomMax: 800, vStart: 80, iMaxOperA: 16.0, iMaxScA: 22.0, maxOverload: 1.25, eff: 97.6, price: 1950 },
-    { id: 'inv_sungrow_10k', brand: 'Sungrow', model: 'SG10RT', kw: 10.0, phases: 3, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1100, vMpptMin: 160, vMpptMax: 1000, vMpptNomMin: 350, vMpptNomMax: 850, vStart: 180, iMaxOperA: 25.0, iMaxScA: 32.0, maxOverload: 1.30, eff: 98.5, price: 1450 },
-    { id: 'inv_kostal_8k', brand: 'Kostal', model: 'PLENTICORE plus 8.5', kw: 8.5, phases: 3, type: 'Trifásico Híbrido (3 MPPT)', mppt: 3, inputsPerMppt: 1, vDcMax: 1000, vMpptMin: 120, vMpptMax: 900, vMpptNomMin: 290, vMpptNomMax: 720, vStart: 150, iMaxOperA: 13.0, iMaxScA: 24.0, maxOverload: 1.25, eff: 97.5, price: 1820 },
-    { id: 'inv_sma_5k', brand: 'SMA', model: 'Sunny Boy 5.0', kw: 5.0, phases: 1, type: 'Monofásico Red (1F+N)', mppt: 2, inputsPerMppt: 1, vDcMax: 600, vMpptMin: 100, vMpptMax: 550, vMpptNomMin: 175, vMpptNomMax: 480, vStart: 125, iMaxOperA: 12.0, iMaxScA: 15.0, maxOverload: 1.25, eff: 97.0, price: 1150 }
+    { id: 'inv_huawei_5k', brand: 'Huawei', model: 'SUN2000-5KTL-L1', kw: 5.0, phases: 1, vAcNom: 230, type: 'Monofásico Híbrido (1F+N)', mppt: 2, inputsPerMppt: 1, vDcMax: 600, vMpptMin: 90, vMpptMax: 560, vMpptNomMin: 180, vMpptNomMax: 480, vStart: 100, batterySupported: true, vBatNom: 380, vBatMin: 350, vBatMax: 560, iMaxOperA: 12.5, iMaxScA: 18.0, maxOverload: 1.30, eff: 98.4, price: 1080 },
+    { id: 'inv_huawei_10k', brand: 'Huawei', model: 'SUN2000-10KTL-M1', kw: 10.0, phases: 3, vAcNom: 400, type: 'Trifásico Híbrido (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1100, vMpptMin: 140, vMpptMax: 980, vMpptNomMin: 320, vMpptNomMax: 800, vStart: 200, batterySupported: true, vBatNom: 600, vBatMin: 600, vBatMax: 980, iMaxOperA: 26.0, iMaxScA: 30.0, maxOverload: 1.35, eff: 98.6, price: 1750 },
+    { id: 'inv_huawei_15k', brand: 'Huawei', model: 'SUN2000-15KTL-M2', kw: 15.0, phases: 3, vAcNom: 400, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1080, vMpptMin: 160, vMpptMax: 950, vMpptNomMin: 380, vMpptNomMax: 800, vStart: 200, batterySupported: false, iMaxOperA: 22.0, iMaxScA: 30.0, maxOverload: 1.35, eff: 98.65, price: 1950 },
+    { id: 'inv_sungrow_15k', brand: 'Sungrow', model: 'SG15RT', kw: 15.0, phases: 3, vAcNom: 400, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1100, vMpptMin: 160, vMpptMax: 1000, vMpptNomMin: 350, vMpptNomMax: 850, vStart: 180, batterySupported: false, iMaxOperA: 25.0, iMaxScA: 32.0, maxOverload: 1.35, eff: 98.5, price: 1680 },
+    { id: 'inv_huawei_20k', brand: 'Huawei', model: 'SUN2000-20KTL-M2', kw: 20.0, phases: 3, vAcNom: 400, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1080, vMpptMin: 160, vMpptMax: 950, vMpptNomMin: 380, vMpptNomMax: 800, vStart: 200, batterySupported: false, iMaxOperA: 22.0, iMaxScA: 30.0, maxOverload: 1.35, eff: 98.65, price: 2150 },
+    { id: 'inv_fronius_6k', brand: 'Fronius', model: 'Primo GEN24 6.0 Plus', kw: 6.0, phases: 1, vAcNom: 230, type: 'Monofásico Híbrido (1F+N)', mppt: 2, inputsPerMppt: 1, vDcMax: 1000, vMpptMin: 65, vMpptMax: 800, vMpptNomMin: 210, vMpptNomMax: 800, vStart: 80, batterySupported: true, vBatNom: 320, vBatMin: 150, vBatMax: 455, iMaxOperA: 16.0, iMaxScA: 22.0, maxOverload: 1.25, eff: 97.6, price: 1950 },
+    { id: 'inv_sungrow_10k', brand: 'Sungrow', model: 'SG10RT', kw: 10.0, phases: 3, vAcNom: 400, type: 'Trifásico Red (3F+N)', mppt: 2, inputsPerMppt: 2, vDcMax: 1100, vMpptMin: 160, vMpptMax: 1000, vMpptNomMin: 350, vMpptNomMax: 850, vStart: 180, batterySupported: false, iMaxOperA: 25.0, iMaxScA: 32.0, maxOverload: 1.30, eff: 98.5, price: 1450 },
+    { id: 'inv_kostal_8k', brand: 'Kostal', model: 'PLENTICORE plus 8.5', kw: 8.5, phases: 3, vAcNom: 400, type: 'Trifásico Híbrido (3 MPPT)', mppt: 3, inputsPerMppt: 1, vDcMax: 1000, vMpptMin: 120, vMpptMax: 900, vMpptNomMin: 290, vMpptNomMax: 720, vStart: 150, batterySupported: true, vBatNom: 400, vBatMin: 120, vBatMax: 650, iMaxOperA: 13.0, iMaxScA: 24.0, maxOverload: 1.25, eff: 97.5, price: 1820 },
+    { id: 'inv_sma_5k', brand: 'SMA', model: 'Sunny Boy 5.0', kw: 5.0, phases: 1, vAcNom: 230, type: 'Monofásico Red (1F+N)', mppt: 2, inputsPerMppt: 1, vDcMax: 600, vMpptMin: 100, vMpptMax: 550, vMpptNomMin: 175, vMpptNomMax: 480, vStart: 125, batterySupported: false, iMaxOperA: 12.0, iMaxScA: 15.0, maxOverload: 1.25, eff: 97.0, price: 1150 }
   ],
   batteries: [
-    { id: 'bat_none', brand: 'Ninguna', model: 'Sin Almacenamiento (0 kWh)', kwh: 0, type: 'Directo Red', price: 0 },
-    { id: 'bat_huawei_5k', brand: 'Huawei', model: 'LUNA2000-5-S0 (5 kWh)', kwh: 5.0, type: 'LFP Alto Voltaje', price: 2400 },
-    { id: 'bat_huawei_10k', brand: 'Huawei', model: 'LUNA2000-10-S0 (10 kWh)', kwh: 10.0, type: 'LFP Alto Voltaje', price: 4200 },
-    { id: 'bat_huawei_15k', brand: 'Huawei', model: 'LUNA2000-15-S0 (15 kWh)', kwh: 15.0, type: 'LFP Alto Voltaje', price: 6100 },
-    { id: 'bat_byd_hvs_10', brand: 'BYD', model: 'Battery-Box Premium HVS 10.2', kwh: 10.24, type: 'LFP Modular Alto Voltaje', price: 4350 },
-    { id: 'bat_enphase_5p', brand: 'Enphase', model: 'IQ Battery 5P (5 kWh AC)', kwh: 5.0, type: 'LFP AC Integrada', price: 3100 }
+    { id: 'bat_none', brand: 'Ninguna', model: 'Sin Almacenamiento (0 kWh)', kwh: 0, type: 'Directo Red', coupling: 'none', vBatClass: 'NONE', vBatNom: 0, vBatMin: 0, vBatMax: 0, price: 0 },
+    { id: 'bat_huawei_5k', brand: 'Huawei', model: 'LUNA2000-5-S0 (5 kWh)', kwh: 5.0, type: 'LFP Alto Voltaje', coupling: 'dc', vBatClass: 'HV', vBatNom: 360, vBatMin: 350, vBatMax: 980, price: 2400 },
+    { id: 'bat_huawei_10k', brand: 'Huawei', model: 'LUNA2000-10-S0 (10 kWh)', kwh: 10.0, type: 'LFP Alto Voltaje', coupling: 'dc', vBatClass: 'HV', vBatNom: 360, vBatMin: 350, vBatMax: 980, price: 4200 },
+    { id: 'bat_huawei_15k', brand: 'Huawei', model: 'LUNA2000-15-S0 (15 kWh)', kwh: 15.0, type: 'LFP Alto Voltaje', coupling: 'dc', vBatClass: 'HV', vBatNom: 360, vBatMin: 350, vBatMax: 980, price: 6100 },
+    { id: 'bat_byd_hvs_10', brand: 'BYD', model: 'Battery-Box Premium HVS 10.2', kwh: 10.24, type: 'LFP Modular Alto Voltaje', coupling: 'dc', vBatClass: 'HV', vBatNom: 409, vBatMin: 320, vBatMax: 460, price: 4350 },
+    { id: 'bat_enphase_5p', brand: 'Enphase', model: 'IQ Battery 5P (5 kWh AC)', kwh: 5.0, type: 'LFP AC Integrada', coupling: 'ac', vBatClass: 'AC', vAcNom: 230, vBatNom: 230, vBatMin: 207, vBatMax: 253, price: 3100 }
   ],
   microinverters: [
-    { id: 'mlpe_enphase_iq8', brand: 'Enphase', model: 'IQ8HC Microinversor (1 módulo)', kw: 0.384, type: 'Microinversor 1-en-1', price: 125 },
-    { id: 'mlpe_hoymiles_800', brand: 'Hoymiles', model: 'HMS-800-2T (2 módulos)', kw: 0.800, type: 'Microinversor 2-en-1', price: 175 },
-    { id: 'mlpe_solaredge_s500', brand: 'SolarEdge', model: 'Optimizador DC S500B', kw: 0.500, type: 'Optimizador DC', price: 65 },
-    { id: 'mlpe_generic_95', brand: 'Genérico MLPE', model: 'Microinversor / Optimizador Estándar', kw: 0.450, type: 'MLPE 1-en-1', price: 95 }
+    { id: 'mlpe_enphase_iq8', brand: 'Enphase', model: 'IQ8HC Microinversor (1 módulo)', kw: 0.384, type: 'Microinversor 1-en-1', vDcMax: 60, vMpptMin: 29.5, vMpptMax: 45, vStart: 22, vAcNom: 230, price: 125 },
+    { id: 'mlpe_hoymiles_800', brand: 'Hoymiles', model: 'HMS-800-2T (2 módulos)', kw: 0.800, type: 'Microinversor 2-en-1', vDcMax: 65, vMpptMin: 16, vMpptMax: 60, vStart: 22, vAcNom: 230, price: 175 },
+    { id: 'mlpe_solaredge_s500', brand: 'SolarEdge', model: 'Optimizador DC S500B', kw: 0.500, type: 'Optimizador DC', vDcMax: 125, vMpptMin: 12.5, vMpptMax: 105, vStart: 12.5, vOutNom: 400, price: 65 },
+    { id: 'mlpe_generic_95', brand: 'Genérico MLPE', model: 'Microinversor / Optimizador Estándar', kw: 0.450, type: 'MLPE 1-en-1', vDcMax: 60, vMpptMin: 18, vMpptMax: 55, vStart: 22, vAcNom: 230, price: 95 }
   ],
   electricalPanels: [
     { id: 'panel_dc_1mppt', brand: 'Schneider / Dehn', model: 'Cuadro DC 1-MPPT (1000V SPD II + Secc. 25A)', type: 'Protección DC', price: 165, mppt: 1, vMax: 1000 },
     { id: 'panel_dc_2mppt', brand: 'Schneider / Dehn', model: 'Cuadro DC 2-MPPT (1000V 2x SPD II + 2x Secc. 25A)', type: 'Protección DC', price: 245, mppt: 2, vMax: 1000 },
     { id: 'panel_dc_combiner_4str', brand: 'Weidmüller / ABB', model: 'Combiner Box DC 4-Strings (Fusibles gPV 15A + SPD II)', type: 'Combiner Box', price: 340, mppt: 2, vMax: 1000 },
-    { id: 'panel_ac_mono_25a', brand: 'Hager / Schneider', model: 'Cuadro General AC 1F (IGA 25A + Dif SI 30mA + SPD II)', type: 'Cuadro AC / CGBT', price: 185, amps: 25, phases: 1 },
-    { id: 'panel_ac_mono_40a', brand: 'Hager / Schneider', model: 'Cuadro General AC 1F (IGA 40A + Dif SI 30mA + SPD II)', type: 'Cuadro AC / CGBT', price: 215, amps: 40, phases: 1 },
-    { id: 'panel_ac_tri_25a', brand: 'Hager / Schneider', model: 'Cuadro General AC 3F (IGA 4P 25A + Dif SI 4P + SPD II)', type: 'Cuadro AC / CGBT', price: 295, amps: 25, phases: 3 },
-    { id: 'panel_ac_tri_40a', brand: 'Hager / Schneider', model: 'Cuadro General AC 3F (IGA 4P 40A + Dif SI 4P + SPD II)', type: 'Cuadro AC / CGBT', price: 360, amps: 40, phases: 3 }
+    { id: 'panel_ac_mono_25a', brand: 'Hager / Schneider', model: 'Cuadro General AC 1F (IGA 25A + Dif SI 30mA + SPD II)', type: 'Cuadro AC / CGBT', price: 185, amps: 25, phases: 1, vAcNom: 230 },
+    { id: 'panel_ac_mono_40a', brand: 'Hager / Schneider', model: 'Cuadro General AC 1F (IGA 40A + Dif SI 30mA + SPD II)', type: 'Cuadro AC / CGBT', price: 215, amps: 40, phases: 1, vAcNom: 230 },
+    { id: 'panel_ac_tri_25a', brand: 'Hager / Schneider', model: 'Cuadro General AC 3F (IGA 4P 25A + Dif SI 4P + SPD II)', type: 'Cuadro AC / CGBT', price: 295, amps: 25, phases: 3, vAcNom: 400 },
+    { id: 'panel_ac_tri_40a', brand: 'Hager / Schneider', model: 'Cuadro General AC 3F (IGA 4P 40A + Dif SI 4P + SPD II)', type: 'Cuadro AC / CGBT', price: 360, amps: 40, phases: 3, vAcNom: 400 }
   ],
   cables: [
-    { id: 'cable_dc_zzf_4', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 4 mm² Cu', type: 'Cable Solar DC', pricePerMeter: 1.45, sec: 4 },
-    { id: 'cable_dc_zzf_6', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 6 mm² Cu', type: 'Cable Solar DC', pricePerMeter: 1.85, sec: 6 },
-    { id: 'cable_dc_zzf_10', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 10 mm² Cu', type: 'Cable Solar DC', pricePerMeter: 2.90, sec: 10 },
-    { id: 'cable_dc_zzf_16', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 16 mm² Cu', type: 'Cable Solar DC', pricePerMeter: 4.20, sec: 16 },
-    { id: 'cable_ac_rvk_3g6', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 3G6 mm² Cu (1F)', type: 'Cable Evacuación AC Monofásico', pricePerMeter: 2.40, sec: 6 },
-    { id: 'cable_ac_rvk_3g10', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 3G10 mm² Cu (1F)', type: 'Cable Evacuación AC Monofásico', pricePerMeter: 3.80, sec: 10 },
-    { id: 'cable_ac_rvk_5g6', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 5G6 mm² Cu (3F)', type: 'Cable Evacuación AC Trifásico', pricePerMeter: 4.10, sec: 6 },
-    { id: 'cable_ac_rvk_5g10', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 5G10 mm² Cu (3F)', type: 'Cable Evacuación AC Trifásico', pricePerMeter: 6.20, sec: 10 },
-    { id: 'cable_ac_rvk_5g16', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 5G16 mm² Cu (3F)', type: 'Cable Evacuación AC Trifásico', pricePerMeter: 8.90, sec: 16 }
+    { id: 'cable_dc_zzf_4', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 4 mm² Cu', type: 'Cable Solar DC', vMaxDc: 1500, pricePerMeter: 1.45, sec: 4 },
+    { id: 'cable_dc_zzf_6', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 6 mm² Cu', type: 'Cable Solar DC', vMaxDc: 1500, pricePerMeter: 1.85, sec: 6 },
+    { id: 'cable_dc_zzf_10', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 10 mm² Cu', type: 'Cable Solar DC', vMaxDc: 1500, pricePerMeter: 2.90, sec: 10 },
+    { id: 'cable_dc_zzf_16', brand: 'Prysmian / Top Cable', model: 'Solar ZZ-F 1500V 16 mm² Cu', type: 'Cable Solar DC', vMaxDc: 1500, pricePerMeter: 4.20, sec: 16 },
+    { id: 'cable_ac_rvk_3g6', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 3G6 mm² Cu (1F)', type: 'Cable Evacuación AC Monofásico', vMaxAc: 1000, phases: 1, pricePerMeter: 2.40, sec: 6 },
+    { id: 'cable_ac_rvk_3g10', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 3G10 mm² Cu (1F)', type: 'Cable Evacuación AC Monofásico', vMaxAc: 1000, phases: 1, pricePerMeter: 3.80, sec: 10 },
+    { id: 'cable_ac_rvk_5g6', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 5G6 mm² Cu (3F)', type: 'Cable Evacuación AC Trifásico', vMaxAc: 1000, phases: 3, pricePerMeter: 4.10, sec: 6 },
+    { id: 'cable_ac_rvk_5g10', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 5G10 mm² Cu (3F)', type: 'Cable Evacuación AC Trifásico', vMaxAc: 1000, phases: 3, pricePerMeter: 6.20, sec: 10 },
+    { id: 'cable_ac_rvk_5g16', brand: 'General Cable / Miguelez', model: 'RV-K 0.6/1kV 5G16 mm² Cu (3F)', type: 'Cable Evacuación AC Trifásico', vMaxAc: 1000, phases: 3, pricePerMeter: 8.90, sec: 16 }
   ]
 };
 
@@ -7348,6 +7348,21 @@ let equipmentCatalog = loadEquipmentCatalog();
 window.equipmentCatalog = equipmentCatalog;
 window.DEFAULT_EQUIPMENT_CATALOG = DEFAULT_EQUIPMENT_CATALOG;
 let currentCatalogTab = 'modules';
+
+function _hydrateVoltageFieldsFromDefault(list, defList, keys) {
+  if (!Array.isArray(list) || !Array.isArray(defList)) return;
+  const byId = new Map(defList.map(item => [item.id, item]));
+  list.forEach(item => {
+    if (!item || typeof item !== 'object') return;
+    const def = byId.get(item.id);
+    if (!def) return;
+    keys.forEach(k => {
+      if (item[k] === undefined && def[k] !== undefined) {
+        item[k] = def[k];
+      }
+    });
+  });
+}
 
 function loadEquipmentCatalog() {
   try {
@@ -7362,22 +7377,28 @@ function loadEquipmentCatalog() {
             inverters.push(defInv);
           }
         });
-      } else {
-        // Hidratación suave de campos electrotécnicos nuevos si vienen de una versión previa
-        inverters.forEach(inv => {
-          if (inv.iMaxOperA === undefined) inv.iMaxOperA = inv.iMaxScA ? Math.round((inv.iMaxScA * 0.75) * 10) / 10 : 15.0;
-          if (inv.inputsPerMppt === undefined) inv.inputsPerMppt = (inv.kw && inv.kw >= 8.0) ? 2 : 1;
-          if (inv.vStart === undefined) inv.vStart = inv.vMpptMin ? Math.round(inv.vMpptMin * 1.1) : 120;
-        });
       }
-      return {
-        modules: Array.isArray(parsed.modules) && parsed.modules.length > 0 ? parsed.modules : DEFAULT_EQUIPMENT_CATALOG.modules,
-        inverters: inverters,
-        batteries: Array.isArray(parsed.batteries) && parsed.batteries.length > 0 ? parsed.batteries : DEFAULT_EQUIPMENT_CATALOG.batteries,
-        microinverters: Array.isArray(parsed.microinverters) && parsed.microinverters.length > 0 ? parsed.microinverters : DEFAULT_EQUIPMENT_CATALOG.microinverters,
-        electricalPanels: Array.isArray(parsed.electricalPanels) && parsed.electricalPanels.length > 0 ? parsed.electricalPanels : DEFAULT_EQUIPMENT_CATALOG.electricalPanels,
-        cables: Array.isArray(parsed.cables) && parsed.cables.length > 0 ? parsed.cables : DEFAULT_EQUIPMENT_CATALOG.cables
-      };
+      // Hidratación suave de campos electrotécnicos y tensiones de trabajo si vienen de una versión previa
+      _hydrateVoltageFieldsFromDefault(inverters, DEFAULT_EQUIPMENT_CATALOG.inverters, ['vAcNom', 'batterySupported', 'vBatNom', 'vBatMin', 'vBatMax', 'vMpptNomMin', 'vMpptNomMax', 'vStart']);
+      inverters.forEach(inv => {
+        if (inv.iMaxOperA === undefined) inv.iMaxOperA = inv.iMaxScA ? Math.round((inv.iMaxScA * 0.75) * 10) / 10 : 15.0;
+        if (inv.inputsPerMppt === undefined) inv.inputsPerMppt = (inv.kw && inv.kw >= 8.0) ? 2 : 1;
+        if (inv.vStart === undefined) inv.vStart = inv.vMpptMin ? Math.round(inv.vMpptMin * 1.1) : 120;
+        if (inv.vAcNom === undefined) inv.vAcNom = inv.phases === 3 ? 400 : 230;
+      });
+      const modules = Array.isArray(parsed.modules) && parsed.modules.length > 0 ? parsed.modules : DEFAULT_EQUIPMENT_CATALOG.modules;
+      const batteries = Array.isArray(parsed.batteries) && parsed.batteries.length > 0 ? parsed.batteries : DEFAULT_EQUIPMENT_CATALOG.batteries;
+      const microinverters = Array.isArray(parsed.microinverters) && parsed.microinverters.length > 0 ? parsed.microinverters : DEFAULT_EQUIPMENT_CATALOG.microinverters;
+      const electricalPanels = Array.isArray(parsed.electricalPanels) && parsed.electricalPanels.length > 0 ? parsed.electricalPanels : DEFAULT_EQUIPMENT_CATALOG.electricalPanels;
+      const cables = Array.isArray(parsed.cables) && parsed.cables.length > 0 ? parsed.cables : DEFAULT_EQUIPMENT_CATALOG.cables;
+
+      _hydrateVoltageFieldsFromDefault(modules, DEFAULT_EQUIPMENT_CATALOG.modules, ['vMaxSystem']);
+      _hydrateVoltageFieldsFromDefault(batteries, DEFAULT_EQUIPMENT_CATALOG.batteries, ['coupling', 'vBatClass', 'vAcNom', 'vBatNom', 'vBatMin', 'vBatMax']);
+      _hydrateVoltageFieldsFromDefault(microinverters, DEFAULT_EQUIPMENT_CATALOG.microinverters, ['vDcMax', 'vMpptMin', 'vMpptMax', 'vStart', 'vAcNom', 'vOutNom']);
+      _hydrateVoltageFieldsFromDefault(electricalPanels, DEFAULT_EQUIPMENT_CATALOG.electricalPanels, ['vMax', 'vAcNom']);
+      _hydrateVoltageFieldsFromDefault(cables, DEFAULT_EQUIPMENT_CATALOG.cables, ['vMaxDc', 'vMaxAc', 'phases']);
+
+      return { modules, inverters, batteries, microinverters, electricalPanels, cables };
     }
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_EQUIPMENT_CATALOG));

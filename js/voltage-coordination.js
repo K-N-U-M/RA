@@ -1,0 +1,556 @@
+/**
+ * ============================================================================
+ * ⚡ VOLTAGE COORDINATION ENGINE (SSOT) — PROYECTO RA
+ * ============================================================================
+ * Valida la coordinación integral de tensiones de trabajo entre todos los
+ * equipos de la instalación fotovoltaica según IEC 62548 y REBT ITC-BT-40:
+ *   1. Cadena DC en frío vs eslabón más débil (módulo, inversor, cuadro DC, cable)
+ *   2. Arranque (Vstart), ventana MPPT operativa y ventana MPPT nominal a plena carga
+ *   3. Compatibilidad de tensión Batería ↔ Inversor (DC LV/HV y acoplamiento AC)
+ *   4. Compatibilidad Módulo ↔ Microinversor / Optimizador (MLPE)
+ *   5. Coherencia de tensión nominal AC (230V 1F / 400V 3F), cuadro AC y cable RV-K
+ * ============================================================================
+ */
+(function(root) {
+  'use strict';
+
+  function _num(v, fallback) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  }
+
+  function _esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function _inferBatteryCoupling(bat) {
+    if (!bat) return 'none';
+    if (bat.coupling) return String(bat.coupling).toLowerCase();
+    const txt = ((bat.type || '') + ' ' + (bat.model || '')).toLowerCase();
+    if (/\bac\b|enphase|iq battery/.test(txt)) return 'ac';
+    return 'dc';
+  }
+
+  function _inferBatteryVoltageRange(bat) {
+    if (!bat) return null;
+    const coupling = _inferBatteryCoupling(bat);
+    if (coupling === 'ac') {
+      const vAc = _num(bat.vAcNom || bat.vBatNom, 230);
+      return { coupling: 'ac', vClass: 'AC', vNom: vAc, vMin: _num(bat.vBatMin, Math.round(vAc * 0.9)), vMax: _num(bat.vBatMax, Math.round(vAc * 1.1)) };
+    }
+    const txt = ((bat.type || '') + ' ' + (bat.model || '')).toLowerCase();
+    const isLv = bat.vBatClass === 'LV' || /48\s*v|51\.?2\s*v|bajo\s*voltaje|\blv\b/.test(txt);
+    if (bat.vBatMin && bat.vBatMax) {
+      return {
+        coupling: 'dc',
+        vClass: bat.vBatClass || (bat.vBatMax <= 80 ? 'LV' : 'HV'),
+        vNom: _num(bat.vBatNom, Math.round((bat.vBatMin + bat.vBatMax) / 2)),
+        vMin: Number(bat.vBatMin),
+        vMax: Number(bat.vBatMax)
+      };
+    }
+    if (isLv) {
+      return { coupling: 'dc', vClass: 'LV', vNom: 51.2, vMin: 40, vMax: 60 };
+    }
+    return { coupling: 'dc', vClass: 'HV', vNom: 380, vMin: 200, vMax: 600 };
+  }
+
+  function _inferInverterBatteryPort(inv) {
+    if (!inv) return { supported: false };
+    if (inv.batterySupported === false) return { supported: false };
+    if (inv.vBatMin && inv.vBatMax) {
+      return {
+        supported: true,
+        vClass: inv.vBatMax <= 80 ? 'LV' : 'HV',
+        vNom: _num(inv.vBatNom, Math.round((inv.vBatMin + inv.vBatMax) / 2)),
+        vMin: Number(inv.vBatMin),
+        vMax: Number(inv.vBatMax)
+      };
+    }
+    const txt = ((inv.type || '') + ' ' + (inv.model || '')).toLowerCase();
+    const isHybrid = /h[ií]brido|hybrid|gen24|plenticore|-l1|-m1|sh\d|goodwe.*et|deye|victron/.test(txt);
+    if (!isHybrid) return { supported: false };
+    if (/48\s*v|deye|victron|lv/.test(txt)) {
+      return { supported: true, vClass: 'LV', vNom: 48, vMin: 40, vMax: 60 };
+    }
+    return { supported: true, vClass: 'HV', vNom: 380, vMin: 150, vMax: 600 };
+  }
+
+  /**
+   * Evalúa la coordinación integral de tensiones de trabajo del proyecto.
+   * @param {Object} ctx Contexto eléctrico y equipos activos
+   * @returns {Object} Reporte { status, errors, warnings, checks, weakestDcLimitV, weakestDcElement }
+   */
+  function evaluate(ctx) {
+    const c = ctx || {};
+    const topology = c.topology || (c.isMicroinverter ? 'microinverter' : 'inverter');
+    const isMicro = topology === 'microinverter';
+    const isOptimizer = topology === 'optimizer';
+
+    const mod = c.mod || {};
+    const inv = c.inv || {};
+    const mlpe = c.micro || c.mlpe || {};
+    const bat = c.battery || null;
+    const dcPanel = c.dcPanel || null;
+    const acPanel = c.acPanel || null;
+    const dcCable = c.dcCable || null;
+    const acCable = c.acCable || null;
+
+    const modsPerString = Math.max(1, Number(c.modsPerString) || 1);
+    const minModsInStrings = Math.max(1, Number(c.minModsInStrings) || modsPerString);
+
+    const Voc_cold_mod = _num(c.Voc_cold, _num(mod.voc, 45) * 1.10);
+    const Vmp_hot_mod = _num(c.Vmp_hot, _num(mod.vmp, 36) * 0.86);
+    const Vmp_cold_mod = _num(c.Vmp_cold, _num(mod.vmp, 36) * 1.09);
+
+    const Voc_str_max = _num(c.Voc_str_max, Voc_cold_mod * modsPerString);
+    const Vmp_str_hot = _num(c.Vmp_str_hot, Vmp_hot_mod * minModsInStrings);
+    const Vmp_str_cold = _num(c.Vmp_str_cold, Vmp_cold_mod * modsPerString);
+
+    const errors = [];
+    const warnings = [];
+    const checks = [];
+
+    let weakestDcLimitV = null;
+    let weakestDcElement = null;
+
+    function addCheck(equipment, parameter, projectVal, limitVal, status, detail) {
+      checks.push({ equipment, parameter, projectVal, limitVal, status, detail });
+      if (status === 'error') errors.push(detail);
+      else if (status === 'warning') warnings.push(detail);
+    }
+
+    // 1. MÓDULO FV — TENSIÓN MÁXIMA DE SISTEMA (IEC 61730)
+    const modVMaxSys = _num(mod.vMaxSystem || mod.vMaxDc || mod.maxSystemVoltage, 1000);
+    const dcPeakV = isMicro ? Voc_cold_mod : Voc_str_max;
+    if (dcPeakV > modVMaxSys) {
+      addCheck(
+        'Módulo FV',
+        'Tensión máx. sistema (IEC)',
+        `${dcPeakV.toFixed(1)} V`,
+        `≤ ${modVMaxSys} V DC`,
+        'error',
+        `La tensión en frío (${dcPeakV.toFixed(1)} V) supera la tensión máxima de sistema certificada del módulo (${modVMaxSys} V DC).`
+      );
+    } else {
+      addCheck(
+        'Módulo FV',
+        'Tensión máx. sistema (IEC)',
+        `${dcPeakV.toFixed(1)} V`,
+        `≤ ${modVMaxSys} V DC`,
+        'ok',
+        `Aislamiento del módulo conforme (${dcPeakV.toFixed(1)} V ≤ ${modVMaxSys} V).`
+      );
+    }
+
+    // 2. INVERSOR / MICROINVERSOR / OPTIMIZADOR
+    if (isMicro) {
+      const mlpeVMax = _num(mlpe.vDcMax || mlpe.vMax, 60);
+      const mlpeMpptMin = _num(mlpe.vMpptMin, 16);
+      const mlpeMpptMax = _num(mlpe.vMpptMax, 55);
+      const mlpeStart = _num(mlpe.vStart, 22);
+
+      weakestDcLimitV = Math.min(modVMaxSys, mlpeVMax);
+      weakestDcElement = mlpeVMax <= modVMaxSys ? 'Microinversor' : 'Módulo FV';
+
+      if (Voc_cold_mod > mlpeVMax) {
+        addCheck(
+          'Microinversor',
+          'Tensión máx. DC en frío',
+          `${Voc_cold_mod.toFixed(1)} V`,
+          `≤ ${mlpeVMax} V DC`,
+          'error',
+          `Voc del módulo en frío (${Voc_cold_mod.toFixed(1)} V) supera la tensión máxima de entrada del microinversor (${mlpeVMax} V DC). Riesgo destructivo.`
+        );
+      } else {
+        addCheck(
+          'Microinversor',
+          'Tensión máx. DC en frío',
+          `${Voc_cold_mod.toFixed(1)} V`,
+          `≤ ${mlpeVMax} V DC`,
+          'ok',
+          `Entrada DC del microinversor segura (${Voc_cold_mod.toFixed(1)} V ≤ ${mlpeVMax} V).`
+        );
+      }
+
+      if (Vmp_hot_mod < mlpeMpptMin || Vmp_cold_mod > mlpeMpptMax) {
+        addCheck(
+          'Microinversor',
+          'Ventana MPPT unitaria',
+          `${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V`,
+          `${mlpeMpptMin}–${mlpeMpptMax} V`,
+          'warning',
+          `El rango Vmp del módulo (${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V) rebasa parcialmente la ventana MPPT del microinversor (${mlpeMpptMin}–${mlpeMpptMax} V).`
+        );
+      } else {
+        addCheck(
+          'Microinversor',
+          'Ventana MPPT y arranque',
+          `${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V`,
+          `${mlpeMpptMin}–${mlpeMpptMax} V (Vstart ${mlpeStart} V)`,
+          'ok',
+          `Ventana MPPT y arranque (${mlpeStart} V) óptimos para el módulo.`
+        );
+      }
+    } else {
+      const invVMax = _num(inv.vDcMax || inv.vMax || c.V_max_inv, 1000);
+      const invMpptMin = _num(inv.vMpptMin || c.V_mppt_min, 160);
+      const invMpptMax = _num(inv.vMpptMax || c.V_mppt_max, 850);
+      const invStart = _num(inv.vStart, Math.round(invMpptMin * 1.15));
+      const invNomMin = _num(inv.vMpptNomMin, 0);
+      const invNomMax = _num(inv.vMpptNomMax, 0);
+
+      // 2a. Optimizador DC por módulo si topología = optimizer
+      if (isOptimizer) {
+        const optVMax = _num(mlpe.vDcMax || mlpe.vMax, 125);
+        if (Voc_cold_mod > optVMax) {
+          addCheck(
+            'Optimizador DC',
+            'Tensión máx. entrada módulo',
+            `${Voc_cold_mod.toFixed(1)} V`,
+            `≤ ${optVMax} V DC`,
+            'error',
+            `Voc del módulo en frío (${Voc_cold_mod.toFixed(1)} V) supera el límite del optimizador DC (${optVMax} V).`
+          );
+        } else {
+          addCheck(
+            'Optimizador DC',
+            'Tensión máx. entrada módulo',
+            `${Voc_cold_mod.toFixed(1)} V`,
+            `≤ ${optVMax} V DC`,
+            'ok',
+            `Entrada unitaria del optimizador conforme (${Voc_cold_mod.toFixed(1)} V ≤ ${optVMax} V).`
+          );
+        }
+      }
+
+      // 2b. Límite destructivo del inversor
+      if (Voc_str_max > invVMax) {
+        addCheck(
+          'Inversor FV',
+          'Tensión máx. DC en frío',
+          `${Voc_str_max.toFixed(1)} V`,
+          `≤ ${invVMax} V DC`,
+          'error',
+          `Voc de cadena en frío (${Voc_str_max.toFixed(1)} V) supera la tensión máxima absoluta del inversor (${invVMax} V DC). Riesgo de destrucción.`
+        );
+      } else {
+        addCheck(
+          'Inversor FV',
+          'Tensión máx. DC en frío',
+          `${Voc_str_max.toFixed(1)} V`,
+          `≤ ${invVMax} V DC`,
+          'ok',
+          `Tensión en frío segura frente al inversor (${Voc_str_max.toFixed(1)} V ≤ ${invVMax} V).`
+        );
+      }
+
+      // 2c. Ventana MPPT operativa + Tensión de arranque (Vstart)
+      if (Vmp_str_hot < invMpptMin) {
+        addCheck(
+          'Inversor FV',
+          'Ventana MPPT mínima (caliente)',
+          `${Vmp_str_hot.toFixed(1)} V`,
+          `≥ ${invMpptMin} V DC`,
+          'error',
+          `Vmp de cadena en caliente (${Vmp_str_hot.toFixed(1)} V) cae por debajo del mínimo MPPT del inversor (${invMpptMin} V). Añade módulos por string.`
+        );
+      } else if (Vmp_str_hot < invStart) {
+        addCheck(
+          'Inversor FV',
+          'Tensión de arranque (Vstart)',
+          `${Vmp_str_hot.toFixed(1)} V`,
+          `≥ ${invStart} V DC`,
+          'warning',
+          `Vmp de cadena en caliente (${Vmp_str_hot.toFixed(1)} V) queda por debajo de la tensión de arranque del inversor (${invStart} V); puede sufrir arranques tardíos.`
+        );
+      } else {
+        addCheck(
+          'Inversor FV',
+          'Arranque y MPPT operativo',
+          `${Vmp_str_hot.toFixed(1)}–${Vmp_str_cold.toFixed(1)} V`,
+          `${invMpptMin}–${invMpptMax} V (Vstart ${invStart} V)`,
+          'ok',
+          `Cadena dentro de ventana MPPT operativa y por encima de arranque (${invStart} V).`
+        );
+      }
+
+      // 2d. Ventana MPPT nominal a plena carga (rendimiento / derating)
+      if (invNomMin > 0 && invNomMax > 0) {
+        if (Vmp_str_hot < invNomMin || Vmp_str_cold > invNomMax) {
+          addCheck(
+            'Inversor FV',
+            'Ventana MPPT plena carga',
+            `${Vmp_str_hot.toFixed(1)}–${Vmp_str_cold.toFixed(1)} V`,
+            `${invNomMin}–${invNomMax} V`,
+            'warning',
+            `La tensión de trabajo (${Vmp_str_hot.toFixed(1)}–${Vmp_str_cold.toFixed(1)} V) sale del rango MPPT a plena potencia (${invNomMin}–${invNomMax} V); posible ligera pérdida de rendimiento o recorte térmico.`
+          );
+        } else {
+          addCheck(
+            'Inversor FV',
+            'Ventana MPPT plena carga',
+            `${Vmp_str_hot.toFixed(1)}–${Vmp_str_cold.toFixed(1)} V`,
+            `${invNomMin}–${invNomMax} V`,
+            'ok',
+            `Trabajo óptimo dentro de la ventana MPPT nominal a plena carga.`
+          );
+        }
+      }
+
+      // 3. CUADRO DE PROTECCIONES DC Y CABLE SOLAR DC (ESLABÓN MÁS DÉBIL)
+      const dcPanelVMax = _num(dcPanel && (dcPanel.vMax || dcPanel.vDcMax), 1000);
+      const dcCableVMax = _num(dcCable && (dcCable.vMaxDc || dcCable.vMax), 1500);
+
+      const candidates = [
+        { name: 'Módulo FV', v: modVMaxSys },
+        { name: 'Inversor FV', v: invVMax },
+        { name: 'Cuadro DC / SPD', v: dcPanelVMax },
+        { name: 'Cable Solar DC', v: dcCableVMax }
+      ];
+      candidates.sort((a, b) => a.v - b.v);
+      weakestDcLimitV = candidates[0].v;
+      weakestDcElement = candidates[0].name;
+
+      if (Voc_str_max > dcPanelVMax) {
+        addCheck(
+          'Cuadro DC / SPD',
+          'Tensión máx. protecciones DC',
+          `${Voc_str_max.toFixed(1)} V`,
+          `≤ ${dcPanelVMax} V DC`,
+          'error',
+          `Voc de cadena en frío (${Voc_str_max.toFixed(1)} V) supera el aislamiento del Cuadro DC / SPD (${dcPanelVMax} V). Se requieren protecciones de 1100–1500 V DC.`
+        );
+      } else {
+        addCheck(
+          'Cuadro DC / SPD',
+          'Tensión máx. protecciones DC',
+          `${Voc_str_max.toFixed(1)} V`,
+          `≤ ${dcPanelVMax} V DC`,
+          'ok',
+          `Protecciones DC y descargadores SPD conformes (${Voc_str_max.toFixed(1)} V ≤ ${dcPanelVMax} V).`
+        );
+      }
+
+      if (Voc_str_max > dcCableVMax) {
+        addCheck(
+          'Cable Solar DC',
+          'Tensión asignada aislamiento',
+          `${Voc_str_max.toFixed(1)} V`,
+          `≤ ${dcCableVMax} V DC`,
+          'error',
+          `Voc en frío (${Voc_str_max.toFixed(1)} V) supera la tensión asignada del cable DC (${dcCableVMax} V).`
+        );
+      } else {
+        addCheck(
+          'Cable Solar DC',
+          'Tensión asignada aislamiento',
+          `${Voc_str_max.toFixed(1)} V`,
+          `≤ ${dcCableVMax} V DC`,
+          'ok',
+          `Cable solar ZZ-F conforme (${Voc_str_max.toFixed(1)} V ≤ ${dcCableVMax} V DC).`
+        );
+      }
+    }
+
+    // 4. COMPATIBILIDAD BATERÍA ↔ INVERSOR
+    if (bat && bat.id !== 'bat_none' && (_num(bat.kwh, 0) > 0 || _num(bat.vBatNom, 0) > 0)) {
+      const batV = _inferBatteryVoltageRange(bat);
+      if (batV && batV.coupling === 'ac') {
+        addCheck(
+          'Batería AC',
+          'Acoplamiento de tensión AC',
+          `${batV.vNom} V CA`,
+          `230 V CA ±10%`,
+          'ok',
+          `Batería acoplada en alterna (${bat.model || 'AC'}, ${batV.vNom} V CA): compatible con cualquier inversor o microinversor.`
+        );
+      } else if (batV) {
+        if (isMicro) {
+          addCheck(
+            'Batería DC ↔ Microinv.',
+            'Compatibilidad acoplamiento',
+            `${batV.vMin}–${batV.vMax} V DC (${batV.vClass})`,
+            'Requiere batería AC o cargador',
+            'error',
+            `Una batería DC (${batV.vClass}, ${batV.vMin}–${batV.vMax} V) no puede conectarse directamente a microinversores; usa una batería acoplada en AC.`
+          );
+        } else {
+          const invPort = _inferInverterBatteryPort(inv);
+          if (!invPort.supported) {
+            addCheck(
+              'Batería DC ↔ Inversor',
+              'Puerto DC de batería',
+              `${batV.vMin}–${batV.vMax} V DC (${batV.vClass})`,
+              'Sin puerto batería (Inversor Red)',
+              'error',
+              `El inversor seleccionado (${inv.model || 'Red'}) no dispone de puerto DC para batería. Cambia a un inversor híbrido o a una batería acoplada en AC.`
+            );
+          } else {
+            const overlapMin = Math.max(invPort.vMin, batV.vMin);
+            const overlapMax = Math.min(invPort.vMax, batV.vMax);
+            if (overlapMin > overlapMax) {
+              addCheck(
+                'Batería DC ↔ Inversor',
+                'Rango tensión batería',
+                `${batV.vMin}–${batV.vMax} V (${batV.vClass})`,
+                `${invPort.vMin}–${invPort.vMax} V (${invPort.vClass})`,
+                'error',
+                `Incompatibilidad de tensión: la batería opera en ${batV.vMin}–${batV.vMax} V (${batV.vClass}) y el inversor admite ${invPort.vMin}–${invPort.vMax} V (${invPort.vClass}).`
+              );
+            } else {
+              addCheck(
+                'Batería DC ↔ Inversor',
+                'Rango tensión batería',
+                `${batV.vMin}–${batV.vMax} V (${batV.vClass})`,
+                `${invPort.vMin}–${invPort.vMax} V (${invPort.vClass})`,
+                'ok',
+                `Tensiones batería-inversor compatibles (solape útil ${overlapMin}–${overlapMax} V DC).`
+              );
+            }
+          }
+        }
+      }
+    }
+
+    // 5. RED AC, CUADRO AC Y CABLE AC (230 V 1F / 400 V 3F)
+    const phases = Number(c.phases) || (inv.phases === 3 ? 3 : 1);
+    const vAcProject = _num(c.V_ac, phases === 3 ? 400 : 230);
+    const acCableVMax = _num(acCable && (acCable.vMaxAc || acCable.vMax), 1000);
+    const acPanelPhases = acPanel && acPanel.phases ? Number(acPanel.phases) : phases;
+    const acPanelV = acPanelPhases === 3 ? 400 : 230;
+
+    if (acPanel && acPanelPhases !== phases) {
+      addCheck(
+        'Cuadro AC / Red',
+        'Tensión nominal AC',
+        `${vAcProject} V (${phases}F)`,
+        `${acPanelV} V (${acPanelPhases}F)`,
+        'error',
+        `Desajuste de tensión AC: la instalación es ${vAcProject} V (${phases}F) pero el cuadro AC seleccionado es de ${acPanelV} V (${acPanelPhases}F).`
+      );
+    } else {
+      addCheck(
+        'Red y Cable AC',
+        'Tensión nominal y aislamiento',
+        `${vAcProject} V CA (${phases === 3 ? '3F+N' : '1F+N'})`,
+        `Cable RV-K ≤ ${acCableVMax} V`,
+        'ok',
+        `Evacuación AC conforme (${vAcProject} V CA con cable 0,6/1 kV).`
+      );
+    }
+
+    const status = errors.length > 0 ? 'error' : (warnings.length > 0 ? 'warning' : 'ok');
+
+    return {
+      status,
+      errors,
+      warnings,
+      checks,
+      weakestDcLimitV,
+      weakestDcElement,
+      summary: status === 'ok'
+        ? `Coordinación de tensiones OK (eslabón límite DC: ${weakestDcElement || 'N/D'} ${weakestDcLimitV ? weakestDcLimitV + ' V' : ''}).`
+        : (status === 'error'
+          ? `${errors.length} conflicto(s) crítico(s) de tensión detectado(s).`
+          : `${warnings.length} aviso(s) de rendimiento por ventana de tensión.`)
+    };
+  }
+
+  /**
+   * Renderiza una tarjeta compacta con semáforo para el Paso 4 (Ingeniería).
+   */
+  function renderChecklistCardHtml(report) {
+    if (!report || !Array.isArray(report.checks) || report.checks.length === 0) return '';
+    const isErr = report.status === 'error';
+    const isWarn = report.status === 'warning';
+    const borderCol = isErr ? '#EF4444' : (isWarn ? '#F59E0B' : '#10B981');
+    const bgCol = isErr ? 'rgba(239,68,68,0.12)' : (isWarn ? 'rgba(245,158,11,0.10)' : 'rgba(16,185,129,0.10)');
+    const titleCol = isErr ? '#FCA5A5' : (isWarn ? '#FCD34D' : '#6EE7B7');
+    const badgeText = isErr
+      ? `${report.errors.length} BLOQUEO${report.errors.length === 1 ? '' : 'S'}`
+      : (isWarn ? `${report.warnings.length} AVISO${report.warnings.length === 1 ? '' : 'S'}` : 'CONFORME');
+
+    const rowsHtml = report.checks.map(ch => {
+      const dot = ch.status === 'error' ? '🔴' : (ch.status === 'warning' ? '🟠' : '🟢');
+      const txtCol = ch.status === 'error' ? '#FECACA' : (ch.status === 'warning' ? '#FDE68A' : '#CBD5E1');
+      return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:9.5px;line-height:1.3;padding:2px 0;border-top:1px solid rgba(148,163,184,0.14);">
+        <span style="color:${txtCol};font-weight:700;">${dot} ${_esc(ch.equipment)} · ${_esc(ch.parameter)}</span>
+        <span style="color:#E2E8F0;font-family:monospace;white-space:nowrap;">${_esc(ch.projectVal)} <span style="color:#94A3B8;">(${_esc(ch.limitVal)})</span></span>
+      </div>`;
+    }).join('');
+
+    const alertsHtml = (report.errors.concat(report.warnings)).map((msg, idx) => {
+      const isItemErr = idx < report.errors.length;
+      return `<div style="font-size:9.5px;line-height:1.3;color:${isItemErr ? '#FECACA' : '#FDE68A'};font-weight:600;padding:3px 6px;border-radius:4px;background:${isItemErr ? 'rgba(239,68,68,0.16)' : 'rgba(245,158,11,0.14)'};">
+        ${isItemErr ? '⛔ ' : '⚠️ '}${_esc(msg)}
+      </div>`;
+    }).join('');
+
+    return `<div style="margin-top:6px;background:${bgCol};border:1px solid ${borderCol};border-radius:7px;padding:7px 8px;display:flex;flex-direction:column;gap:4px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <span style="font-size:10px;font-weight:900;color:${titleCol};letter-spacing:0.2px;">⚡ COORDINACIÓN DE TENSIONES (IEC 62548)</span>
+        <span style="background:${borderCol};color:${isWarn ? '#0F172A' : '#FFFFFF'};font-size:8.5px;font-weight:900;padding:1px 6px;border-radius:4px;">${badgeText}</span>
+      </div>
+      ${alertsHtml}
+      <details style="margin-top:1px;">
+        <summary style="font-size:9px;color:#94A3B8;cursor:pointer;font-weight:700;user-select:none;">Ver desglose por equipo (${report.checks.length} comprobaciones)</summary>
+        <div style="margin-top:4px;display:flex;flex-direction:column;gap:2px;">${rowsHtml}</div>
+      </details>
+    </div>`;
+  }
+
+  /**
+   * Renderiza la tabla oficial para Memoria Técnica / Expediente de Legalización.
+   */
+  function renderDocTableHtml(report) {
+    if (!report || !Array.isArray(report.checks) || report.checks.length === 0) return '';
+    const rows = report.checks.map(ch => {
+      const badge = ch.status === 'error'
+        ? '<span style="color:#b91c1c;font-weight:800;">✗ NO CONFORME</span>'
+        : (ch.status === 'warning'
+          ? '<span style="color:#b45309;font-weight:800;">⚠ AVISO</span>'
+          : '<span style="color:#15803d;font-weight:800;">✓ CONFORME</span>');
+      return '<tr>' +
+        '<td><strong>' + _esc(ch.equipment) + '</strong></td>' +
+        '<td>' + _esc(ch.parameter) + '</td>' +
+        '<td>' + _esc(ch.projectVal) + '</td>' +
+        '<td>' + _esc(ch.limitVal) + '</td>' +
+        '<td style="text-align:center;">' + badge + '</td>' +
+      '</tr>';
+    }).join('');
+
+    const alertBox = report.errors.length > 0
+      ? '<div class="warn" style="border-left-color:#dc2626;background:#fef2f2;color:#991b1b;"><strong>⛔ Conflictos de tensión detectados:</strong> ' + report.errors.map(_esc).join(' · ') + '</div>'
+      : (report.warnings.length > 0
+        ? '<div class="warn"><strong>⚠️ Observaciones de ventana de tensión:</strong> ' + report.warnings.map(_esc).join(' · ') + '</div>'
+        : '');
+
+    return '<h3>Coordinación de Tensiones de Trabajo por Equipo (IEC 62548 / REBT)</h3>' +
+      alertBox +
+      '<table>' +
+        '<tr><th>Equipo</th><th>Parámetro de tensión</th><th>Valor proyecto</th><th>Límite admisible</th><th style="text-align:center;">Estado</th></tr>' +
+        rows +
+      '</table>';
+  }
+
+  const api = {
+    evaluate,
+    renderChecklistCardHtml,
+    renderDocTableHtml,
+    _inferBatteryVoltageRange,
+    _inferInverterBatteryPort
+  };
+
+  root.RAVoltageCoordination = api;
+  root.RA = root.RA || {};
+  root.RA.VoltageCoordination = api;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
