@@ -2031,6 +2031,28 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
         pl.origin = Cesium.Cartesian3.add(pl.origin, delta, new Cesium.Cartesian3());
       }
 
+      // Actualizar en vivo los marcadores visuales del plano sin destruir primitivas GPU
+      if (typeof WP !== 'undefined' && WP && WP.ents && Array.isArray(WP.ents.activePlaneMarker)) {
+        WP.ents.activePlaneMarker.forEach(ent => {
+          if (!ent) return;
+          try {
+            const eid = typeof ent.id === 'string' ? ent.id : '';
+            if (eid === 'wp_active_plane_border' && ent.polyline && Array.isArray(pl.pts3D) && pl.pts3D.length >= 3) {
+              ent.polyline.positions = [...pl.pts3D, pl.pts3D[0]];
+            } else if (eid === 'wp_active_plane_mesh' && ent.polygon && Array.isArray(pl.pts3D) && pl.pts3D.length >= 3) {
+              ent.polygon.hierarchy = new Cesium.PolygonHierarchy(pl.pts3D);
+            } else if (eid.startsWith('wp_active_plane_vtx_')) {
+              const vIdx = parseInt(eid.split('_').pop(), 10);
+              if (!isNaN(vIdx) && pl.pts3D && pl.pts3D[vIdx]) {
+                ent.position = pl.pts3D[vIdx];
+              }
+            } else if ((eid === 'wp_active_plane_origin_dot' || ent.label) && pl.origin) {
+              ent.position = pl.origin;
+            }
+          } catch (_) {}
+        });
+      }
+
       // Propagar traslación a todas las polilíneas/faldones pertenecientes a este plano
       if (Array.isArray(WP.polylines)) {
         WP.polylines.forEach(poly => {

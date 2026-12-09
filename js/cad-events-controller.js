@@ -975,19 +975,57 @@
       }
     }
 
-    // 4C. Superficie o borde del Plano de Trabajo Activo
+    // 4C. Superficie o borde de cualquier Plano de Trabajo visible (activo o inactivo)
     const curStepForPlane = (typeof wpCurrentStep !== 'undefined') ? wpCurrentStep : ((typeof window !== 'undefined' && window.wpCurrentStep) || 1);
-    if (filter === 'all' && curStepForPlane === 1 && typeof WP !== 'undefined' && WP && typeof wpGetActivePlane === 'function') {
-      const actPl = wpGetActivePlane();
-      if (actPl && actPl.visible !== false && pickedObj && pickedObj.id) {
+    if (filter === 'all' && curStepForPlane === 1 && typeof WP !== 'undefined' && WP && Array.isArray(WP.planes) && WP.planes.length > 0) {
+      let hitPlaneIdx = -1;
+      if (pickedObj && pickedObj.id) {
         const pId = (typeof pickedObj.id === 'string') ? pickedObj.id : (typeof pickedObj.id.id === 'string' ? pickedObj.id.id : '');
-        if (pId === 'wp_active_plane_border') {
-          if (typeof clearAllCADSelection === 'function') clearAllCADSelection(false);
-          WP.isPlaneSelected = true;
-          renderTriad2D();
-          showStatus('<i data-lucide="compass" class="icon-sm"></i> ' + (actPl.name || 'PLANO DE TRABAJO').toUpperCase() + ' SELECCIONADO', 2000);
-          return;
+        if (pId === 'wp_active_plane_border' || pId === 'wp_active_plane_mesh' || pId === 'wp_active_plane_origin_dot') {
+          if (WP.activePlaneIdx >= 0 && WP.planes[WP.activePlaneIdx] && WP.planes[WP.activePlaneIdx].visible !== false) {
+            hitPlaneIdx = WP.activePlaneIdx;
+          }
+        } else if (pId.startsWith('wp_inactive_plane_border_') || pId.startsWith('wp_inactive_plane_mesh_')) {
+          const parsedIdx = parseInt(pId.split('_').pop(), 10);
+          if (!isNaN(parsedIdx) && parsedIdx >= 0 && WP.planes[parsedIdx] && WP.planes[parsedIdx].visible !== false) {
+            hitPlaneIdx = parsedIdx;
+          }
         }
+      }
+      // Fallback geométrico 2D: detecta clic en el área del plano aunque Cesium pickee los 3D Tiles debajo
+      if (hitPlaneIdx < 0 && isPointPolyFunc) {
+        const order = [];
+        if (WP.activePlaneIdx >= 0 && WP.activePlaneIdx < WP.planes.length) order.push(WP.activePlaneIdx);
+        for (let pi = 0; pi < WP.planes.length; pi++) {
+          if (pi !== WP.activePlaneIdx) order.push(pi);
+        }
+        for (let oi = 0; oi < order.length; oi++) {
+          const pi = order[oi];
+          const pl = WP.planes[pi];
+          if (!pl || pl.visible === false || !Array.isArray(pl.pts3D) || pl.pts3D.length < 3) continue;
+          const scrPts = pl.pts3D.map(p => Cesium.SceneTransforms.wgs84ToWindowCoordinates(scene, p)).filter(Boolean);
+          if (scrPts.length >= 3 && isPointPolyFunc(click.position, scrPts)) {
+            hitPlaneIdx = pi;
+            break;
+          }
+        }
+      }
+      if (hitPlaneIdx >= 0 && WP.planes[hitPlaneIdx]) {
+        const prevActiveIdx = WP.activePlaneIdx;
+        if (typeof clearAllCADSelection === 'function') clearAllCADSelection(false);
+        WP.activePlaneIdx = hitPlaneIdx;
+        WP.selectedPolyIdx = -1;
+        WP.selectedPlaneVtxIdx = -1;
+        WP.isPlaneSelected = true;
+        if (prevActiveIdx !== hitPlaneIdx && typeof wpRenderActivePlaneGizmo === 'function') {
+          wpRenderActivePlaneGizmo();
+        }
+        if (typeof wpUpdateUI === 'function') wpUpdateUI();
+        if (typeof renderTriad2D === 'function') renderTriad2D();
+        if (typeof renderUniversalGizmo2D === 'function') renderUniversalGizmo2D();
+        const selPl = WP.planes[hitPlaneIdx];
+        showStatus('<i data-lucide="compass" class="icon-sm"></i> ' + (selPl.name || 'PLANO DE TRABAJO').toUpperCase() + ' SELECCIONADO · ARRASTRA EL GIZMO PARA DESPLAZARLO', 2500);
+        return;
       }
     }
 
