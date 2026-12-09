@@ -6956,6 +6956,14 @@ function saveEditedEquipment() {
     item.iMaxScA = Math.max(item.iMaxOperA, parseFloat(document.getElementById('edit-inv-imaxsc').value) || 25.0);
     item.maxOverload = Math.max(1.0, parseFloat(document.getElementById('edit-inv-overload').value) || 1.30);
     item.type = (document.getElementById('edit-inv-type').value || item.type || 'Híbrido').trim();
+    if (/trif[áa]sico|3f|3\s*fases/i.test(item.type)) {
+      item.phases = 3;
+    } else if (/monof[áa]sico|1f|1\s*fase/i.test(item.type)) {
+      item.phases = 1;
+    } else if (!item.phases) {
+      item.phases = item.kw > 6.0 ? 3 : 1;
+    }
+    item.vAcNom = item.phases === 3 ? 400 : 230;
 
   } else if (category === 'batteries') {
     item.kwh = Math.max(0, parseFloat(document.getElementById('edit-bat-kwh').value) || 0);

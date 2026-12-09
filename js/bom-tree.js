@@ -796,8 +796,11 @@
         const fuseAmpBom = (engCanonical && engCanonical.fuse_std) ? engCanonical.fuse_std : 25;
 
         let dcPanelId = projectConfig.selectedProtectionDcId;
+        const _invVMaxBom = Number((activeInvSpec && (activeInvSpec.vDcMax || activeInvSpec.vMax)) || 0);
+        const _needs1500vDcPanel = (_invVMaxBom > 1000) || (engCanonical && Number(engCanonical.Voc_str_max) > 1000);
         if (!projectConfig.userManuallySelectedProtectionDc) {
           if (needsCombinerFuses) dcPanelId = 'panel_dc_combiner_4str';
+          else if (_needs1500vDcPanel) dcPanelId = 'panel_dc_2mppt_1500v';
           else if (totalMpptsBom <= 1 || estStringsPre <= 1) dcPanelId = 'panel_dc_1mppt';
           else dcPanelId = 'panel_dc_2mppt';
         }

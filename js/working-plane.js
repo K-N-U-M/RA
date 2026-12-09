@@ -7474,6 +7474,7 @@ function onSelectModuleFromDropdown(modId) {
   panelConfig.isc = m.isc;
   panelConfig.vmp = m.vmp;
   panelConfig.imp = m.imp;
+  panelConfig.vMaxSystem = m.vMaxSystem || 1000;
   panelConfig.gammaVoc = m.tempCoeffVoc || m.gammaVoc || m.betaVoc || -0.0028;
   panelConfig.tempCoeffVoc = panelConfig.gammaVoc;
   panelConfig.tempCoeffPmax = m.tempCoeffPmax || m.gammaPmp || -0.0035;

@@ -179,7 +179,9 @@
         );
       }
 
+      let mlpeMpptIssues = 0;
       if (Voc_hot_mod < mlpeStart) {
+        mlpeMpptIssues++;
         addCheck(
           'Microinversor',
           'Tensión de arranque (Vstart)',
@@ -188,16 +190,8 @@
           'error',
           `La tensión en circuito abierto en caliente del módulo (${Voc_hot_mod.toFixed(1)} V) no alcanza la tensión de arranque del microinversor (${mlpeStart} V).`
         );
-      } else if (Vmp_hot_mod < mlpeMpptMin || Vmp_cold_mod > mlpeMpptMax) {
-        addCheck(
-          'Microinversor',
-          'Ventana MPPT unitaria',
-          `${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V`,
-          `${mlpeMpptMin}–${mlpeMpptMax} V`,
-          'warning',
-          `El rango Vmp del módulo (${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V) rebasa parcialmente la ventana MPPT del microinversor (${mlpeMpptMin}–${mlpeMpptMax} V).`
-        );
       } else if (Vmp_hot_mod < mlpeStart) {
+        mlpeMpptIssues++;
         addCheck(
           'Microinversor',
           'Tensión de arranque (Vstart)',
@@ -206,7 +200,19 @@
           'warning',
           `Vmp en caliente (${Vmp_hot_mod.toFixed(1)} V) queda por debajo de Vstart (${mlpeStart} V); posibles retrasos de reenganche con calor extremo.`
         );
-      } else {
+      }
+      if (Vmp_hot_mod < mlpeMpptMin || Vmp_cold_mod > mlpeMpptMax) {
+        mlpeMpptIssues++;
+        addCheck(
+          'Microinversor',
+          'Ventana MPPT unitaria',
+          `${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V`,
+          `${mlpeMpptMin}–${mlpeMpptMax} V`,
+          'warning',
+          `El rango Vmp del módulo (${Vmp_hot_mod.toFixed(1)}–${Vmp_cold_mod.toFixed(1)} V) rebasa parcialmente la ventana MPPT del microinversor (${mlpeMpptMin}–${mlpeMpptMax} V).`
+        );
+      }
+      if (mlpeMpptIssues === 0) {
         addCheck(
           'Microinversor',
           'Ventana MPPT y arranque',
@@ -269,8 +275,10 @@
         );
       }
 
-      // 2c. Ventana MPPT operativa (suelo y techo) + Tensión de arranque (Vstart)
+      // 2c. Ventana MPPT operativa (suelo y techo) + Tensión de arranque (Vstart) — independientes para no enmascarar fallos simultáneos
+      let invMpptIssues = 0;
       if (Vmp_str_hot < invMpptMin) {
+        invMpptIssues++;
         addCheck(
           'Inversor FV',
           'Ventana MPPT mínima (caliente)',
@@ -279,7 +287,9 @@
           'error',
           `Vmp de cadena en caliente (${Vmp_str_hot.toFixed(1)} V) cae por debajo del mínimo MPPT del inversor (${invMpptMin} V). Añade módulos por string.`
         );
-      } else if (Voc_str_hot < invStart) {
+      }
+      if (Voc_str_hot < invStart) {
+        invMpptIssues++;
         addCheck(
           'Inversor FV',
           'Tensión de arranque (Vstart)',
@@ -288,16 +298,8 @@
           'error',
           `Voc de cadena en caliente (${Voc_str_hot.toFixed(1)} V) no alcanza la tensión de arranque del inversor (${invStart} V); la cadena puede no arrancar en verano.`
         );
-      } else if (Vmp_str_cold > invMpptMax) {
-        addCheck(
-          'Inversor FV',
-          'Techo MPPT operativo (frío)',
-          `${Vmp_str_cold.toFixed(1)} V`,
-          `≤ ${invMpptMax} V DC`,
-          'warning',
-          `Vmp de cadena en frío (${Vmp_str_cold.toFixed(1)} V) supera el techo MPPT operativo del inversor (${invMpptMax} V); puede sufrir recorte o desconexión MPPT en mañanas frías.`
-        );
-      } else if (Vmp_str_hot < invStart) {
+      } else if (Vmp_str_hot < invStart && Vmp_str_hot >= invMpptMin) {
+        invMpptIssues++;
         addCheck(
           'Inversor FV',
           'Tensión de arranque (Vstart)',
@@ -306,7 +308,19 @@
           'warning',
           `Vmp de cadena en caliente (${Vmp_str_hot.toFixed(1)} V) queda por debajo de Vstart (${invStart} V); arranca en vacío pero puede tardar en reenganchar con calor extremo.`
         );
-      } else {
+      }
+      if (Vmp_str_cold > invMpptMax) {
+        invMpptIssues++;
+        addCheck(
+          'Inversor FV',
+          'Techo MPPT operativo (frío)',
+          `${Vmp_str_cold.toFixed(1)} V`,
+          `≤ ${invMpptMax} V DC`,
+          'warning',
+          `Vmp de cadena en frío (${Vmp_str_cold.toFixed(1)} V) supera el techo MPPT operativo del inversor (${invMpptMax} V); puede sufrir recorte o desconexión MPPT en mañanas frías.`
+        );
+      }
+      if (invMpptIssues === 0) {
         addCheck(
           'Inversor FV',
           'Arranque y MPPT operativo',

@@ -2369,8 +2369,11 @@
     const sel = document.getElementById('step3-sel-inverter');
     if (sel) sel.value = invId;
     if (root.solarProjectConfig) root.solarProjectConfig.selectedInverterId = invId;
-    if (typeof root.step3UpdateHardwareSelection === 'function') root.step3UpdateHardwareSelection();
-    wpUpdateInverterSmartAssistantUIWithVoltage();
+    if (typeof root.step3UpdateHardwareSelection === 'function') {
+      root.step3UpdateHardwareSelection();
+    } else {
+      wpUpdateInverterSmartAssistantUIWithVoltage();
+    }
     if (typeof root.showToast === 'function') {
       const catalog = (root.equipmentCatalog && root.equipmentCatalog.inverters) ? root.equipmentCatalog.inverters : [];
       const inv = catalog.find(i => i.id === invId);
@@ -3008,13 +3011,20 @@
         : (_mlpeCat.find(_isOptEntry) || null);
     }
     const _panelCat = (_eqCat && Array.isArray(_eqCat.electricalPanels)) ? _eqCat.electricalPanels : [];
-    const _dcPanel = (V_dc_max > 1000
-      ? (_panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && Number(p.vMax) >= V_dc_max) || null)
-      : null)
-      || _panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && (numStrings >= 3 ? p.type === 'Combiner Box' : (p.mppt || 1) >= Math.min(2, totalMpptsInv)))
+    const _manualDcPanel = (_cfgAc && _cfgAc.userManuallySelectedProtectionDc && _cfgAc.selectedProtectionDcId)
+      ? (_panelCat.find(p => p && p.id === _cfgAc.selectedProtectionDcId) || null)
+      : null;
+    const _dcPanel = _manualDcPanel
+      || ((V_dc_max > 1000 || Voc_str_max > 1000) && !(stringsPerMpptMax >= 3)
+        ? (_panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && Number(p.vMax) >= Math.max(V_dc_max, Voc_str_max)) || null)
+        : null)
+      || _panelCat.find(p => p && (p.type === 'Protección DC' || p.type === 'Combiner Box') && (stringsPerMpptMax >= 3 ? p.type === 'Combiner Box' : (p.mppt || 1) >= Math.min(2, totalMpptsInv)))
       || _panelCat.find(p => p && p.vMax)
       || null;
-    const _acPanel = _panelCat.find(p => p && p.phases === (monofasico ? 1 : 3)) || null;
+    const _manualAcPanel = (_cfgAc && _cfgAc.userManuallySelectedProtectionAc && _cfgAc.selectedProtectionAcId)
+      ? (_panelCat.find(p => p && p.id === _cfgAc.selectedProtectionAcId) || null)
+      : null;
+    const _acPanel = _manualAcPanel || _panelCat.find(p => p && p.phases === (monofasico ? 1 : 3)) || null;
     const _cableCat = (_eqCat && Array.isArray(_eqCat.cables)) ? _eqCat.cables : [];
     const _dcCable = _cableCat.find(c => c && c.vMaxDc && c.sec >= S_str_opt) || _cableCat.find(c => c && c.vMaxDc) || null;
     const _acCable = _cableCat.find(c => c && c.vMaxAc && c.phases === (monofasico ? 1 : 3)) || _cableCat.find(c => c && c.vMaxAc) || null;
