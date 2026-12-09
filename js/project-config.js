@@ -2981,9 +2981,14 @@ function wpRenderStep4SingleLineDiagramUI() {
   // Cantidad real de inversores dimensionados o seleccionados
   const invCount = Math.max(1, (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.count) || cfg.inverterCount || 1);
 
+  const activeWinds = (typeof window !== 'undefined' && Array.isArray(window.windTurbines))
+    ? window.windTurbines.filter(t => t && (!t.operationalState || t.operationalState.enabled !== false))
+    : [];
+  const windExtraH = activeWinds.length > 0 ? 42 : 0;
+
   const numRoofs = polylines.length;
   // Calculamos altura dinámica en base al elemento que requiera más espacio vertical
-  const svgHeight = Math.max(140, Math.max(numRoofs, invCount) * 36 + 25);
+  const svgHeight = Math.max(140, Math.max(numRoofs, invCount) * 36 + 25) + windExtraH;
   const svgWidth = 340;
 
   // Calculamos posiciones de los inversores
@@ -3144,13 +3149,54 @@ function wpRenderStep4SingleLineDiagramUI() {
     <path d="M ${invX + invWidth} ${inverters[0].midY} L ${gridX} ${gridY + 12}" fill="none" stroke="#10B981" stroke-width="2"/>
   `;
 
+  let windNodes = '';
+  let windPaths = '';
+  if (activeWinds.length > 0) {
+    let wTotalKw = 0;
+    let wEffV = 400;
+    activeWinds.forEach((wt, idx) => {
+      const cat = wt._catalog || {};
+      const pKw = cat.ratedPowerW ? (cat.ratedPowerW / 1000) : (wt.ratedPowerKw || 3.0);
+      wTotalKw += pKw;
+      if (idx === 0) {
+        wEffV = (typeof window !== 'undefined' && window.RAWindElectronicsUI && typeof window.RAWindElectronicsUI.resolveEffectiveWindVoltage === 'function')
+          ? window.RAWindElectronicsUI.resolveEffectiveWindVoltage(wt, cat)
+          : Number((cat.electrical && cat.electrical.outputVoltageV) || (pKw >= 8 ? 400 : 230));
+      }
+    });
+    const wIsDc = wEffV <= 120;
+    const wy = svgHeight - 20;
+    const wInvY = wy - 12;
+    const wKwLabel = wTotalKw >= 10 ? wTotalKw.toFixed(0) : wTotalKw.toFixed(1);
+
+    windNodes = `
+      <g>
+        <rect x="10" y="${wy - 10}" width="75" height="20" rx="4" fill="#0F172A" stroke="#38BDF8" stroke-width="1.2"/>
+        <text x="47" y="${wy + 3}" fill="#7DD3FC" font-size="8" font-weight="900" text-anchor="middle">💨 EOL (${wKwLabel}kW)</text>
+      </g>
+      <g>
+        <rect x="${invX}" y="${wInvY}" width="${invWidth}" height="24" rx="4" fill="#0F172A" stroke="#38BDF8" stroke-width="1.4"/>
+        <text x="${invX + (invWidth / 2)}" y="${wInvY + 10}" fill="#38BDF8" font-size="7" font-weight="900" text-anchor="middle">${wIsDc ? 'MPPT EOL' : 'INV EOL'}</text>
+        <text x="${invX + (invWidth / 2)}" y="${wInvY + 19}" fill="#94A3B8" font-size="5.8" font-weight="700" text-anchor="middle">${wEffV}V · DUMP</text>
+      </g>
+    `;
+    windPaths = `
+      <path d="M 85 ${wy} L ${invX} ${wy}" fill="none" stroke="#38BDF8" stroke-width="1.4" stroke-dasharray="3,2"/>
+      ${wIsDc
+        ? `<path d="M ${invX + invWidth} ${wy} C ${invX + invWidth + 14} ${wy}, ${invX + invWidth + 14} ${inverters[0].midY}, ${invX + invWidth} ${inverters[0].midY}" fill="none" stroke="#10B981" stroke-width="1.5" stroke-dasharray="3,2"/>`
+        : `<path d="M ${invX + invWidth} ${wy} C ${invX + invWidth + 24} ${wy}, ${gridX - 18} ${gridY + 16}, ${gridX} ${gridY + 16}" fill="none" stroke="#38BDF8" stroke-width="1.8"/>`}
+    `;
+  }
+
   const svgContent = `
     <svg viewBox="0 0 ${svgWidth} ${svgHeight}" style="width:100%;height:auto;display:block;">
       <!-- Líneas de interconexión DC -->
       ${linePaths}
+      ${windPaths}
 
       <!-- Nodos de Faldones -->
       ${faldonNodes}
+      ${windNodes}
 
       <!-- Inversores -->
       ${inverterNodes}
