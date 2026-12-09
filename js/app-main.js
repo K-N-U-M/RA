@@ -6113,6 +6113,7 @@ function computeRoofPanelsData() {
             });
           }
           pInfo.ignore3DTilesShadows = !!poly.ignore3DTilesShadows;
+          pInfo.tilesExclusionRadiusM = Math.max(3.5, Number(poly.tilesExclusionRadiusM) || 3.5);
           poly.roofInfo = pInfo;
           poly._calcSig = singlePolySig;
         }
@@ -9034,8 +9035,9 @@ function isPanelOccludedBy3DEnvironment(panelCenter, norm, sunDirWorld, pInfo) {
 
       if (is3DTile) {
         const dist = Cesium.Cartesian3.distance(rayOrigin, hit.position);
-        // Descarte de auto-intersección inmediata de malla fotogramétrica (aleros/tejas abombadas < 1.8m)
-        if (dist <= 1.8 || dist >= 1200.0) return false;
+        const minExclDist = Math.max(1.8, Number(pInfo && pInfo.tilesExclusionRadiusM) || 1.8);
+        // Descarte de auto-intersección inmediata de malla fotogramétrica o radio de exclusión configurado
+        if (dist <= minExclDist || dist >= 1200.0) return false;
 
         // Filtro de ruido de cubierta cercana: si el impacto está muy cerca (< 4.5 m) y apenas sobresale verticalmente (< 0.75 m)
         // respecto al plano del módulo, corresponde a una irregularidad del propio tejado o alero en fotogrametría 3D.

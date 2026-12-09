@@ -719,11 +719,12 @@
         continue;
       }
 
-      // Clave determinista de caché basada en la huella geométrica de la cubierta y entorno 3D
+      // Clave determinista de caché basada en la huella geométrica de la cubierta, entorno 3D y radio de exclusión
+      const exclRadM = Math.max(3.5, Number(poly.tilesExclusionRadiusM != null ? poly.tilesExclusionRadiusM : (pInfo && pInfo.tilesExclusionRadiusM != null ? pInfo.tilesExclusionRadiusM : 3.5)) || 3.5);
       const ptsKey = Array.isArray(poly.points)
         ? poly.points.map(pt => pt ? `${Math.round(pt.x * 2)},${Math.round(pt.y * 2)},${Math.round(pt.z * 2)}` : '').join('|')
         : ('p' + polyIdx);
-      const cacheKey = `${ptsKey}|${isNorthernHemisphere ? 'N' : 'S'}|${gTileset ? 1 : 0}${osmTileset ? 1 : 0}|v4`;
+      const cacheKey = `${ptsKey}|${isNorthernHemisphere ? 'N' : 'S'}|${gTileset ? 1 : 0}${osmTileset ? 1 : 0}|r:${exclRadM.toFixed(1)}|v4`;
 
       let validPanels = [];
       let validPanelCenters = [];
@@ -828,7 +829,7 @@
             if (!is3DTile) return false;
 
             const dist = Cesium.Cartesian3.distance(probeOrigin, hit.position);
-            if (dist <= 3.5 || dist >= 1200.0) return false;
+            if (dist <= exclRadM || dist >= 1200.0) return false;
 
             Cesium.Cartesian3.subtract(hit.position, probeOrigin, diffScratch);
             const hitRiseM = Cesium.Cartesian3.dot(diffScratch, upVec);
@@ -1452,7 +1453,10 @@
     polylines.forEach((poly, polyIdx) => {
       if (!poly.roofInfo && typeof computeSinglePolylineRoofInfo === 'function') {
         poly.roofInfo = computeSinglePolylineRoofInfo(poly.points, poly);
-        if (poly.roofInfo) poly.roofInfo.ignore3DTilesShadows = !!poly.ignore3DTilesShadows;
+        if (poly.roofInfo) {
+          poly.roofInfo.ignore3DTilesShadows = !!poly.ignore3DTilesShadows;
+          poly.roofInfo.tilesExclusionRadiusM = Math.max(3.5, Number(poly.tilesExclusionRadiusM) || 3.5);
+        }
       } else {
         ensureRoofGeometry(poly);
       }

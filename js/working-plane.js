@@ -5187,6 +5187,13 @@ function wpPopulateFaldonCard() {
   if (typeof wpUpdateFaldonShiftUI === "function") wpUpdateFaldonShiftUI(WP.selectedPolyIdx);
   var ignoreTilesChk = document.getElementById("faldon-ignore-tiles-shadows-chk");
   if (ignoreTilesChk && poly) ignoreTilesChk.checked = !!poly.ignore3DTilesShadows;
+  var radExcl = (poly && poly.tilesExclusionRadiusM != null) ? Math.max(3.5, Number(poly.tilesExclusionRadiusM) || 3.5) : 3.5;
+  var radSlider = document.getElementById("faldon-tiles-exclusion-radius-slider");
+  var radVal = document.getElementById("faldon-tiles-exclusion-radius-val");
+  var radWrap = document.getElementById("faldon-tiles-exclusion-radius-wrap");
+  if (radSlider) { radSlider.value = String(radExcl); radSlider.disabled = !!(poly && poly.ignore3DTilesShadows); }
+  if (radVal) radVal.textContent = radExcl.toFixed(1) + " m";
+  if (radWrap) radWrap.style.opacity = (poly && poly.ignore3DTilesShadows) ? "0.45" : "1";
 
   // Refrescar iconos Lucide
   if (window.lucide) try { lucide.createIcons(); } catch(_) {}
@@ -6309,8 +6316,37 @@ function wpTogglePolyIgnoreTilesShadows(polyIdx, ignore) {
       showToast('SOMBRAS 3D COMPLETAS', `Faldón "${poly.name || (polyIdx + 1)}": computando sombras de entorno 3D y objetos.`, 'info', 3000);
     }
   }
+  const radWrap = document.getElementById('faldon-tiles-exclusion-radius-wrap');
+  const radSlider = document.getElementById('faldon-tiles-exclusion-radius-slider');
+  if (radWrap) radWrap.style.opacity = poly.ignore3DTilesShadows ? '0.45' : '1';
+  if (radSlider) radSlider.disabled = !!poly.ignore3DTilesShadows;
 }
 window.wpTogglePolyIgnoreTilesShadows = wpTogglePolyIgnoreTilesShadows;
+
+function wpSetPolyTilesExclusionRadius(polyIdx, radiusM) {
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (!WP.polylines || !WP.polylines[polyIdx]) return;
+  const poly = WP.polylines[polyIdx];
+  const clamped = Math.max(3.5, Math.min(150, Number(radiusM) || 3.5));
+  poly.tilesExclusionRadiusM = clamped;
+  if (poly.roofInfo) {
+    poly.roofInfo.tilesExclusionRadiusM = clamped;
+  }
+  const valEl = document.getElementById('faldon-tiles-exclusion-radius-val');
+  if (valEl) valEl.textContent = clamped.toFixed(1) + ' m';
+  const sliderEl = document.getElementById('faldon-tiles-exclusion-radius-slider');
+  if (sliderEl) sliderEl.value = String(clamped);
+  if (typeof roofPanelsCache !== "undefined" && roofPanelsCache) roofPanelsCache.sig = "";
+  delete poly._calcSig;
+  if (typeof recalculateSolarYield === "function") { try { recalculateSolarYield(true); } catch(_) {} }
+  if (typeof window.wpInvalidateHeatmap === 'function') {
+    window.wpInvalidateHeatmap('Radio de exclusión de malla 3D modificado (' + clamped.toFixed(1) + ' m)');
+  }
+  if (typeof showToast === 'function') {
+    showToast('RADIO EXCLUSIÓN 3D TILES', `Faldón "${poly.name || (polyIdx + 1)}": ignorando sombras de Google 3D Tiles en un radio de ${clamped.toFixed(1)} m.`, 'info', 3000);
+  }
+}
+window.wpSetPolyTilesExclusionRadius = wpSetPolyTilesExclusionRadius;
 
 function wpSnapPolyToSweetSpot(polyIdx, mode) {
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
@@ -6408,6 +6444,13 @@ function wpUpdateLiveSweetSpotTelemetry(polyIdx) {
   if (winSel) winSel.value = String(poly.rowPitchDesignWindowH || 2);
   const ignoreTilesChk = document.getElementById('faldon-ignore-tiles-shadows-chk');
   if (ignoreTilesChk) ignoreTilesChk.checked = !!poly.ignore3DTilesShadows;
+  const radExclLive = Math.max(3.5, Number(poly.tilesExclusionRadiusM) || 3.5);
+  const radSliderLive = document.getElementById('faldon-tiles-exclusion-radius-slider');
+  const radValLive = document.getElementById('faldon-tiles-exclusion-radius-val');
+  const radWrapLive = document.getElementById('faldon-tiles-exclusion-radius-wrap');
+  if (radSliderLive) { radSliderLive.value = String(radExclLive); radSliderLive.disabled = !!poly.ignore3DTilesShadows; }
+  if (radValLive) radValLive.textContent = radExclLive.toFixed(1) + ' m';
+  if (radWrapLive) radWrapLive.style.opacity = poly.ignore3DTilesShadows ? '0.45' : '1';
 
   if (!badgeEl && !specEl && !totalEl) return;
 

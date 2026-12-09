@@ -45,7 +45,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/buildings.js?v=20261201_cad9"></script>
     <script defer src="js/radiation-engine.js?v=20261127_aaa1"></script>
     <script defer src="js/pv-advanced-models.js"></script>
-    <script defer src="js/solar-heatmap.js?v=20261202_shd2"></script>
+    <script defer src="js/solar-heatmap.js?v=20261209_rad1"></script>
     <script defer src="js/solar-live-probe.js?v=20261127_aaa1"></script>
     <script src="js/ra-env.js"></script>
     <script>window.RA_ENV = window.RA_ENV || {};</script>
@@ -92,7 +92,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261209_off2"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261209_wel1"></script>
+  <script defer src="js/working-plane.js?v=20261209_rad1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -103,7 +103,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/capture-mode.js?v=20261127_aaa1"></script>
   <script defer src="js/measure-tool.js?v=20261127_aaa1"></script>
   <script defer src="js/project-hierarchy.js?v=20261201_cad9"></script>
-  <script defer src="js/project-storage.js?v=20261209_wel2"></script>
+  <script defer src="js/project-storage.js?v=20261209_rad1"></script>
   <script defer src="js/company-branding.js?v=20261130_env1"></script>
   <script defer src="js/ui-outliner.js?v=20261130_out3"></script>
   <script defer src="js/bill-auditor.js?v=20261203_cl1"></script>
@@ -131,7 +131,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/mobile-ux.js?v=20261129_mob3"></script>
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
-  <script defer src="js/app-main.js?v=20261209_wel2"></script>
+  <script defer src="js/app-main.js?v=20261209_rad1"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261203_dock2">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
@@ -1465,6 +1465,13 @@ window.RA_App = window.RA_App || {};
                           <input id="faldon-ignore-tiles-shadows-chk" type="checkbox" style="accent-color:#10B981;cursor:pointer;margin:0;" onchange="if (typeof wpTogglePolyIgnoreTilesShadows === 'function') wpTogglePolyIgnoreTilesShadows(WP.selectedPolyIdx, this.checked);" />
                           <span><i data-lucide="shield-check" class="icon-sm"></i> Ignorar sombras de malla 3D (Tiles)</span>
                         </label>
+                      </div>
+                      <div id="faldon-tiles-exclusion-radius-wrap" style="display:flex;flex-direction:column;gap:2px;padding-top:2px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#94A3B8;">
+                          <span title="Excluye impactos de sombra de la malla 3D (Google Tiles) dentro de este radio alrededor del faldón (útil para demoliciones o árboles talados cercanos).">Radio exclusión Tiles 3D:</span>
+                          <span id="faldon-tiles-exclusion-radius-val" style="color:#38BDF8;font-weight:800;font-family:monospace;">3.5 m</span>
+                        </div>
+                        <input id="faldon-tiles-exclusion-radius-slider" type="range" min="3.5" max="150" step="0.5" value="3.5" style="width:100%;accent-color:#38BDF8;cursor:pointer;height:4px;" oninput="var vEl=document.getElementById('faldon-tiles-exclusion-radius-val');if(vEl)vEl.textContent=parseFloat(this.value).toFixed(1)+' m';" onchange="if (typeof wpSetPolyTilesExclusionRadius === 'function') wpSetPolyTilesExclusionRadius(WP.selectedPolyIdx, parseFloat(this.value));" />
                       </div>
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:3px;border-top:1px solid rgba(255,255,255,0.06);">
                         <span style="font-size:10px;color:#CBD5E1;">Margen Retranqueo Obstáculos (m):</span>
