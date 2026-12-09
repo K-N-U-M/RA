@@ -125,9 +125,9 @@
   function onCouplingChange(val) {
     var cfg = _getConfig();
     cfg.coupling = val || 'auto';
-    // Si había un kit elegido incompatible con el nuevo acoplamiento, pasar kit a auto
+    // Si vuelve a Automático o el kit elegido es incompatible con el nuevo acoplamiento, liberar kit a auto
     var kit = getKitById(cfg.kitId);
-    if (kit && cfg.coupling !== 'auto' && kit.coupling !== cfg.coupling) {
+    if (cfg.coupling === 'auto' || (kit && kit.coupling !== cfg.coupling)) {
       cfg.kitId = 'auto';
     }
     _notifyHybridRecalc();
