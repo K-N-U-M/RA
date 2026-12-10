@@ -7816,7 +7816,7 @@ function populateEquipmentModalUI() {
       const iSc = (inv.iMaxScA || 25.0).toFixed(1);
       const applyBtn = isCurrent
         ? '<button class="cat-btn cat-btn-active-row" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Inversor activo"><i data-lucide="check" class="icon-sm"></i> ACTIVO</button>'
-        : '<button class="cat-btn cat-btn-apply" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();">APLICAR</button>';
+        : '<button class="cat-btn cat-btn-apply cat-btn-icon" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Usar equipo"><i data-lucide="check" class="icon-sm"></i></button>';
 
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
         '<td><b>' + inv.brand + '</b> ' + inv.model + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="font-size:10px;color:var(--text-slate-400);">' + (inv.type || 'Híbrido') + '</span></td>' +

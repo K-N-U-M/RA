@@ -697,7 +697,7 @@
                 <td style="text-align:center;color:#38BDF8;">Barras de ${mfg.barLengthM.toFixed(2)} m (${(mfg.railPricePerMeter * mfg.barLengthM).toFixed(2)} €/barra)</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.railPricePerMeter.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'railPricePerMeter');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
               <tr>
@@ -706,7 +706,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Kit unión con prisioneros</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.splicePrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'splicePrice');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
               <tr>
@@ -715,7 +715,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Regulable con tirafondos forjado</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.tileHookPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'tileHookPrice');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
               <tr>
@@ -724,7 +724,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Fijación greca cubierta chapa</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.sheetScrewPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'sheetScrewPrice');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
               <tr>
@@ -733,7 +733,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Triángulo 15º / 30º con tornillería</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.trianglePrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'trianglePrice');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
               <tr>
@@ -742,7 +742,7 @@
                 <td style="text-align:center;color:#38BDF8;">Masa: ${(mfg.ballastBlockWeightKg || 45).toFixed(0)} kg</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.ballastBlockPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'ballastBlockPrice');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
               <tr>
@@ -751,7 +751,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Extremos de fila de módulos</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.endClampPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'endClampPrice');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
               <tr>
@@ -760,7 +760,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Unión entre paneles contiguos</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.midClampPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('structures', 'midClampPrice');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
                 </td>
               </tr>
             </tbody>

@@ -644,12 +644,12 @@
           '<td style="text-align:center;font-size:10.5px;">' + hMin + '–' + hMax + ' m</td>' +
           '<td style="text-align:center;"><span class="cat-badge cat-badge-purple">' + t.iecClass + '</span></td>' +
           '<td style="text-align:center;font-size:10.5px;color:var(--text-slate-300);">' + t.acousticPowerLwaDba + ' dB(A)</td>' +
-          '<td style="text-align:center;color:#34D399;font-weight:bold;">' + price + '</td>' +
-          '<td style="text-align:right;">' +
+          '<td style="text-align:center;color:#047857;font-weight:bold;white-space:nowrap;">' + price + '</td>' +
+          '<td style="text-align:right;white-space:nowrap;">' +
             '<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;">' +
-              '<button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal(\'wind_turbines\', \'' + t.id + '\');"><i data-lucide="edit-2" class="icon-sm"></i> EDITAR</button>' +
-              '<button class="cat-btn cat-btn-apply" onclick="if(window.RAWindCatalog) window.RAWindCatalog._onUseTurbine(\'' + t.id + '\')">USAR</button>' +
-              '<button class="cat-btn cat-btn-delete" onclick="if(window.RAWindCatalog) window.RAWindCatalog._onDeleteTurbine(\'' + t.id + '\')" title="Eliminar"><i data-lucide="x" class="icon-sm"></i></button>' +
+              '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal(\'wind_turbines\', \'' + t.id + '\');" title="Editar aerogenerador"><i data-lucide="edit-2" class="icon-sm"></i></button>' +
+              '<button class="cat-btn cat-btn-apply cat-btn-icon" onclick="if(window.RAWindCatalog) window.RAWindCatalog._onUseTurbine(\'' + t.id + '\')" title="Usar en proyecto"><i data-lucide="check" class="icon-sm"></i></button>' +
+              '<button class="cat-btn cat-btn-delete cat-btn-icon" onclick="if(window.RAWindCatalog) window.RAWindCatalog._onDeleteTurbine(\'' + t.id + '\')" title="Eliminar"><i data-lucide="trash-2" class="icon-sm"></i></button>' +
             '</div>' +
           '</td></tr>';
       }).join('');
