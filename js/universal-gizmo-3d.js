@@ -1074,13 +1074,6 @@ function renderUniversalGizmo2D() {
   if (hasRotation && target.type !== 'workplane' && target.type !== 'polyline') {
     badgeText += ' · ' + Math.round(target.rot || 0) + '°';
   }
-  const isMobileTouch = typeof document !== 'undefined' && document.body && document.body.classList.contains('ra-mobile-mode');
-  if (!isMobileTouch) {
-    if (hasRotation) {
-      badgeText += isRotateMode ? ' · [E: ROTAR]' : ' · [W: MOVER]';
-    }
-    badgeText += ' · [SUPR] BORRAR';
-  }
 
   ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
   const textWidth = ctx.measureText(badgeText).width;
