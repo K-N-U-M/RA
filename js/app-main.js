@@ -5858,9 +5858,48 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
         return Cesium.Matrix4.multiplyByPoint(transform, lp, new Cesium.Cartesian3());
       });
 
+      // Adaptación al relieve del terreno / 3D Tiles (Planta en suelo irregular)
+      let terrainDeltaZ = 0;
+      if (opts && opts.followTerrain && typeof viewer !== 'undefined' && viewer && viewer.scene && typeof Cesium !== 'undefined') {
+        try {
+          const baseLocalPt = Cesium.Cartesian3.add(
+            Cesium.Cartesian3.multiplyByScalar(uVec, c.u, new Cesium.Cartesian3()),
+            Cesium.Cartesian3.multiplyByScalar(vVec, c.v, new Cesium.Cartesian3()),
+            new Cesium.Cartesian3()
+          );
+          const baseWorldPt = Cesium.Matrix4.multiplyByPoint(transform, baseLocalPt, new Cesium.Cartesian3());
+          const cartoBase = Cesium.Cartographic.fromCartesian(baseWorldPt);
+          if (cartoBase) {
+            let groundH = null;
+            if (typeof viewer.scene.sampleHeight === 'function') {
+              const excl = (typeof _getOcclusionExcludeList === 'function') ? _getOcclusionExcludeList(viewer.scene) : [];
+              const sampled = viewer.scene.sampleHeight(cartoBase, excl);
+              if (typeof sampled === 'number' && isFinite(sampled)) groundH = sampled;
+            }
+            if (groundH === null && viewer.scene.globe && typeof viewer.scene.globe.getHeight === 'function') {
+              const gh = viewer.scene.globe.getHeight(cartoBase);
+              if (typeof gh === 'number' && isFinite(gh)) groundH = gh;
+            }
+            if (groundH !== null) {
+              const dz = groundH - cartoBase.height;
+              if (isFinite(dz) && Math.abs(dz) <= 40.0) {
+                terrainDeltaZ = dz;
+                const upGeo = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(baseWorldPt, new Cesium.Cartesian3());
+                const shiftVec = Cesium.Cartesian3.multiplyByScalar(upGeo, dz, new Cesium.Cartesian3());
+                Cesium.Cartesian3.add(worldCenter, shiftVec, worldCenter);
+                for (let ci = 0; ci < worldCorners.length; ci++) {
+                  Cesium.Cartesian3.add(worldCorners[ci], shiftVec, worldCorners[ci]);
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
       panels.push({
         center: worldCenter,
         corners: worldCorners,
+        groundDeltaZ: terrainDeltaZ,
         corners2D: c.corners || null,
         u: c.u,
         v: c.v,
@@ -5929,6 +5968,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
     shiftBounds: best ? (best.shiftBounds || null) : null,
     shiftLockCount: (opts.shiftLockCount !== false),
     ignore3DTilesShadows: !!opts.ignore3DTilesShadows,
+    followTerrain: !!opts.followTerrain,
     layouts: layouts
   };
 }
@@ -5938,7 +5978,7 @@ window.computeSinglePolylineRoofInfo = computeSinglePolylineRoofInfo;
 function computeRoofPanelsData() {
   const orientPref = (typeof userPanelOrientationPref !== "undefined" && userPanelOrientationPref) ? userPanelOrientationPref : "auto";
   const polySig = (typeof WP !== "undefined" && WP && WP.polylines && WP.polylines.length > 0)
-    ? WP.polylines.map((pl, pi) => "P" + pi + ":" + (pl.points || []).filter(p => p && typeof p.x === "number").map(p => p.x.toFixed(3) + "," + p.y.toFixed(3) + "," + p.z.toFixed(3)).join(";") + ":mod=" + (pl.moduleId || "def") + ":arr=" + (pl.arrangementMode || "def") + ":az=" + (pl.modAzimuth || "auto") + ":t=" + (pl.modTilt !== undefined && pl.modTilt !== null && pl.modTilt !== "" ? pl.modTilt : "auto") + ":lk=" + (pl.lockRowPitch ? (pl.lockedRowPitchM || 1) : 0) + ":mc=" + (typeof pl.manualClearSpacingM === "number" ? pl.manualClearSpacingM.toFixed(3) : "") + ":dw=" + (pl.rowPitchDesignWindowH || 2) + ":or=" + (pl.orientationPref || "portrait")).join("|")
+    ? WP.polylines.map((pl, pi) => "P" + pi + ":" + (pl.points || []).filter(p => p && typeof p.x === "number").map(p => p.x.toFixed(3) + "," + p.y.toFixed(3) + "," + p.z.toFixed(3)).join(";") + ":mod=" + (pl.moduleId || "def") + ":arr=" + (pl.arrangementMode || "def") + ":az=" + (pl.modAzimuth || "auto") + ":t=" + (pl.modTilt !== undefined && pl.modTilt !== null && pl.modTilt !== "" ? pl.modTilt : "auto") + ":lk=" + (pl.lockRowPitch ? (pl.lockedRowPitchM || 1) : 0) + ":mc=" + (typeof pl.manualClearSpacingM === "number" ? pl.manualClearSpacingM.toFixed(3) : "") + ":dw=" + (pl.rowPitchDesignWindowH || 2) + ":or=" + (pl.orientationPref || "portrait") + ":ft=" + (pl.followTerrain ? 1 : 0)).join("|")
     : (polygonPoints || []).filter(p => p && typeof p.x === "number").map(p => p.x.toFixed(3) + "," + p.y.toFixed(3) + "," + p.z.toFixed(3)).join(";");
 
   const curObj = (typeof window !== "undefined" && window.solarProjectConfig && window.solarProjectConfig.selectedObjective) ? window.solarProjectConfig.selectedObjective : "optimal_inv";
@@ -5983,7 +6023,7 @@ function computeRoofPanelsData() {
       const plIdxVal = typeof poly.planeIdx === "number" ? poly.planeIdx : -1;
       const shA = (poly.matrixShiftA || 0).toFixed(3);
       const shB = (poly.matrixShiftB || 0).toFixed(3);
-      const singlePolySig = `${ptsSig}|${modId}|${arrMode}|${azSur}|${tiltVal}|${orPref}|${stType}|al:${alPlaneVal}|pIdx:${plIdxVal}|shd:${shadingStrategy}|sb:${setbackVal}|obs:${obstacles.length}|shA:${shA}|shB:${shB}|slk:${poly.shiftLockCount !== false ? 1 : 0}|ign3D:${!!poly.ignore3DTilesShadows}`;
+      const singlePolySig = `${ptsSig}|${modId}|${arrMode}|${azSur}|${tiltVal}|${orPref}|${stType}|al:${alPlaneVal}|pIdx:${plIdxVal}|shd:${shadingStrategy}|sb:${setbackVal}|obs:${obstacles.length}|shA:${shA}|shB:${shB}|slk:${poly.shiftLockCount !== false ? 1 : 0}|ign3D:${!!poly.ignore3DTilesShadows}|ft:${poly.followTerrain ? 1 : 0}`;
 
       let pInfo;
       const hasPreserveFlag = poly._preserveImportedPanels || poly._fromProjectImport || (typeof window !== 'undefined' && window._raImportInProgress);

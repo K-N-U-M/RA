@@ -5194,6 +5194,8 @@ function wpPopulateFaldonCard() {
   if (radSlider) { radSlider.value = String(radExcl); radSlider.disabled = !!(poly && poly.ignore3DTilesShadows); }
   if (radVal) radVal.textContent = radExcl.toFixed(1) + " m";
   if (radWrap) radWrap.style.opacity = (poly && poly.ignore3DTilesShadows) ? "0.45" : "1";
+  var followTerChk = document.getElementById("faldon-follow-terrain-chk");
+  if (followTerChk && poly) followTerChk.checked = !!poly.followTerrain;
 
   // Refrescar iconos Lucide
   if (window.lucide) try { lucide.createIcons(); } catch(_) {}
@@ -6348,6 +6350,34 @@ function wpSetPolyTilesExclusionRadius(polyIdx, radiusM) {
 }
 window.wpSetPolyTilesExclusionRadius = wpSetPolyTilesExclusionRadius;
 
+function wpTogglePolyFollowTerrain(polyIdx, enabled) {
+  if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
+  if (!WP.polylines || !WP.polylines[polyIdx]) return;
+  const poly = WP.polylines[polyIdx];
+  poly.followTerrain = !!enabled;
+  if (poly.roofInfo) {
+    poly.roofInfo.followTerrain = !!enabled;
+  }
+  if (typeof roofPanelsCache !== "undefined" && roofPanelsCache) roofPanelsCache.sig = "";
+  delete poly._calcSig;
+  if (typeof recalculateLayoutAndObstacles === 'function') {
+    recalculateLayoutAndObstacles();
+  } else if (typeof wpFastRenderSimulatedPanels === 'function') {
+    wpFastRenderSimulatedPanels();
+  }
+  if (typeof window.wpInvalidateHeatmap === 'function') {
+    window.wpInvalidateHeatmap('Adaptación al relieve del terreno ' + (poly.followTerrain ? 'activada' : 'desactivada'));
+  }
+  if (typeof showToast === 'function') {
+    if (poly.followTerrain) {
+      showToast('RELIEVE DEL TERRENO ACTIVADO', `Faldón "${poly.name || (polyIdx + 1)}": cada placa y su estructura se adaptan a la cota real del terreno debajo.`, 'success', 3500);
+    } else {
+      showToast('PLANO RÍGIDO RESTAURADO', `Faldón "${poly.name || (polyIdx + 1)}": placas alineadas al plano de trabajo uniforme.`, 'info', 2500);
+    }
+  }
+}
+window.wpTogglePolyFollowTerrain = wpTogglePolyFollowTerrain;
+
 function wpSnapPolyToSweetSpot(polyIdx, mode) {
   if (polyIdx === undefined || polyIdx === null || polyIdx < 0) polyIdx = (typeof WP !== 'undefined') ? WP.selectedPolyIdx : 0;
   if (!WP.polylines || !WP.polylines[polyIdx]) return;
@@ -6451,6 +6481,8 @@ function wpUpdateLiveSweetSpotTelemetry(polyIdx) {
   if (radSliderLive) { radSliderLive.value = String(radExclLive); radSliderLive.disabled = !!poly.ignore3DTilesShadows; }
   if (radValLive) radValLive.textContent = radExclLive.toFixed(1) + ' m';
   if (radWrapLive) radWrapLive.style.opacity = poly.ignore3DTilesShadows ? '0.45' : '1';
+  const followTerChkLive = document.getElementById('faldon-follow-terrain-chk');
+  if (followTerChkLive) followTerChkLive.checked = !!poly.followTerrain;
 
   if (!badgeEl && !specEl && !totalEl) return;
 

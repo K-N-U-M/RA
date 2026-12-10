@@ -167,6 +167,7 @@ function raExportProjectData() {
         rowPitchDesignWindowH: (typeof poly.rowPitchDesignWindowH === 'number') ? poly.rowPitchDesignWindowH : 2.0,
         ignore3DTilesShadows: !!poly.ignore3DTilesShadows,
         tilesExclusionRadiusM: Math.max(3.5, Number(poly.tilesExclusionRadiusM) || 3.5),
+        followTerrain: !!poly.followTerrain,
         area: (typeof poly.area === 'number') ? poly.area : (poly.roofInfo && typeof poly.roofInfo.area === 'number' ? poly.roofInfo.area : 0),
         deletedPanels: Array.isArray(poly.deletedPanels) ? poly.deletedPanels.map(dp => ({
           panelId: dp.panelId || null,
@@ -1185,6 +1186,7 @@ async function raImportProjectData(projectData, options = {}) {
         rowPitchDesignWindowH: (typeof poly.rowPitchDesignWindowH === 'number') ? poly.rowPitchDesignWindowH : 2.0,
           ignore3DTilesShadows: !!(poly.ignore3DTilesShadows || (poly.roofInfo && poly.roofInfo.ignore3DTilesShadows)),
           tilesExclusionRadiusM: Math.max(3.5, Number(poly.tilesExclusionRadiusM || (poly.roofInfo && poly.roofInfo.tilesExclusionRadiusM)) || 3.5),
+          followTerrain: !!(poly.followTerrain || (poly.roofInfo && poly.roofInfo.followTerrain)),
           matrixShiftA: (typeof poly.matrixShiftA === 'number') ? poly.matrixShiftA : ((typeof poly.matrixShiftU === 'number') ? poly.matrixShiftU : 0),
           matrixShiftB: (typeof poly.matrixShiftB === 'number') ? poly.matrixShiftB : ((typeof poly.matrixShiftV === 'number') ? poly.matrixShiftV : 0),
           matrixShiftU: (typeof poly.matrixShiftA === 'number') ? poly.matrixShiftA : ((typeof poly.matrixShiftU === 'number') ? poly.matrixShiftU : 0),

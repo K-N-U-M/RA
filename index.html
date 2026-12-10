@@ -93,7 +93,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261210_aud1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261210_cat3"></script>
+  <script defer src="js/working-plane.js?v=20261210_ter1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -104,7 +104,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/capture-mode.js?v=20261127_aaa1"></script>
   <script defer src="js/measure-tool.js?v=20261127_aaa1"></script>
   <script defer src="js/project-hierarchy.js?v=20261201_cad9"></script>
-  <script defer src="js/project-storage.js?v=20261210_rec1"></script>
+  <script defer src="js/project-storage.js?v=20261210_ter1"></script>
   <script defer src="js/company-branding.js?v=20261130_env1"></script>
   <script defer src="js/ui-outliner.js?v=20261130_out3"></script>
   <script defer src="js/bill-auditor.js?v=20261203_cl1"></script>
@@ -132,7 +132,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/mobile-ux.js?v=20261129_mob3"></script>
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
-  <script defer src="js/app-main.js?v=20261210_gfx1"></script>
+  <script defer src="js/app-main.js?v=20261210_ter1"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261210_cat3">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
@@ -1480,6 +1480,10 @@ window.RA_App = window.RA_App || {};
                       </div>
                       <input id="faldon-tiles-exclusion-radius-slider" type="range" min="3.5" max="150" step="0.5" value="3.5" style="width:100%;accent-color:#38BDF8;cursor:pointer;height:4px;" oninput="var vEl=document.getElementById('faldon-tiles-exclusion-radius-val');if(vEl)vEl.textContent=parseFloat(this.value).toFixed(1)+' m';" onchange="if (typeof wpSetPolyTilesExclusionRadius === 'function') wpSetPolyTilesExclusionRadius(WP.selectedPolyIdx, parseFloat(this.value));" />
                     </div>
+                    <label for="faldon-follow-terrain-chk" style="display:flex;align-items:center;gap:5px;font-size:10px;color:#CBD5E1;cursor:pointer;user-select:none;padding-top:3px;border-top:1px solid rgba(255,255,255,0.06);" title="Ajusta automáticamente la cota de cada placa y su estructura al relieve real del terreno / fotogrametría 3D debajo (ideal para plantas en suelo irregular).">
+                      <input id="faldon-follow-terrain-chk" type="checkbox" style="accent-color:#10B981;cursor:pointer;margin:0;" onchange="if (typeof wpTogglePolyFollowTerrain === 'function') wpTogglePolyFollowTerrain(WP.selectedPolyIdx, this.checked);" />
+                      <span><i data-lucide="mountain" class="icon-sm"></i> Adaptar al relieve del terreno (suelo)</span>
+                    </label>
                   </div>
                   <!-- DESPLAZAMIENTO Y AJUSTE MILIMÉTRICO DE PLACAS FV (Siempre visible en Coplanar, Óptimo y Personalizado) -->
                   <div id="faldon-panel-nudge-box" style="background:rgba(0,0,0,0.30);border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:5px;">
