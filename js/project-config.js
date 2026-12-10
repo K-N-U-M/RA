@@ -1163,8 +1163,8 @@ function wpUpdateStep4Checklist() {
       chkRebt.style.borderColor = '#F87171';
       chkRebt.title = 'Caída de tensión en tramo supera el 1.5 % (criterio de proyecto). Clic para recalcular secciones.';
       solItems.push(
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#FDE68A;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Caída de tensión alta:</b> Acerca cuadro/inversor o amplía sección de cable.</span>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#92400E;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Caída de tensión alta:</b> Acerca cuadro/inversor o amplía sección de cable.</span>' +
           '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Secciones REBT</button>' +
         '</div>'
       );
