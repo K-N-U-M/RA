@@ -1571,13 +1571,18 @@ function generatePresupuesto(skipPricingModal, opt) {
   const mb = (d && d.modulesBreakdown) || (typeof window !== 'undefined' && window.RAModulesBreakdown && typeof window.RAModulesBreakdown.getProjectModulesBreakdown === 'function' ? window.RAModulesBreakdown.getProjectModulesBreakdown() : null);
   let cap1Items = [];
   if (mb && mb.isMultiModule) {
-    cap1Items = mb.byModel.map((mod, idx) => ({
-      ref: '1.' + (idx + 1),
-      desc: 'Módulo FV ' + mod.fullName + ' (' + mod.wp + ' Wp, ' + mod.technology + '). Eficiencia ' + mod.efficiency + '%, Vmp ' + mod.vmp.toFixed(1) + ' V, Imp ' + mod.imp.toFixed(1) + ' A. Certificaciones IEC 61215/61730. Subcampos: ' + mod.roofNames.join(', ') + '. Garantía de potencia 25 años.',
-      ud: 'ud',
-      q: mod.count,
-      pu: mod.unitPrice
-    }));
+    const _ovPanDoc = (typeof RAPricing !== 'undefined' && RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.panelPricesByModel) || {};
+    cap1Items = mb.byModel.map((mod, idx) => {
+      const mKey = String(mod.id || mod.fullName || ('mod_' + idx));
+      const effPu = (_ovPanDoc[mKey] != null && Number(_ovPanDoc[mKey]) > 0) ? Number(_ovPanDoc[mKey]) : mod.unitPrice;
+      return {
+        ref: '1.' + (idx + 1),
+        desc: 'Módulo FV ' + mod.fullName + ' (' + mod.wp + ' Wp, ' + mod.technology + '). Eficiencia ' + mod.efficiency + '%, Vmp ' + mod.vmp.toFixed(1) + ' V, Imp ' + mod.imp.toFixed(1) + ' A. Certificaciones IEC 61215/61730. Subcampos: ' + mod.roofNames.join(', ') + '. Garantía de potencia 25 años.',
+        ud: 'ud',
+        q: mod.count,
+        pu: effPu
+      };
+    });
   } else {
     cap1Items = [
       { ref:'1.1', desc: 'Módulo FV ' + d.cfg.modelo + ' (' + d.cfg.potencia + ' Wp, ' + d.cfg.tecnologia + '). Certificaciones IEC 61215, IEC 61730 e ISO 9001. Garantía 12/25 años de producto y 25 años de producción lineal (≥84.8%).', ud:'ud', q: d.numPanels, pu: (m && m.panCost ? (m.panCost / d.numPanels) : (d.cfg.precio || 125.0)) }

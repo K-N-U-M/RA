@@ -427,10 +427,13 @@
           const isOffGridAc = (typeof document !== 'undefined' && document.getElementById('doc-modalidad') && document.getElementById('doc-modalidad').value === 'aislada') ||
             (typeof window !== 'undefined' && window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function' && window.RAProposalStyleStudio.getActiveConfig()?.installationModality === 'off_grid');
           if (isOffGridAc) {
+            const _micCfg = (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.autoSizing && window.solarProjectConfig.autoSizing.microinverters) || null;
+            const _micCntV = Math.max(1, Number((_micCfg && _micCfg.count) || c.invCount || 1));
+            const _micKwV = _num(c.P_ac_kW, 0) > 0 ? _num(c.P_ac_kW, 0) : (_num(inv && inv.kw, 0) * _micCntV);
             addCheck(
               'AC Coupling Off-Grid',
               'Grid-Forming y Regla 1:1',
-              `Microinv. AC (${(_num(c.P_ac_kW, 0)).toFixed(2)} kW)`,
+              `Microinv. AC (${_micKwV.toFixed(2)} kW)`,
               'P_bat_AC ≥ P_micro + Freq. Shifting',
               'warning',
               `Instalación aislada con microinversores + batería AC: verifica que el inversor-cargador integrado soporte modo Grid-Forming + Frequency Shifting y tenga potencia AC ≥ potencia total de microinversores (Regla 1:1).`

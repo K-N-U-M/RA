@@ -2360,6 +2360,9 @@ function wpOpenPricingReviewModal(onConfirm) {
     var multiPanBox = document.getElementById('pricing-multi-panel-rows');
     var livePanelPricesByModel = null;
     var isMultiModModal = !!(mb && mb.isMultiModule && Array.isArray(mb.byModel) && mb.byModel.length > 1);
+    var panelTotal = (mb && mb.isMultiModule && Math.abs(pPrice - designCosts.panelPrice) < 0.05)
+      ? designCosts.panelTotalCost
+      : Math.round(numPanels * pPrice);
     if (multiPanBox) {
       if (isMultiModModal) {
         var sigMulti = mb.byModel.map(function(bm) { return (bm.id || bm.fullName) + ':' + (bm.count || 0); }).join('|');
@@ -2428,9 +2431,6 @@ function wpOpenPricingReviewModal(onConfirm) {
         }
       }
     }
-    var panelTotal = isMultiModModal
-      ? panelTotal
-      : ((mb && mb.isMultiModule && Math.abs(pPrice - designCosts.panelPrice) < 0.05) ? designCosts.panelTotalCost : Math.round(numPanels * pPrice));
     var rowPanSub = document.getElementById('pricing-row-panel-subtotal');
     if (rowPanSub) rowPanSub.textContent = Math.round(panelTotal).toLocaleString('es-ES') + ' €';
 
