@@ -2216,9 +2216,9 @@ function raRenderRecentProjectsList() {
           <span style="font-size: 10px;color:var(--text-slate-400);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><i data-lucide="map-pin" class="icon-sm"></i> ${locDisplay}</span>
           <span style="font-size: 10px;color:var(--amber-400);font-family:var(--font-mono);"><i data-lucide="zap" class="icon-sm"></i> ${safeKwp} kWp (${safePanels} paneles) · ${dStr}</span>
         </div>
-        <div style="display:flex;gap:4px;flex-shrink:0;">
-          <button onclick="raLoadRecentProjectByIndex(${idx})" class="doc-mini-btn" style="padding:4px 8px;font-size: 10px;border-color:var(--emerald-500);color:var(--emerald-400);">Cargar</button>
-          <button onclick="raDeleteRecentProjectByIndex(${idx})" style="background:none;border:none;color:var(--text-slate-500);font-size:12px;cursor:pointer;padding:2px 4px;" title="Eliminar de recientes"><i data-lucide="x" class="icon-sm"></i></button>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button onclick="raLoadRecentProjectByIndex(${idx})" class="cat-btn cat-btn-icon" title="Cargar proyecto" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M20 13H8l-3 6h12l3-6Z"/></svg></button>
+          <button onclick="raDeleteRecentProjectByIndex(${idx})" class="cat-btn cat-btn-icon" title="Eliminar de recientes" style="width:28px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
         </div>
       </div>
     `;
