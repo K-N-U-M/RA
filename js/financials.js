@@ -810,11 +810,14 @@ var RAPricing = {
         }).join(',');
       }
     }
+    var microCnt = (cfg.autoSizing && cfg.autoSizing.microinverters && cfg.autoSizing.microinverters.count) || 0;
     return [
       nPan || 0,
       cfg.selectedModuleId || 'mod',
       cfg.selectedInverterId || 'inv',
       invCnt,
+      cfg.selectedMicroinverterId || 'mic',
+      microCnt,
       cfg.selectedBatteryId || 'bat',
       batCnt,
       cfg.selectedTopology || 'inverter',
@@ -6126,8 +6129,13 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             }
             // Cap 2: Estructura
             html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Estructura de Soporte y Fijación Certificada (' + m.numPanels + '× soportes Aluminio / Inox A2)</td><td class="text-right ra-econ-item-price">' + _cEst.toLocaleString('es-ES') + ' €</td></tr>';
-            // Cap 3: Inversor
-            if (_eqp.invCount > 1 || (_eqp.invertersBreakdown && _eqp.invertersBreakdown.isMulti)) {
+            // Cap 3: Inversor o Microinversores
+            if (_eqp.topology === 'microinverter') {
+              var _micCntPdf = Math.max(1, Number(_eqp.microCount) || 1);
+              var _micLabelPdf = _eqp.microName || (_micCntPdf + '× Microinversor MLPE');
+              var _micPuStr = (_cInv / _micCntPdf).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Sistema de Microinversores MLPE &amp; Monitorización (' + _escProp(_micLabelPdf) + '<span class="ra-econ-unit-price"> · ' + _micPuStr + ' €/ud</span>)</td><td class="text-right ra-econ-item-price">' + _cInv.toLocaleString('es-ES') + ' €</td></tr>';
+            } else if (_eqp.invCount > 1 || (_eqp.invertersBreakdown && _eqp.invertersBreakdown.isMulti)) {
               html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td><strong>Inversores de Conexión a Red & Monitorización (' + _eqp.invCount + ' uds · ' + _eqp.totalAcKw.toFixed(2) + ' kW AC total)</strong><br>' +
                 ((_eqp.invertersBreakdown && _eqp.invertersBreakdown.items && _eqp.invertersBreakdown.items.length > 0)
                   ? _eqp.invertersBreakdown.items.map(it => '<span style="font-size: 10px;color:#475569;display:inline-block;margin-left:6px;">• ' + it.count + '× ' + (it.fullName || (it.brand + ' ' + it.model)) + ' (' + it.kw + ' kW · ' + (it.mppt || 2) + ' MPPT)<span class="ra-econ-unit-price">: ' + Math.round((_cInv * (it.count * it.kw / (_eqp.totalAcKw || 1)))).toLocaleString('es-ES') + ' €</span></span>').join('<br>')
