@@ -1622,6 +1622,7 @@ function wpOpenPricingReviewModal(onConfirm) {
                 '</div>' +
               '</div>' +
             '</div>' +
+            '<div id="pricing-multi-panel-rows" style="display:none;flex-direction:column;background:#f8fafc;border-bottom:1px solid #dfe3e8;padding:2px 0 4px 16px;"></div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #dfe3e8;">' +
               '<div style="flex:1;min-width:0;padding-right:10px;">' +
                 '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#57606a;">' + _mSvg('wrench', 13, '#57606a') + '</span> Estructura Soporte &amp; Perfilería</div>' +
@@ -2383,6 +2384,48 @@ function wpOpenPricingReviewModal(onConfirm) {
     var colHdr = document.getElementById('pricing-col-margin-header');
     if (colHdr) colHdr.textContent = 'P.V.P. (+' + (Number.isInteger(mgPct) ? mgPct : mgPct.toFixed(1)) + '%)';
     _setPvpTxt('pricing-row-panel-pvp', pvpPan);
+    var multiPanBox = document.getElementById('pricing-multi-panel-rows');
+    if (multiPanBox) {
+      if (mb && mb.isMultiModule && Array.isArray(mb.byModel) && mb.byModel.length > 1) {
+        var _rawSumModal = mb.byModel.reduce(function(acc, bm) {
+          var sub = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * (Number(bm.count) || 0));
+          return acc + sub;
+        }, 0);
+        var _accDir = 0, _accPvp = 0;
+        var rowsHtml = '';
+        mb.byModel.forEach(function(bm, idx) {
+          var cnt = Number(bm.count) || 0;
+          var rawSub = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * cnt);
+          var dirRow = (idx === mb.byModel.length - 1)
+            ? Math.max(0, Math.round(panelTotal) - _accDir)
+            : (_rawSumModal > 0 ? Math.round(panelTotal * (rawSub / _rawSumModal)) : Math.round(panelTotal * (cnt / (numPanels || 1))));
+          if (idx < mb.byModel.length - 1) _accDir += dirRow;
+          var pvpRow = (idx === mb.byModel.length - 1)
+            ? Math.max(0, pvpPan - _accPvp)
+            : Math.round(dirRow * mFactor);
+          if (idx < mb.byModel.length - 1) _accPvp += pvpRow;
+          var uStr = (dirRow / (cnt || 1)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          var safeName = String(bm.fullName || 'Módulo FV').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          rowsHtml += '<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px dashed #e2e8f0;font-size:10px;">' +
+            '<div style="flex:1;min-width:0;padding-right:10px;color:#334155;">' +
+              '<b>' + cnt + '×</b> ' + safeName + ' <span style="color:#64748b;">(' + (bm.wp || 0) + ' Wp)</span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
+              '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;width:185px;">' +
+                '<span style="color:#64748b;font-family:monospace;">' + uStr + ' €/ud</span>' +
+                '<span style="font-weight:700;color:#b45309;min-width:60px;text-align:right;">' + dirRow.toLocaleString('es-ES') + ' €</span>' +
+              '</div>' +
+              '<div style="width:105px;text-align:right;font-weight:800;color:#059669;">' + pvpRow.toLocaleString('es-ES') + ' €</div>' +
+            '</div>' +
+          '</div>';
+        });
+        multiPanBox.innerHTML = rowsHtml;
+        multiPanBox.style.display = 'flex';
+      } else {
+        multiPanBox.innerHTML = '';
+        multiPanBox.style.display = 'none';
+      }
+    }
     _setPvpTxt('pricing-row-est-pvp', pvpEst);
     _setPvpTxt('pricing-row-inv-pvp', pvpInv);
     _setPvpTxt('pricing-row-bat-pvp', pvpBat);
@@ -5984,13 +6027,13 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             // Cap 1: Módulos FV (desglosados por modelo si hay varios)
             if (m.modulesBreakdown && m.modulesBreakdown.isMultiModule && Array.isArray(m.modulesBreakdown.byModel) && m.modulesBreakdown.byModel.length > 1) {
               var _rawModSum = m.modulesBreakdown.byModel.reduce(function(acc, bm) {
-                var bmTot = (Number(bm.totalPrice) > 0) ? Number(bm.totalPrice) : ((Number(bm.unitPrice) || 0) * (Number(bm.count) || 0));
+                var bmTot = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * (Number(bm.count) || 0));
                 return acc + bmTot;
               }, 0);
               var _accPanAssigned = 0;
               m.modulesBreakdown.byModel.forEach(function(bm, bmIdx) {
                 var bmCount = Number(bm.count) || 0;
-                var bmRawTot = (Number(bm.totalPrice) > 0) ? Number(bm.totalPrice) : ((Number(bm.unitPrice) || 0) * bmCount);
+                var bmRawTot = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * bmCount);
                 var bmRowPrice;
                 if (bmIdx === m.modulesBreakdown.byModel.length - 1) {
                   bmRowPrice = Math.max(0, _cPan - _accPanAssigned);
