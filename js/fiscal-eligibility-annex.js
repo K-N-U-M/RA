@@ -82,11 +82,11 @@
     var icioEur = Math.round(Number(m.ahorroICIO) || 0);
     muniItems.push({
       name: 'Bonificación en el ICIO (Impuesto sobre Construcciones y Obras)',
-      status: icioEur > 0 ? 'cond' : 'cond',
-      badge: icioEur > 0 ? 'APLICA (ORD.)' : 'CONDICIONADA',
-      amountEur: icioEur,
-      amountText: icioEur > 0 ? _eur(icioEur) : 'Hasta 95 % tasa',
-      reason: 'Las instalaciones solares térmicas y fotovoltaicas pueden bonificar hasta el 95 % de la cuota del ICIO (art. 103.2.b TRLRHL) tanto en residencial como en empresas.',
+      status: 'cond',
+      badge: 'CONDICIONADA',
+      amountEur: 0,
+      amountText: icioEur > 0 ? (_eur(icioEur) + ' (tasa)') : 'Hasta 95 % tasa',
+      reason: 'Las instalaciones solares térmicas y fotovoltaicas pueden bonificar hasta el 95 % de la cuota del ICIO (art. 103.2.b TRLRHL) sobre la tasa municipal de obra (aparte del CAPEX neto).',
       clientReq: 'Solicitar expresamente la bonificación junto con la declaración responsable o licencia de obra previa al inicio.'
     });
 
@@ -126,7 +126,7 @@
     } else {
       stateItems.push({
         name: 'Deducción en el IRPF por Eficiencia Energética (' + irpfPctDisp + ' %)',
-        status: irpfEur > 0 ? 'cond' : 'cond',
+        status: 'cond',
         badge: irpfEur > 0 ? 'CONDICIONADA' : 'REVISAR CEE',
         amountEur: irpfEur,
         amountText: irpfEur > 0 ? _eur(irpfEur) : 'Según CEE',
@@ -269,7 +269,7 @@
         ' · ' + (isRustic ? 'Suelo Rústico' : 'Suelo Urbano') +
         (hasBat ? ' · Con Batería' : '') +
         (hasWind ? ' · Híbrida Eólica' : ''),
-      totalEstimatedEur: Math.round(Number(m.totalAhorroFiscal) || (ibiEur + icioEur + irpfEur + isEur + caeEur)),
+      totalEstimatedEur: Math.round(Number(m.totalAhorroFiscal) || (ibiEur + irpfEur + isEur + caeEur)),
       counts: counts,
       groups: groups,
       locLabel: locLabel
@@ -290,23 +290,23 @@
       var rows = g.items.map(function (it) {
         var st = statusStyles[it.status] || statusStyles.cond;
         return '<tr style="border-bottom:1px solid #e2e8f0;">' +
-          '<td style="padding:5px 6px;vertical-align:top;width:30%;">' +
-            '<div style="font-weight:800;font-size:9.2px;color:#0f172a;line-height:1.25;">' + _esc(it.name) + '</div>' +
+          '<td style="padding:3.5px 6px;vertical-align:top;width:30%;">' +
+            '<div style="font-weight:800;font-size:8.9px;color:#0f172a;line-height:1.2;">' + _esc(it.name) + '</div>' +
           '</td>' +
-          '<td style="padding:5px 4px;vertical-align:top;text-align:center;width:14%;">' +
-            '<span style="display:inline-block;padding:2px 6px;border-radius:999px;font-size:7.6px;font-weight:800;background:' + st.bg + ';border:1px solid ' + st.border + ';color:' + st.color + ';white-space:nowrap;">' + st.icon + ' ' + _esc(it.badge) + '</span>' +
+          '<td style="padding:3.5px 4px;vertical-align:top;text-align:center;width:14%;">' +
+            '<span style="display:inline-block;padding:1.5px 6px;border-radius:999px;font-size:7.4px;font-weight:800;background:' + st.bg + ';border:1px solid ' + st.border + ';color:' + st.color + ';white-space:nowrap;">' + st.icon + ' ' + _esc(it.badge) + '</span>' +
           '</td>' +
-          '<td style="padding:5px 6px;vertical-align:top;text-align:right;font-weight:800;font-size:9.2px;color:' + (it.amountEur > 0 ? '#15803d' : '#475569') + ';white-space:nowrap;width:13%;">' + _esc(it.amountText) + '</td>' +
-          '<td style="padding:5px 6px;vertical-align:top;font-size:8.3px;color:#334155;line-height:1.3;width:43%;">' +
+          '<td style="padding:3.5px 6px;vertical-align:top;text-align:right;font-weight:800;font-size:8.9px;color:' + (it.amountEur > 0 ? '#15803d' : '#475569') + ';white-space:nowrap;width:13%;">' + _esc(it.amountText) + '</td>' +
+          '<td style="padding:3.5px 6px;vertical-align:top;font-size:8px;color:#334155;line-height:1.25;width:43%;">' +
             '<div>' + _esc(it.reason) + '</div>' +
             (it.clientReq && it.clientReq !== '—'
-              ? '<div style="margin-top:2px;color:#475569;font-size:7.8px;"><strong>Requisito cliente:</strong> ' + _esc(it.clientReq) + '</div>'
+              ? '<div style="margin-top:1.5px;color:#475569;font-size:7.5px;"><strong>Requisito cliente:</strong> ' + _esc(it.clientReq) + '</div>'
               : '') +
           '</td>' +
         '</tr>';
       }).join('');
 
-      return '<div style="margin-bottom:10px;">' +
+      return '<div style="margin-bottom:7px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 8px;background:#f8fafc;border-left:3.5px solid ' + pal.primary + ';border-radius:3px;margin-bottom:4px;">' +
           '<span style="font-size:10px;font-weight:900;color:#0f172a;">' + _esc(g.title) + '</span>' +
           '<span style="font-size:8px;color:#64748b;">' + _esc(g.subtitle) + '</span>' +

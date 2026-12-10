@@ -1176,8 +1176,8 @@ function wpUpdateStep4Checklist() {
       chkRebt.style.borderColor = 'rgba(245,158,11,0.35)';
       chkRebt.title = 'La caída de tensión cumple (' + dVdc.toFixed(1) + '% / ' + dVac.toFixed(1) + '%), pero la corriente supera un único cable. Clic para recalcular.';
       solItems.push(
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#FDE68A;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Corriente elevada:</b> ΔV cumple, pero requiere doble terna o líneas paralelas por inversor.</span>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#92400E;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Corriente elevada:</b> ΔV cumple, pero requiere doble terna o líneas paralelas por inversor.</span>' +
           '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Cableado</button>' +
         '</div>'
       );
@@ -1188,8 +1188,8 @@ function wpUpdateStep4Checklist() {
       chkRebt.style.borderColor = 'rgba(245,158,11,0.35)';
       chkRebt.title = 'La caída de tensión acumulada DC + AC (' + totalDropPct.toFixed(2) + '%) supera el 2.5 %. Clic para recalcular.';
       solItems.push(
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#FDE68A;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>ΔV acumulada > 2.5%:</b> Recalcula secciones o reduce longitud de tirada.</span>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);border-radius:6px;padding:5px 7px;">' +
+          '<span style="color:#92400E;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>ΔV acumulada > 2.5%:</b> Recalcula secciones o reduce longitud de tirada.</span>' +
           '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Secciones</button>' +
         '</div>'
       );

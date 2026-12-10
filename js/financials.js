@@ -4947,7 +4947,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const _pageIndexFiscal = _includeTaxBenefitsPage ? ++_pageTracker : 0;
   const _pageIndexDecision = ++_pageTracker;
   const _pageIndexGarantias = ++_pageTracker;
-  const _hasFiscalAnnex = (typeof window !== 'undefined' && window.RAFiscalAnnex && typeof window.RAFiscalAnnex.buildAnnexPageHTML === 'function');
+  const _hasFiscalAnnex = _includeTaxBenefitsPage && (typeof window !== 'undefined' && window.RAFiscalAnnex && typeof window.RAFiscalAnnex.buildAnnexPageHTML === 'function');
   const _pageIndexAnexoFiscal = _hasFiscalAnnex ? ++_pageTracker : 0;
   const _totPages = _pageTracker;
   const _infografias = buildInfografiasHTML(m, pal, annualYieldKWh, layoutStyle, {
