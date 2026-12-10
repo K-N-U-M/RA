@@ -7694,6 +7694,21 @@ window._catSortState = window._catSortState || {
   microinverters: { col: null, asc: true }
 };
 
+function _inferInvPhasesAndHybrid(inv) {
+  if (!inv) return { phases: 1, isHybrid: false };
+  const txt = ((inv.type || '') + ' ' + (inv.model || '') + ' ' + (inv.brand || '')).toLowerCase();
+  const phases = (Number(inv.phases) === 3 || /trif[aá]sic|3f|400\s*v/.test(txt)) ? 3 : 1;
+  let isHybrid = false;
+  if (inv.batterySupported === true) {
+    isHybrid = true;
+  } else if (inv.batterySupported === false) {
+    isHybrid = false;
+  } else {
+    isHybrid = (Number(inv.vBatMax) > 0) || /h[ií]brid|hybrid|gen24|plenticore|-l1\b|-m1\b|deye|victron/.test(txt);
+  }
+  return { phases, isHybrid };
+}
+
 function sortCatalogCategory(category, columnKey) {
   const targetCat = window.equipmentCatalog || equipmentCatalog;
   if (!targetCat || !Array.isArray(targetCat[category])) return;
@@ -7712,6 +7727,13 @@ function sortCatalogCategory(category, columnKey) {
       const strB = ((b.brand || '') + ' ' + (b.model || '')).trim();
       return state.asc ? strA.localeCompare(strB, 'es', { numeric: true, sensitivity: 'base' })
                        : strB.localeCompare(strA, 'es', { numeric: true, sensitivity: 'base' });
+    }
+    if (category === 'inverters' && (columnKey === 'phases' || columnKey === 'hybrid')) {
+      const infA = _inferInvPhasesAndHybrid(a);
+      const infB = _inferInvPhasesAndHybrid(b);
+      const nA = columnKey === 'phases' ? infA.phases : (infA.isHybrid ? 1 : 0);
+      const nB = columnKey === 'phases' ? infB.phases : (infB.isHybrid ? 1 : 0);
+      return state.asc ? (nA - nB) : (nB - nA);
     }
 
     const valA = a[columnKey];
@@ -7853,10 +7875,19 @@ function populateEquipmentModalUI() {
       const applyBtn = isCurrent
         ? '<button class="cat-btn cat-btn-active-row cat-btn-icon" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Inversor activo">' + svgCheck + '</button>'
         : '<button class="cat-btn cat-btn-apply cat-btn-icon" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Usar en proyecto">' + svgCheck + '</button>';
+      const invMeta = _inferInvPhasesAndHybrid(inv);
+      const phasesBadge = invMeta.phases === 3
+        ? '<span class="cat-badge cat-badge-purple" title="Trifásico 400 V (3F+N)">3F</span>'
+        : '<span class="cat-badge cat-badge-cyan" title="Monofásico 230 V (1F+N)">1F</span>';
+      const hybridBadge = invMeta.isHybrid
+        ? '<span class="cat-badge cat-badge-emerald" title="Inversor híbrido (compatible con batería)">✓ Sí</span>'
+        : '<span style="color:#94A3B8;font-size:10.5px;" title="Solo conexión a red (sin puerto batería)">—</span>';
 
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
         '<td><b>' + inv.brand + '</b> ' + (isCurrent ? '<span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="color:#0369A1;font-size:10.5px;">' + inv.model + '</span> <span style="font-size:10px;color:#64748B;">· ' + (inv.type || 'Híbrido') + '</span></td>' +
         '<td style="text-align:center;"><span class="cat-badge cat-badge-amber">' + inv.kw + ' kW</span></td>' +
+        '<td style="text-align:center;white-space:nowrap;">' + phasesBadge + '</td>' +
+        '<td style="text-align:center;white-space:nowrap;">' + hybridBadge + '</td>' +
         '<td style="text-align:center;font-size:10.5px;">' + inv.mppt + ' MPPT <span style="font-size:10px;color:#047857;">(' + inputs + ' str/mppt)</span></td>' +
         '<td style="text-align:center;font-family:monospace;font-size:10px;">' + (inv.vDcMax || 1000) + 'V <span style="color:#64748B;">(' + vMin + '-' + vMax + 'V)</span></td>' +
         '<td style="text-align:center;font-family:monospace;font-size:10px;"><b style="color:#B45309;">' + iOper + 'A</b> / <span style="color:#047857;">' + iSc + 'A</span></td>' +

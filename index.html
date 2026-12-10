@@ -93,7 +93,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261210_aud1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261210_ter1"></script>
+  <script defer src="js/working-plane.js?v=20261210_invcol1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -2751,6 +2751,8 @@ window.RA_App = window.RA_App || {};
             <tr style="border-bottom:2px solid #334155;color:var(--text-slate-400);font-size: 10px;text-transform:uppercase;">
               <th style="padding:6px 8px;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('inverters', 'brand_model')" title="Ordenar por Marca y Modelo" data-base-label="Marca &amp; Modelo" data-sort-col="brand_model">Marca &amp; Modelo <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 8px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('inverters', 'kw')" title="Ordenar por Potencia" data-base-label="Potencia" data-sort-col="kw">Potencia <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
+              <th style="padding:6px 6px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('inverters', 'phases')" title="Ordenar por Fases (Monofásico 1F / Trifásico 3F)" data-base-label="Fases" data-sort-col="phases">Fases <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
+              <th style="padding:6px 6px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('inverters', 'hybrid')" title="Ordenar por Híbrido (soporte batería)" data-base-label="Híbrido" data-sort-col="hybrid">Híbrido <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 8px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('inverters', 'mppt')" title="Ordenar por Canales MPPT" data-base-label="MPPT (Entr.)" data-sort-col="mppt">MPPT (Entr.) <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 8px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('inverters', 'vDcMax')" title="Ordenar por Tensión Vdc" data-base-label="Tensión Vdc (MPPT)" data-sort-col="vDcMax">Tensión Vdc (MPPT) <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 8px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('inverters', 'type')" title="Ordenar por Tipo" data-base-label="Tipo / Corrientes" data-sort-col="type">Tipo / Corrientes <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
