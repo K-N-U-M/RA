@@ -7736,6 +7736,8 @@ function _inferBatteryClassForCatalog(bat) {
   if (/48\s*v|51[.,]?2\s*v|24\s*v|12\s*v|bajo\s*voltaje|baja\s*tensi[oó]n|low\s*voltage|(?<![a-z])lv(?![a-z])|us2000|us3000|us5000|pylontech|pytes|se-g5|rw-m/.test(txt)) return 'LV';
   return 'HV';
 }
+window._inferInvPhasesAndHybrid = _inferInvPhasesAndHybrid;
+window._inferBatteryClassForCatalog = _inferBatteryClassForCatalog;
 
 function sortCatalogCategory(category, columnKey) {
   const targetCat = window.equipmentCatalog || equipmentCatalog;

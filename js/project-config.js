@@ -135,17 +135,42 @@ function populateStep3EquipmentSelectors() {
     if (curVal) miSel.value = curVal;
   }
 
-  // 4. Baterías
+  // 4. Baterías (agrupadas dinámicamente según compatibilidad LV / HV / AC con el inversor o microinversor activo)
   const batSel = document.getElementById('step3-sel-battery');
   if (batSel && Array.isArray(catalog.batteries)) {
     const curVal = cfg.selectedBatteryId || (catalog.batteries[0] ? catalog.batteries[0].id : '');
-    batSel.innerHTML = catalog.batteries.map(b => {
+    const activeTopo = cfg.selectedTopology || 'inverter';
+    const activeInv = (Array.isArray(catalog.inverters) && catalog.inverters.find(i => i.id === cfg.selectedInverterId)) || (catalog.inverters && catalog.inverters[0]) || null;
+    const compatBats = [];
+    const incompatBats = [];
+    catalog.batteries.forEach(b => {
+      if (!b) return;
+      const res = wpResolveBatteryCompat(b, activeInv, activeTopo);
+      if (res.compatible) compatBats.push({ b, cls: res.batClass });
+      else incompatBats.push({ b, cls: res.batClass, reason: res.reason });
+    });
+    const fmtBatOpt = (entry, isIncompat) => {
+      const b = entry.b;
       const isSel = (b.id === curVal);
+      const clsTag = (entry.cls && entry.cls !== 'NONE') ? ('[' + entry.cls + '] ') : '';
       const capTxt = b.kwh > 0 ? (b.kwh + ' kWh · ' + b.price + ' €') : 'Sin almacenamiento adicional';
+      const warnTag = isIncompat ? ' ⚠️' : '';
       return '<option value="' + b.id + '"' + (isSel ? ' selected' : '') + '>' +
-        b.brand + ' · ' + b.model + ' (' + capTxt + ')' +
+        clsTag + b.brand + ' · ' + b.model + ' (' + capTxt + ')' + warnTag +
       '</option>';
-    }).join('');
+    };
+    const reqLabel = wpGetRequiredBatteryLabel(activeInv, activeTopo);
+    if (incompatBats.length > 0) {
+      batSel.innerHTML =
+        '<optgroup label="✓ Compatibles (' + reqLabel + ')">' +
+          compatBats.map(e => fmtBatOpt(e, false)).join('') +
+        '</optgroup>' +
+        '<optgroup label="⚠️ Incompatibles (tensión / acoplamiento distinto)">' +
+          incompatBats.map(e => fmtBatOpt(e, true)).join('') +
+        '</optgroup>';
+    } else {
+      batSel.innerHTML = compatBats.map(e => fmtBatOpt(e, false)).join('');
+    }
     if (curVal) batSel.value = curVal;
   }
 
@@ -154,6 +179,106 @@ function populateStep3EquipmentSelectors() {
   }
 }
 window.populateStep3EquipmentSelectors = populateStep3EquipmentSelectors;
+
+function _step4InferInvMeta(inv) {
+  if (typeof window !== 'undefined' && typeof window._inferInvPhasesAndHybrid === 'function') {
+    return window._inferInvPhasesAndHybrid(inv);
+  }
+  if (!inv) return { phases: 1, isHybrid: false, batClass: 'NONE' };
+  const txt = ((inv.type || '') + ' ' + (inv.model || '') + ' ' + (inv.brand || '')).toLowerCase();
+  const phases = (Number(inv.phases) === 3 || /trif[aá]sic|3f|400\s*v/.test(txt)) ? 3 : 1;
+  const isHybrid = inv.batterySupported === true || (inv.batterySupported !== false && ((Number(inv.vBatMax) > 0) || /h[ií]brid|hybrid|gen24|plenticore|-l1\b|-m1\b|deye|victron/.test(txt)));
+  let batClass = 'NONE';
+  if (isHybrid) {
+    const vMaxB = Number(inv.vBatMax) || 0;
+    const vNomB = Number(inv.vBatNom) || 0;
+    batClass = ((vMaxB > 0 && vMaxB <= 80) || (vNomB > 0 && vNomB <= 80) || /48\s*v|baja\s*tensi[oó]n|bajo\s*voltaje|low\s*voltage|(?<![a-z])lv(?![a-z])|deye|victron/.test(txt)) ? 'LV' : 'HV';
+  }
+  return { phases, isHybrid, batClass };
+}
+
+function _step4InferBatClass(bat) {
+  if (typeof window !== 'undefined' && typeof window._inferBatteryClassForCatalog === 'function') {
+    return window._inferBatteryClassForCatalog(bat);
+  }
+  if (!bat || bat.id === 'bat_none' || Number(bat.kwh) <= 0) return 'NONE';
+  const txt = ((bat.brand || '') + ' ' + (bat.type || '') + ' ' + (bat.model || '')).toLowerCase();
+  if (String(bat.coupling || '').toLowerCase() === 'ac' || bat.vBatClass === 'AC' || /\bac\b|enphase|iq battery/.test(txt)) return 'AC';
+  const vMaxB = Number(bat.vBatMax) || 0;
+  const vNomB = Number(bat.vBatNom || bat.voltage) || 0;
+  if (bat.vBatClass === 'LV' || (vMaxB > 0 && vMaxB <= 80) || (vNomB > 0 && vNomB <= 80) || /48\s*v|51[.,]?2\s*v|baja\s*tensi[oó]n|bajo\s*voltaje|low\s*voltage|(?<![a-z])lv(?![a-z])|us2000|us3000|us5000|pylontech|pytes|se-g5|rw-m/.test(txt)) return 'LV';
+  return 'HV';
+}
+
+function wpGetRequiredBatteryLabel(inv, topology) {
+  if (topology === 'microinverter') return 'AC Coupling';
+  const invMeta = _step4InferInvMeta(inv);
+  if (!invMeta.isHybrid || invMeta.batClass === 'NONE') return 'Solo AC (inversor sin puerto DC)';
+  return invMeta.batClass + ' o AC';
+}
+
+function wpResolveBatteryCompat(bat, inv, topology) {
+  const batClass = _step4InferBatClass(bat);
+  if (batClass === 'NONE' || (bat && bat.id === 'bat_none')) {
+    return { compatible: true, batClass: 'NONE', reason: '' };
+  }
+  if (batClass === 'AC') {
+    return { compatible: true, batClass: 'AC', reason: '' };
+  }
+  if (topology === 'microinverter') {
+    return { compatible: false, batClass, reason: 'Microinversores requieren batería AC' };
+  }
+  const invMeta = _step4InferInvMeta(inv);
+  if (!invMeta.isHybrid || invMeta.batClass === 'NONE') {
+    return { compatible: false, batClass, reason: 'Inversor sin puerto DC de batería' };
+  }
+  if (invMeta.batClass !== batClass) {
+    return { compatible: false, batClass, reason: 'Inversor ' + invMeta.batClass + ' incompatible con batería ' + batClass };
+  }
+  return { compatible: true, batClass, reason: '' };
+}
+window.wpResolveBatteryCompat = wpResolveBatteryCompat;
+
+function wpAutoMatchCompatibleBattery(reasonLabel, silent) {
+  const cfg = window.solarProjectConfig;
+  const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : null;
+  if (!cfg || !catalog || !Array.isArray(catalog.batteries) || catalog.batteries.length === 0) return false;
+  if (!cfg.selectedBatteryId || cfg.selectedBatteryId === 'bat_none') return false;
+
+  const activeTopo = cfg.selectedTopology || 'inverter';
+  const activeInv = (Array.isArray(catalog.inverters) && catalog.inverters.find(i => i.id === cfg.selectedInverterId)) || (catalog.inverters && catalog.inverters[0]) || null;
+  const curBat = catalog.batteries.find(b => b.id === cfg.selectedBatteryId);
+  if (!curBat) return false;
+
+  const curRes = wpResolveBatteryCompat(curBat, activeInv, activeTopo);
+  if (curRes.compatible) return false;
+
+  const targetKwh = Number(curBat.kwh) || 5.0;
+  const candidates = catalog.batteries
+    .filter(b => b && b.id !== 'bat_none' && Number(b.kwh) > 0 && wpResolveBatteryCompat(b, activeInv, activeTopo).compatible)
+    .sort((a, b) => Math.abs((Number(a.kwh) || 0) - targetKwh) - Math.abs((Number(b.kwh) || 0) - targetKwh));
+
+  let nextBat = candidates[0] || catalog.batteries.find(b => b && b.id === 'bat_none') || catalog.batteries[0];
+  if (!nextBat || nextBat.id === cfg.selectedBatteryId) return false;
+
+  cfg.selectedBatteryId = nextBat.id;
+  if (cfg.autoSizing && cfg.autoSizing.batteries) {
+    cfg.autoSizing.batteries.count = (nextBat.id === 'bat_none' || Number(nextBat.kwh) <= 0) ? 0 : Math.max(1, cfg.autoSizing.batteries.count || 1);
+  }
+  const batSel = document.getElementById('step3-sel-battery');
+  if (batSel) batSel.value = nextBat.id;
+
+  if (!silent && typeof showToast === 'function') {
+    const reqLbl = wpGetRequiredBatteryLabel(activeInv, activeTopo);
+    if (nextBat.id === 'bat_none' || Number(nextBat.kwh) <= 0) {
+      showToast('EMPAREJAMIENTO ELÉCTRICO', 'Sin batería compatible (' + reqLbl + ') en catálogo: cambiado a Sin Almacenamiento para evitar bloqueo.', 'warning', 4500);
+    } else {
+      showToast('EMPAREJAMIENTO AUTOMÁTICO', 'Batería ajustada a ' + nextBat.brand + ' ' + nextBat.model + ' para casar con ' + reqLbl + '.', 'info', 4000);
+    }
+  }
+  return true;
+}
+window.wpAutoMatchCompatibleBattery = wpAutoMatchCompatibleBattery;
 
 function step3SetTopology(topo) {
   if (!window.solarProjectConfig) window.solarProjectConfig = {};
@@ -239,6 +364,8 @@ function step3SetTopology(topo) {
     }
   }
 
+  wpAutoMatchCompatibleBattery('topología ' + topo);
+  if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
   step3UpdateHardwareSelection();
   if (typeof wpUpdateStep4Checklist === 'function') wpUpdateStep4Checklist();
   if (typeof wpComputeAutoSizing === 'function') wpComputeAutoSizing();
@@ -609,6 +736,10 @@ function step3UpdateHardwareSelection() {
         window.solarProjectConfig.gridSupply = 'three_phase';
         if (typeof wpSyncGridSupplyUI === 'function') wpSyncGridSupplyUI();
       }
+    }
+    if (invChanged) {
+      wpAutoMatchCompatibleBattery('cambio de inversor');
+      if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
     }
   }
   let newModValue = null;
@@ -2024,16 +2155,23 @@ function wpAutoSelectOptimalEngineering(force = false) {
     delete cfg.lastVirtualInverter;
   }
 
-  // Auto-dimensionar batería LFP solo si el usuario no tiene una batería fijada manualmente
+  // Auto-dimensionar batería LFP solo si el usuario no tiene una batería fijada manualmente (filtrada por compatibilidad LV/HV/AC)
   if (!cfg.userManuallySelectedBattery && (!cfg.selectedBatteryId || cfg.selectedBatteryId === 'bat_none' || force)) {
     if (totalKwp <= 15.0 && Array.isArray(catalog.batteries) && catalog.batteries.length > 0) {
       const targetKwh = Math.max(5.0, totalKwp * 1.0);
-      const sortedBats = [...catalog.batteries].filter(b => b && b.kwh > 0).sort((a, b) => Math.abs(a.kwh - targetKwh) - Math.abs(b.kwh - targetKwh));
+      const chosenInvAuto = (Array.isArray(catalog.inverters) && catalog.inverters.find(i => i.id === cfg.selectedInverterId)) || (catalog.inverters && catalog.inverters[0]) || null;
+      const sortedBats = [...catalog.batteries]
+        .filter(b => b && b.kwh > 0 && wpResolveBatteryCompat(b, chosenInvAuto, bestTopology).compatible)
+        .sort((a, b) => Math.abs(a.kwh - targetKwh) - Math.abs(b.kwh - targetKwh));
       if (sortedBats.length > 0) {
         cfg.selectedBatteryId = sortedBats[0].id;
         if (!cfg.autoSizing.batteries) cfg.autoSizing.batteries = {};
         cfg.autoSizing.batteries.count = 1;
         cfg.autoSizing.batteries.isManual = false;
+      } else {
+        cfg.selectedBatteryId = 'bat_none';
+        if (!cfg.autoSizing.batteries) cfg.autoSizing.batteries = {};
+        cfg.autoSizing.batteries.count = 0;
       }
     }
   }
