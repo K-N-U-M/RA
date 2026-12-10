@@ -328,7 +328,7 @@
       : '';
 
     return '' +
-      '<div class="page" style="display:flex;flex-direction:column;justify-content:space-between;">' +
+      '<div class="page-sheet" data-section-id="fiscal_annex" style="order:999;">' +
         '<div>' +
           headerHtml +
           '<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin:6px 0 10px 0;">' +
