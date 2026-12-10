@@ -650,23 +650,23 @@
     const isWarn = report.status === 'warning';
     const borderCol = isErr ? '#EF4444' : (isWarn ? '#F59E0B' : '#10B981');
     const bgCol = isErr ? 'rgba(239,68,68,0.12)' : (isWarn ? 'rgba(245,158,11,0.10)' : 'rgba(16,185,129,0.10)');
-    const titleCol = isErr ? '#FCA5A5' : (isWarn ? '#FCD34D' : '#6EE7B7');
+    const titleCol = isErr ? '#B91C1C' : (isWarn ? '#92400E' : '#047857');
     const badgeText = isErr
       ? `${report.errors.length} BLOQUEO${report.errors.length === 1 ? '' : 'S'}`
       : (isWarn ? `${report.warnings.length} AVISO${report.warnings.length === 1 ? '' : 'S'}` : 'CONFORME');
 
     const rowsHtml = report.checks.map(ch => {
       const dot = ch.status === 'error' ? '🔴' : (ch.status === 'warning' ? '🟠' : '🟢');
-      const txtCol = ch.status === 'error' ? '#FECACA' : (ch.status === 'warning' ? '#FDE68A' : '#CBD5E1');
+      const txtCol = ch.status === 'error' ? '#B91C1C' : (ch.status === 'warning' ? '#92400E' : '#1E293B');
       return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:9.5px;line-height:1.3;padding:2px 0;border-top:1px solid rgba(148,163,184,0.14);">
         <span style="color:${txtCol};font-weight:700;">${dot} ${_esc(ch.equipment)} · ${_esc(ch.parameter)}</span>
-        <span style="color:#E2E8F0;font-family:monospace;white-space:nowrap;">${_esc(ch.projectVal)} <span style="color:#94A3B8;">(${_esc(ch.limitVal)})</span></span>
+        <span style="color:#0F172A;font-family:monospace;white-space:nowrap;">${_esc(ch.projectVal)} <span style="color:#475569;">(${_esc(ch.limitVal)})</span></span>
       </div>`;
     }).join('');
 
     const alertsHtml = (report.errors.concat(report.warnings)).map((msg, idx) => {
       const isItemErr = idx < report.errors.length;
-      return `<div style="font-size:9.5px;line-height:1.3;color:${isItemErr ? '#FECACA' : '#FDE68A'};font-weight:600;padding:3px 6px;border-radius:4px;background:${isItemErr ? 'rgba(239,68,68,0.16)' : 'rgba(245,158,11,0.14)'};">
+      return `<div style="font-size:9.5px;line-height:1.3;color:${isItemErr ? '#991B1B' : '#92400E'};font-weight:600;padding:3px 6px;border-radius:4px;background:${isItemErr ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.14)'};">
         ${isItemErr ? '⛔ ' : '⚠️ '}${_esc(msg)}
       </div>`;
     }).join('');
