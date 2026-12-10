@@ -7695,7 +7695,7 @@ window._catSortState = window._catSortState || {
 };
 
 function _inferInvPhasesAndHybrid(inv) {
-  if (!inv) return { phases: 1, isHybrid: false };
+  if (!inv) return { phases: 1, isHybrid: false, batClass: 'NONE' };
   const txt = ((inv.type || '') + ' ' + (inv.model || '') + ' ' + (inv.brand || '')).toLowerCase();
   const phases = (Number(inv.phases) === 3 || /trif[aá]sic|3f|400\s*v/.test(txt)) ? 3 : 1;
   let isHybrid = false;
@@ -7706,7 +7706,21 @@ function _inferInvPhasesAndHybrid(inv) {
   } else {
     isHybrid = (Number(inv.vBatMax) > 0) || /h[ií]brid|hybrid|gen24|plenticore|-l1\b|-m1\b|deye|victron/.test(txt);
   }
-  return { phases, isHybrid };
+  let batClass = 'NONE';
+  if (isHybrid) {
+    const vMaxB = Number(inv.vBatMax) || 0;
+    const vNomB = Number(inv.vBatNom) || 0;
+    if ((vMaxB > 0 && vMaxB <= 80) || (vNomB > 0 && vNomB <= 80)) {
+      batClass = 'LV';
+    } else if (vMaxB > 80 || vNomB > 80) {
+      batClass = 'HV';
+    } else if (/48\s*v|baja\s*tensi[oó]n|bajo\s*voltaje|low\s*voltage|(?<![a-z])lv(?![a-z])|deye|victron/.test(txt)) {
+      batClass = 'LV';
+    } else {
+      batClass = 'HV';
+    }
+  }
+  return { phases, isHybrid, batClass };
 }
 
 function sortCatalogCategory(category, columnKey) {
@@ -7728,11 +7742,12 @@ function sortCatalogCategory(category, columnKey) {
       return state.asc ? strA.localeCompare(strB, 'es', { numeric: true, sensitivity: 'base' })
                        : strB.localeCompare(strA, 'es', { numeric: true, sensitivity: 'base' });
     }
-    if (category === 'inverters' && (columnKey === 'phases' || columnKey === 'hybrid')) {
+    if (category === 'inverters' && (columnKey === 'phases' || columnKey === 'hybrid' || columnKey === 'batClass')) {
       const infA = _inferInvPhasesAndHybrid(a);
       const infB = _inferInvPhasesAndHybrid(b);
-      const nA = columnKey === 'phases' ? infA.phases : (infA.isHybrid ? 1 : 0);
-      const nB = columnKey === 'phases' ? infB.phases : (infB.isHybrid ? 1 : 0);
+      const rankClass = (c) => c === 'LV' ? 1 : (c === 'HV' ? 2 : 0);
+      const nA = columnKey === 'phases' ? infA.phases : (columnKey === 'hybrid' ? (infA.isHybrid ? 1 : 0) : rankClass(infA.batClass));
+      const nB = columnKey === 'phases' ? infB.phases : (columnKey === 'hybrid' ? (infB.isHybrid ? 1 : 0) : rankClass(infB.batClass));
       return state.asc ? (nA - nB) : (nB - nA);
     }
 
@@ -7882,12 +7897,18 @@ function populateEquipmentModalUI() {
       const hybridBadge = invMeta.isHybrid
         ? '<span class="cat-badge cat-badge-emerald" title="Inversor híbrido (compatible con batería)">✓ Sí</span>'
         : '<span style="color:#94A3B8;font-size:10.5px;" title="Solo conexión a red (sin puerto batería)">—</span>';
+      const batClassBadge = invMeta.batClass === 'LV'
+        ? '<span class="cat-badge cat-badge-cyan" title="Baja tensión de batería (48 V / LV)">LV</span>'
+        : (invMeta.batClass === 'HV'
+            ? '<span class="cat-badge cat-badge-blue" title="Alta tensión de batería (> 100 V / HV)">HV</span>'
+            : '<span style="color:#94A3B8;font-size:10.5px;" title="Sin puerto de batería">—</span>');
 
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
         '<td><b>' + inv.brand + '</b> ' + (isCurrent ? '<span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="color:#0369A1;font-size:10.5px;">' + inv.model + '</span> <span style="font-size:10px;color:#64748B;">· ' + (inv.type || 'Híbrido') + '</span></td>' +
         '<td style="text-align:center;"><span class="cat-badge cat-badge-amber">' + inv.kw + ' kW</span></td>' +
         '<td style="text-align:center;white-space:nowrap;">' + phasesBadge + '</td>' +
         '<td style="text-align:center;white-space:nowrap;">' + hybridBadge + '</td>' +
+        '<td style="text-align:center;white-space:nowrap;">' + batClassBadge + '</td>' +
         '<td style="text-align:center;font-size:10.5px;">' + inv.mppt + ' MPPT <span style="font-size:10px;color:#047857;">(' + inputs + ' str/mppt)</span></td>' +
         '<td style="text-align:center;font-family:monospace;font-size:10px;">' + (inv.vDcMax || 1000) + 'V <span style="color:#64748B;">(' + vMin + '-' + vMax + 'V)</span></td>' +
         '<td style="text-align:center;font-family:monospace;font-size:10px;"><b style="color:#B45309;">' + iOper + 'A</b> / <span style="color:#047857;">' + iSc + 'A</span></td>' +
