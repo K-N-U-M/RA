@@ -836,6 +836,12 @@
   justify-content: center !important;
 }
 
+.cat-btn-select.cat-btn-icon,
+.cat-btn-apply.cat-btn-icon {
+  width: 28px !important;
+  min-width: 28px !important;
+}
+
 .cat-btn-active-row {
   min-width: 96px !important;
   justify-content: center !important;
