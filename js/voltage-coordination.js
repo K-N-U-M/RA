@@ -42,16 +42,24 @@
       const vAc = _num(bat.vAcNom || bat.vBatNom, 230);
       return { coupling: 'ac', vClass: 'AC', vNom: vAc, vMin: _num(bat.vBatMin, Math.round(vAc * 0.9)), vMax: _num(bat.vBatMax, Math.round(vAc * 1.1)) };
     }
-    const txt = ((bat.type || '') + ' ' + (bat.model || '')).toLowerCase();
-    const isLv = bat.vBatClass === 'LV' || /48\s*v|51\.?2\s*v|bajo\s*voltaje|\blv\b/.test(txt);
+    const txt = ((bat.brand || '') + ' ' + (bat.type || '') + ' ' + (bat.model || '')).toLowerCase();
+    const isLv = bat.vBatClass === 'LV' ||
+      /48\s*v|51[.,]?2\s*v|24\s*v|12\s*v|bajo\s*voltaje|baja\s*tensi[oó]n|low\s*voltage|(?<![a-z])lv(?![a-z])|us2000|us3000|us5000|pylontech|pytes|se-g5|rw-m/.test(txt);
     if (bat.vBatMin && bat.vBatMax) {
       return {
         coupling: 'dc',
         vClass: bat.vBatClass || (bat.vBatMax <= 80 ? 'LV' : 'HV'),
-        vNom: _num(bat.vBatNom, Math.round((bat.vBatMin + bat.vBatMax) / 2)),
+        vNom: _num(bat.vBatNom || bat.voltage, Math.round((bat.vBatMin + bat.vBatMax) / 2)),
         vMin: Number(bat.vBatMin),
         vMax: Number(bat.vBatMax)
       };
+    }
+    const explicitNom = _num(bat.vBatNom || bat.voltage, 0);
+    if (explicitNom > 0) {
+      if (explicitNom <= 80) {
+        return { coupling: 'dc', vClass: 'LV', vNom: explicitNom, vMin: Math.round(explicitNom * 0.82), vMax: Math.round(explicitNom * 1.16) };
+      }
+      return { coupling: 'dc', vClass: 'HV', vNom: explicitNom, vMin: Math.round(explicitNom * 0.85), vMax: Math.round(explicitNom * 1.15) };
     }
     if (isLv) {
       return { coupling: 'dc', vClass: 'LV', vNom: 51.2, vMin: 40, vMax: 60 };
