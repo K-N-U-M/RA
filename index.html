@@ -93,7 +93,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261210_aud1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261210_invcol2"></script>
+  <script defer src="js/working-plane.js?v=20261210_batcol1"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -2772,6 +2772,7 @@ window.RA_App = window.RA_App || {};
             <tr style="border-bottom:2px solid #334155;color:var(--text-slate-400);font-size: 10px;text-transform:uppercase;">
               <th style="padding:6px 10px;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('batteries', 'brand_model')" title="Ordenar por Marca y Modelo" data-base-label="Marca & Modelo" data-sort-col="brand_model">Marca & Modelo <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 10px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('batteries', 'kwh')" title="Ordenar por Capacidad" data-base-label="Capacidad Útil" data-sort-col="kwh">Capacidad Útil <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
+              <th style="padding:6px 6px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('batteries', 'batClass')" title="Ordenar por tensión (LV Baja Tensión / HV Alta Tensión / AC)" data-base-label="LV / HV" data-sort-col="batClass">LV / HV <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 10px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('batteries', 'type')" title="Ordenar por Tipo" data-base-label="Química / Tipo" data-sort-col="type">Química / Tipo <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 10px;text-align:center;cursor:pointer;user-select:none;"  onclick="sortCatalogCategory('batteries', 'price')" title="Ordenar por Coste" data-base-label="Coste Pack" data-sort-col="price">Coste Pack <span class="cat-sort-icon" style="pointer-events:none;opacity:0.35;font-size:9px;">⇅</span></th>
               <th style="padding:6px 10px;text-align:right;">Acciones</th>

@@ -7723,6 +7723,20 @@ function _inferInvPhasesAndHybrid(inv) {
   return { phases, isHybrid, batClass };
 }
 
+function _inferBatteryClassForCatalog(bat) {
+  if (!bat || bat.id === 'bat_none' || (Number(bat.kwh) <= 0 && !Number(bat.vBatNom) && !Number(bat.vBatMax))) return 'NONE';
+  const txt = ((bat.brand || '') + ' ' + (bat.type || '') + ' ' + (bat.model || '')).toLowerCase();
+  if (String(bat.coupling || '').toLowerCase() === 'ac' || bat.vBatClass === 'AC' || /\bac\b|enphase|iq battery/.test(txt)) return 'AC';
+  if (bat.vBatClass === 'LV') return 'LV';
+  if (bat.vBatClass === 'HV') return 'HV';
+  const vMaxB = Number(bat.vBatMax) || 0;
+  const vNomB = Number(bat.vBatNom || bat.voltage) || 0;
+  if ((vMaxB > 0 && vMaxB <= 80) || (vNomB > 0 && vNomB <= 80)) return 'LV';
+  if (vMaxB > 80 || vNomB > 80) return 'HV';
+  if (/48\s*v|51[.,]?2\s*v|24\s*v|12\s*v|bajo\s*voltaje|baja\s*tensi[oó]n|low\s*voltage|(?<![a-z])lv(?![a-z])|us2000|us3000|us5000|pylontech|pytes|se-g5|rw-m/.test(txt)) return 'LV';
+  return 'HV';
+}
+
 function sortCatalogCategory(category, columnKey) {
   const targetCat = window.equipmentCatalog || equipmentCatalog;
   if (!targetCat || !Array.isArray(targetCat[category])) return;
@@ -7748,6 +7762,12 @@ function sortCatalogCategory(category, columnKey) {
       const rankClass = (c) => c === 'LV' ? 1 : (c === 'HV' ? 2 : 0);
       const nA = columnKey === 'phases' ? infA.phases : (columnKey === 'hybrid' ? (infA.isHybrid ? 1 : 0) : rankClass(infA.batClass));
       const nB = columnKey === 'phases' ? infB.phases : (columnKey === 'hybrid' ? (infB.isHybrid ? 1 : 0) : rankClass(infB.batClass));
+      return state.asc ? (nA - nB) : (nB - nA);
+    }
+    if (category === 'batteries' && columnKey === 'batClass') {
+      const rankBat = (c) => c === 'LV' ? 1 : (c === 'HV' ? 2 : (c === 'AC' ? 3 : 0));
+      const nA = rankBat(_inferBatteryClassForCatalog(a));
+      const nB = rankBat(_inferBatteryClassForCatalog(b));
       return state.asc ? (nA - nB) : (nB - nA);
     }
 
@@ -7936,9 +7956,18 @@ function populateEquipmentModalUI() {
       const applyBtn = isCurrent
         ? '<button class="cat-btn cat-btn-active-row cat-btn-icon" onclick="applyBatteryFromCatalog(\'' + bat.id + '\');closeEquipmentCatalogModal();" title="Batería activa">' + svgCheck + '</button>'
         : '<button class="cat-btn cat-btn-select cat-btn-icon" onclick="applyBatteryFromCatalog(\'' + bat.id + '\');closeEquipmentCatalogModal();" title="Usar en proyecto">' + svgCheck + '</button>';
+      const bCls = _inferBatteryClassForCatalog(bat);
+      const bClsBadge = bCls === 'LV'
+        ? '<span class="cat-badge cat-badge-cyan" title="Baja tensión (48 V / LV)">LV</span>'
+        : (bCls === 'HV'
+            ? '<span class="cat-badge cat-badge-blue" title="Alta tensión (> 100 V / HV)">HV</span>'
+            : (bCls === 'AC'
+                ? '<span class="cat-badge cat-badge-purple" title="Acoplada en alterna (230 V AC)">AC</span>'
+                : '<span style="color:#94A3B8;font-size:10.5px;">—</span>'));
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
         '<td><b>' + bat.brand + '</b>' + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="color:#0369A1;font-size:10.5px;">' + bat.model + '</span></td>' +
         '<td style="text-align:center;"><span class="cat-badge cat-badge-emerald">' + bat.kwh + ' kWh</span></td>' +
+        '<td style="text-align:center;white-space:nowrap;">' + bClsBadge + '</td>' +
         '<td style="text-align:center;"><span class="cat-badge cat-badge-cyan">' + (bat.type || 'LFP') + '</span></td>' +
         '<td style="text-align:center;color:#047857;font-weight:bold;white-space:nowrap;">' + fmtEur(bat.price) + '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' +
