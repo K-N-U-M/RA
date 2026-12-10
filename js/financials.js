@@ -5981,11 +5981,28 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           ${(function() {
             var cNum = 1;
             var html = '';
-            // Cap 1: Módulos FV
-            if (m.modulesBreakdown && m.modulesBreakdown.isMultiModule) {
-              html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td><strong>Módulos Solares Fotovoltaicos (' + m.numPanels + ' uds · ' + m.modulesBreakdown.uniqueModelsCount + ' modelos Tier-1 · ' + m.kwp.toFixed(2) + ' kWp)</strong><br>' +
-                m.modulesBreakdown.byModel.map(bm => '<span style="font-size: 10px;color:#475569;display:inline-block;margin-left:6px;">• ' + bm.count + '× ' + bm.fullName + ' (' + bm.wp + ' Wp)</span>').join('<br>') +
-                '</td><td class="text-right ra-econ-item-price">' + _cPan.toLocaleString('es-ES') + ' €</td></tr>';
+            // Cap 1: Módulos FV (desglosados por modelo si hay varios)
+            if (m.modulesBreakdown && m.modulesBreakdown.isMultiModule && Array.isArray(m.modulesBreakdown.byModel) && m.modulesBreakdown.byModel.length > 1) {
+              var _rawModSum = m.modulesBreakdown.byModel.reduce(function(acc, bm) {
+                var bmTot = (Number(bm.totalPrice) > 0) ? Number(bm.totalPrice) : ((Number(bm.unitPrice) || 0) * (Number(bm.count) || 0));
+                return acc + bmTot;
+              }, 0);
+              var _accPanAssigned = 0;
+              m.modulesBreakdown.byModel.forEach(function(bm, bmIdx) {
+                var bmCount = Number(bm.count) || 0;
+                var bmRawTot = (Number(bm.totalPrice) > 0) ? Number(bm.totalPrice) : ((Number(bm.unitPrice) || 0) * bmCount);
+                var bmRowPrice;
+                if (bmIdx === m.modulesBreakdown.byModel.length - 1) {
+                  bmRowPrice = Math.max(0, _cPan - _accPanAssigned);
+                } else {
+                  bmRowPrice = (_rawModSum > 0)
+                    ? Math.round(_cPan * (bmRawTot / _rawModSum))
+                    : Math.round(_cPan * (bmCount / (m.numPanels || 1)));
+                  _accPanAssigned += bmRowPrice;
+                }
+                var bmUnitStr = (bmRowPrice / (bmCount || 1)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Módulos Solares Fotovoltaicos (' + bmCount + '× ' + _escProp(bm.fullName) + ' · ' + bm.wp + ' Wp<span class="ra-econ-unit-price"> · ' + bmUnitStr + ' €/ud</span>)</td><td class="text-right ra-econ-item-price">' + bmRowPrice.toLocaleString('es-ES') + ' €</td></tr>';
+              });
             } else {
               var puPanStr = (_cPan / (m.numPanels || 1)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
               html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Módulos Solares Fotovoltaicos de Alta Eficiencia (' + m.numPanels + '× ' + (d.cfg.modelo || 'Módulos Tier-1') + '<span class="ra-econ-unit-price"> · ' + puPanStr + ' €/ud</span>)</td><td class="text-right ra-econ-item-price">' + _cPan.toLocaleString('es-ES') + ' €</td></tr>';
