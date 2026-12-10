@@ -4947,6 +4947,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const _pageIndexFiscal = _includeTaxBenefitsPage ? ++_pageTracker : 0;
   const _pageIndexDecision = ++_pageTracker;
   const _pageIndexGarantias = ++_pageTracker;
+  const _hasFiscalAnnex = (typeof window !== 'undefined' && window.RAFiscalAnnex && typeof window.RAFiscalAnnex.buildAnnexPageHTML === 'function');
+  const _pageIndexAnexoFiscal = _hasFiscalAnnex ? ++_pageTracker : 0;
   const _totPages = _pageTracker;
   const _infografias = buildInfografiasHTML(m, pal, annualYieldKWh, layoutStyle, {
     gastoSin: gastoMensualSinSolar,
@@ -6618,6 +6620,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         <span>${_escProp(companyName)} · Ref: ${_escProp(d.refNum)}</span>
       </div>
     </div>
+
+    ${_hasFiscalAnnex ? window.RAFiscalAnnex.buildAnnexPageHTML(d, m, pal, _pageIndexAnexoFiscal, _totPages, companyName, buildInnerHeaderHTML, { isOffGrid: _isOffGrid, includeCEL: _includeCEL, eq: _eqp, studioCfg: _studioCfg }) : ''}
 
     <script>
       function getOpenerWindow() {
