@@ -419,8 +419,24 @@
           `${batV.vNom} V CA`,
           `230 V CA ±10%`,
           'ok',
-          `Batería acoplada en alterna (${bat.model || 'AC'}, ${batV.vNom} V CA): compatible con cualquier inversor o microinversor.`
+          isMicro
+            ? `Batería acoplada en alterna (${bat.model || 'AC'}, ${batV.vNom} V CA): compatible con microinversores mediante AC Coupling en paralelo al bus AC.`
+            : `Batería acoplada en alterna (${bat.model || 'AC'}, ${batV.vNom} V CA): compatible con cualquier inversor o microinversor.`
         );
+        if (isMicro) {
+          const isOffGridAc = (typeof document !== 'undefined' && document.getElementById('doc-modalidad') && document.getElementById('doc-modalidad').value === 'aislada') ||
+            (typeof window !== 'undefined' && window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function' && window.RAProposalStyleStudio.getActiveConfig()?.installationModality === 'off_grid');
+          if (isOffGridAc) {
+            addCheck(
+              'AC Coupling Off-Grid',
+              'Grid-Forming y Regla 1:1',
+              `Microinv. AC (${(_num(c.P_ac_kW, 0)).toFixed(2)} kW)`,
+              'P_bat_AC ≥ P_micro + Freq. Shifting',
+              'warning',
+              `Instalación aislada con microinversores + batería AC: verifica que el inversor-cargador integrado soporte modo Grid-Forming + Frequency Shifting y tenga potencia AC ≥ potencia total de microinversores (Regla 1:1).`
+            );
+          }
+        }
       } else if (batV) {
         if (isMicro) {
           addCheck(
