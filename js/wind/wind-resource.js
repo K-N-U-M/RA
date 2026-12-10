@@ -1039,8 +1039,9 @@
     try {
       var resp = await fetch(url);
       if (!resp.ok) {
-        if (resp.status === 404) {
-          throw new Error('La Cloud Function /api/gwa requiere activar el plan Blaze de Firebase o ejecutar en servidor local.');
+        if (resp.status === 404 && typeof fetchOpenMeteoHistorical === 'function') {
+          console.info('[wind-resource] /api/gwa no disponible en hosting estático; usando Open-Meteo como respaldo.');
+          return await fetchOpenMeteoHistorical(lat, lon, callback);
         }
         var errBody = await resp.json().catch(function () { return {}; });
         throw new Error(errBody.error || ('GWA Cloud Function HTTP ' + resp.status));
