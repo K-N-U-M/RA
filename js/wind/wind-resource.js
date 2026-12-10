@@ -1034,14 +1034,18 @@
       console.warn('[wind-resource] Error leyendo caché GWA:', eCache);
     }
 
+    var isStaticPages = (typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname || ''));
+    if (isStaticPages) {
+      return await fetchERA5WindResource(lat, lon, callback);
+    }
+
     var url = '/api/gwa?lat=' + lat.toFixed(4) + '&lon=' + lon.toFixed(4);
 
     try {
       var resp = await fetch(url);
       if (!resp.ok) {
-        if (resp.status === 404 && typeof fetchOpenMeteoHistorical === 'function') {
-          console.info('[wind-resource] /api/gwa no disponible en hosting estático; usando Open-Meteo como respaldo.');
-          return await fetchOpenMeteoHistorical(lat, lon, callback);
+        if (resp.status === 404) {
+          return await fetchERA5WindResource(lat, lon, callback);
         }
         var errBody = await resp.json().catch(function () { return {}; });
         throw new Error(errBody.error || ('GWA Cloud Function HTTP ' + resp.status));
