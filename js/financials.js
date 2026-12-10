@@ -2354,9 +2354,80 @@ function wpOpenPricingReviewModal(onConfirm) {
     var windPrice = parseFloat(windInput ? windInput.value : (designCosts.windPrice || 0)) || 0;
     var mgPct = parseFloat(mgInput ? mgInput.value : 20) || 0;
 
-    var panelTotal = (mb && mb.isMultiModule && Math.abs(pPrice - designCosts.panelPrice) < 0.05)
-      ? designCosts.panelTotalCost
-      : Math.round(numPanels * pPrice);
+    var multiPanBox = document.getElementById('pricing-multi-panel-rows');
+    var livePanelPricesByModel = null;
+    var isMultiModModal = !!(mb && mb.isMultiModule && Array.isArray(mb.byModel) && mb.byModel.length > 1);
+    if (multiPanBox) {
+      if (isMultiModModal) {
+        var sigMulti = mb.byModel.map(function(bm) { return (bm.id || bm.fullName) + ':' + (bm.count || 0); }).join('|');
+        if (multiPanBox.dataset.sig !== sigMulti) {
+          var savedMap = (RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.panelPricesByModel) || {};
+          var rowsHtml = '';
+          mb.byModel.forEach(function(bm, idx) {
+            var cnt = Number(bm.count) || 0;
+            var mKey = String(bm.id || bm.fullName || ('mod_' + idx));
+            var initU = (savedMap[mKey] != null && Number(savedMap[mKey]) > 0) ? Number(savedMap[mKey]) : (Number(bm.unitPrice) || 125);
+            var safeName = String(bm.fullName || 'Módulo FV').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var safeKey = mKey.replace(/"/g, '&quot;');
+            rowsHtml += '<div class="pricing-mp-row" data-model-key="' + safeKey + '" data-count="' + cnt + '" data-default-price="' + (Number(bm.unitPrice) || 125) + '" style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px dashed #e2e8f0;font-size:10px;">' +
+              '<div style="flex:1;min-width:0;padding-right:10px;color:#334155;">' +
+                '<b>' + cnt + '×</b> ' + safeName + ' <span style="color:#64748b;">(' + (bm.wp || 0) + ' Wp)</span>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
+                '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;width:185px;">' +
+                  '<div style="display:flex;align-items:center;gap:3px;">' +
+                    '<input type="number" class="pricing-multi-panel-input" data-model-key="' + safeKey + '" min="20" max="1500" step="1" value="' + initU + '" style="width:62px;padding:2px 5px;background:#ffffff;border:1px solid #cbd5e1;border-radius:5px;color:#382a21;font-size:10.5px;font-weight:700;text-align:right;">' +
+                    '<span style="font-size:9.5px;color:#64748b;">€/ud</span>' +
+                  '</div>' +
+                  '<span class="pricing-mp-dir" style="font-weight:700;color:#b45309;min-width:60px;text-align:right;">0 €</span>' +
+                '</div>' +
+                '<div class="pricing-mp-pvp" style="width:105px;text-align:right;font-weight:800;color:#059669;">0 €</div>' +
+              '</div>' +
+            '</div>';
+          });
+          multiPanBox.innerHTML = rowsHtml;
+          multiPanBox.dataset.sig = sigMulti;
+          multiPanBox.style.display = 'flex';
+          multiPanBox.querySelectorAll('.pricing-multi-panel-input').forEach(function(inp) {
+            inp.addEventListener('input', function() {
+              if (RAPricing.currentSessionPricing) RAPricing.currentSessionPricing.isManualOverride = true;
+              updateLiveTotals();
+            });
+          });
+        }
+        if (pInput) {
+          pInput.readOnly = true;
+          pInput.style.opacity = '0.72';
+          pInput.title = 'Precio medio ponderado calculado automáticamente desde cada modelo';
+        }
+        livePanelPricesByModel = {};
+        var sumMultiDirect = 0;
+        var mpRows = multiPanBox.querySelectorAll('.pricing-mp-row');
+        mpRows.forEach(function(row) {
+          var key = row.dataset.modelKey;
+          var cnt = Number(row.dataset.count) || 0;
+          var inp = row.querySelector('.pricing-multi-panel-input');
+          var uVal = Math.max(0, parseFloat(inp ? inp.value : 0) || 0);
+          livePanelPricesByModel[key] = uVal;
+          sumMultiDirect += Math.round(cnt * uVal);
+        });
+        panelTotal = sumMultiDirect;
+        pPrice = Math.round((panelTotal / (numPanels || 1)) * 100) / 100;
+        if (pInput) pInput.value = pPrice;
+      } else {
+        multiPanBox.innerHTML = '';
+        multiPanBox.dataset.sig = '';
+        multiPanBox.style.display = 'none';
+        if (pInput) {
+          pInput.readOnly = false;
+          pInput.style.opacity = '1';
+          pInput.title = '';
+        }
+      }
+    }
+    var panelTotal = isMultiModModal
+      ? panelTotal
+      : ((mb && mb.isMultiModule && Math.abs(pPrice - designCosts.panelPrice) < 0.05) ? designCosts.panelTotalCost : Math.round(numPanels * pPrice));
     var rowPanSub = document.getElementById('pricing-row-panel-subtotal');
     if (rowPanSub) rowPanSub.textContent = Math.round(panelTotal).toLocaleString('es-ES') + ' €';
 
@@ -2384,47 +2455,21 @@ function wpOpenPricingReviewModal(onConfirm) {
     var colHdr = document.getElementById('pricing-col-margin-header');
     if (colHdr) colHdr.textContent = 'P.V.P. (+' + (Number.isInteger(mgPct) ? mgPct : mgPct.toFixed(1)) + '%)';
     _setPvpTxt('pricing-row-panel-pvp', pvpPan);
-    var multiPanBox = document.getElementById('pricing-multi-panel-rows');
-    if (multiPanBox) {
-      if (mb && mb.isMultiModule && Array.isArray(mb.byModel) && mb.byModel.length > 1) {
-        var _rawSumModal = mb.byModel.reduce(function(acc, bm) {
-          var sub = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * (Number(bm.count) || 0));
-          return acc + sub;
-        }, 0);
-        var _accDir = 0, _accPvp = 0;
-        var rowsHtml = '';
-        mb.byModel.forEach(function(bm, idx) {
-          var cnt = Number(bm.count) || 0;
-          var rawSub = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * cnt);
-          var dirRow = (idx === mb.byModel.length - 1)
-            ? Math.max(0, Math.round(panelTotal) - _accDir)
-            : (_rawSumModal > 0 ? Math.round(panelTotal * (rawSub / _rawSumModal)) : Math.round(panelTotal * (cnt / (numPanels || 1))));
-          if (idx < mb.byModel.length - 1) _accDir += dirRow;
-          var pvpRow = (idx === mb.byModel.length - 1)
-            ? Math.max(0, pvpPan - _accPvp)
-            : Math.round(dirRow * mFactor);
-          if (idx < mb.byModel.length - 1) _accPvp += pvpRow;
-          var uStr = (dirRow / (cnt || 1)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          var safeName = String(bm.fullName || 'Módulo FV').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-          rowsHtml += '<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px dashed #e2e8f0;font-size:10px;">' +
-            '<div style="flex:1;min-width:0;padding-right:10px;color:#334155;">' +
-              '<b>' + cnt + '×</b> ' + safeName + ' <span style="color:#64748b;">(' + (bm.wp || 0) + ' Wp)</span>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
-              '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;width:185px;">' +
-                '<span style="color:#64748b;font-family:monospace;">' + uStr + ' €/ud</span>' +
-                '<span style="font-weight:700;color:#b45309;min-width:60px;text-align:right;">' + dirRow.toLocaleString('es-ES') + ' €</span>' +
-              '</div>' +
-              '<div style="width:105px;text-align:right;font-weight:800;color:#059669;">' + pvpRow.toLocaleString('es-ES') + ' €</div>' +
-            '</div>' +
-          '</div>';
-        });
-        multiPanBox.innerHTML = rowsHtml;
-        multiPanBox.style.display = 'flex';
-      } else {
-        multiPanBox.innerHTML = '';
-        multiPanBox.style.display = 'none';
-      }
+    if (multiPanBox && isMultiModModal) {
+      var mpRowsUpd = multiPanBox.querySelectorAll('.pricing-mp-row');
+      var _accPvpUpd = 0;
+      mpRowsUpd.forEach(function(row, idx) {
+        var cnt = Number(row.dataset.count) || 0;
+        var inp = row.querySelector('.pricing-multi-panel-input');
+        var uVal = Math.max(0, parseFloat(inp ? inp.value : 0) || 0);
+        var dirRow = Math.round(cnt * uVal);
+        var pvpRow = (idx === mpRowsUpd.length - 1) ? Math.max(0, pvpPan - _accPvpUpd) : Math.round(dirRow * mFactor);
+        if (idx < mpRowsUpd.length - 1) _accPvpUpd += pvpRow;
+        var dirEl = row.querySelector('.pricing-mp-dir');
+        var pvpEl = row.querySelector('.pricing-mp-pvp');
+        if (dirEl) dirEl.textContent = dirRow.toLocaleString('es-ES') + ' €';
+        if (pvpEl) pvpEl.textContent = pvpRow.toLocaleString('es-ES') + ' €';
+      });
     }
     _setPvpTxt('pricing-row-est-pvp', pvpEst);
     _setPvpTxt('pricing-row-inv-pvp', pvpInv);
@@ -2475,6 +2520,7 @@ function wpOpenPricingReviewModal(onConfirm) {
     RAPricing.currentSessionPricing = {
       projectFingerprint: RAPricing.getProjectFingerprint(numPanels),
       panelPrice: pPrice,
+      panelPricesByModel: livePanelPricesByModel,
       estPrice: estPrice,
       invPrice: invPrice,
       batPrice: batPrice,
@@ -2836,6 +2882,13 @@ function wpOpenPricingReviewModal(onConfirm) {
       }
       var fresh = RAPricing.resetToDesign();
       if (pInput) pInput.value = fresh.panelPrice;
+      var mpResetBox = document.getElementById('pricing-multi-panel-rows');
+      if (mpResetBox) {
+        mpResetBox.querySelectorAll('.pricing-mp-row').forEach(function(row) {
+          var inp = row.querySelector('.pricing-multi-panel-input');
+          if (inp && row.dataset.defaultPrice) inp.value = row.dataset.defaultPrice;
+        });
+      }
       if (estInput) estInput.value = fresh.estPrice;
       if (invInput) invInput.value = fresh.invPrice;
       if (batInput) batInput.value = fresh.batPrice;
@@ -2974,11 +3027,26 @@ function wpOpenPricingReviewModal(onConfirm) {
       var mgPct = parseFloat(mgInput ? mgInput.value : 20) || 0;
 
       var savedWindSubNow = (typeof _readWindSubitemsFromDOM === 'function') ? _readWindSubitemsFromDOM() : null;
+      var savedPanelByModel = null;
+      var mpSaveBox = document.getElementById('pricing-multi-panel-rows');
+      if (mpSaveBox && mpSaveBox.style.display !== 'none') {
+        var mpRowsSave = mpSaveBox.querySelectorAll('.pricing-mp-row');
+        if (mpRowsSave.length > 0) {
+          savedPanelByModel = {};
+          mpRowsSave.forEach(function(row) {
+            var inp = row.querySelector('.pricing-multi-panel-input');
+            if (inp && row.dataset.modelKey) {
+              savedPanelByModel[row.dataset.modelKey] = Math.max(0, parseFloat(inp.value) || 0);
+            }
+          });
+        }
+      }
       var newCfg = {
         projectFingerprint: (typeof RAPricing !== 'undefined' && typeof RAPricing.getProjectFingerprint === 'function')
           ? RAPricing.getProjectFingerprint(numPanels)
           : null,
         panelPrice: pPrice,
+        panelPricesByModel: savedPanelByModel,
         estPrice: estPrice,
         invPrice: invPrice,
         batPrice: batPrice,
@@ -6026,14 +6094,20 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             var html = '';
             // Cap 1: Módulos FV (desglosados por modelo si hay varios)
             if (m.modulesBreakdown && m.modulesBreakdown.isMultiModule && Array.isArray(m.modulesBreakdown.byModel) && m.modulesBreakdown.byModel.length > 1) {
-              var _rawModSum = m.modulesBreakdown.byModel.reduce(function(acc, bm) {
-                var bmTot = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * (Number(bm.count) || 0));
-                return acc + bmTot;
+              var _ovPanMap = (typeof RAPricing !== 'undefined' && RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.panelPricesByModel) || {};
+              var _getBmRawTot = function(bm, idx) {
+                var cnt = Number(bm.count) || 0;
+                var mKey = String(bm.id || bm.fullName || ('mod_' + idx));
+                if (_ovPanMap[mKey] != null && Number(_ovPanMap[mKey]) > 0) return Number(_ovPanMap[mKey]) * cnt;
+                return (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * cnt);
+              };
+              var _rawModSum = m.modulesBreakdown.byModel.reduce(function(acc, bm, idx) {
+                return acc + _getBmRawTot(bm, idx);
               }, 0);
               var _accPanAssigned = 0;
               m.modulesBreakdown.byModel.forEach(function(bm, bmIdx) {
                 var bmCount = Number(bm.count) || 0;
-                var bmRawTot = (Number(bm.subtotalCost) > 0) ? Number(bm.subtotalCost) : ((Number(bm.unitPrice) || 0) * bmCount);
+                var bmRawTot = _getBmRawTot(bm, bmIdx);
                 var bmRowPrice;
                 if (bmIdx === m.modulesBreakdown.byModel.length - 1) {
                   bmRowPrice = Math.max(0, _cPan - _accPanAssigned);
@@ -7279,9 +7353,16 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const pricing = (typeof RAPricing !== 'undefined') ? RAPricing.getEffectivePricing() : { panelPrice: 125, moPrice: 1400, marginPct: 20 };
   const hasSessionOverride = !!(pricing && (pricing.isManualOverride || pricing.projectFingerprint));
   const unitPanelPrice = (pricing && pricing.panelPrice > 0) ? pricing.panelPrice : (designCosts ? designCosts.panelPrice : (d.cfg.precio || 125));
-  const panCost = (mb && mb.totalPanelsCost > 0 && (!hasSessionOverride || (designCosts && Math.abs(unitPanelPrice - designCosts.panelPrice) < 0.05)))
-    ? Math.round(mb.totalPanelsCost)
-    : Math.round(numPanels * unitPanelPrice);
+  const panCost = (pricing && pricing.panelPricesByModel && mb && mb.isMultiModule && Array.isArray(mb.byModel) && mb.byModel.length > 1)
+    ? Math.round(mb.byModel.reduce((acc, bm, idx) => {
+        const cnt = Number(bm.count) || 0;
+        const mKey = String(bm.id || bm.fullName || ('mod_' + idx));
+        const uP = (pricing.panelPricesByModel[mKey] != null) ? Number(pricing.panelPricesByModel[mKey]) : (Number(bm.unitPrice) || 125);
+        return acc + (cnt * uP);
+      }, 0))
+    : ((mb && mb.totalPanelsCost > 0 && (!hasSessionOverride || (designCosts && Math.abs(unitPanelPrice - designCosts.panelPrice) < 0.05)))
+        ? Math.round(mb.totalPanelsCost)
+        : Math.round(numPanels * unitPanelPrice));
   // [SSOT] Lector de parámetros con doble fuente: los inputs del DESGLOSE (modal-cfg-pres-*,
   // modal-tax-*, modal-fin-*) son la UI real que existe en el DOM; los ids legacy del sidebar
   // (cfg-pres-*, tax-*, fin-*) no existen y quedan como fallback histórico.
