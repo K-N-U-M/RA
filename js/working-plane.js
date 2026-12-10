@@ -7769,7 +7769,11 @@ window.filterEquipmentCatalogRows = filterEquipmentCatalogRows;
 
 function populateEquipmentModalUI() {
   const cfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
-  const delPlaceholder = '<span class="cat-del-placeholder" aria-hidden="true" style="display:inline-block;width:26px;height:26px;flex-shrink:0;"></span>';
+  const delPlaceholder = '<span class="cat-del-placeholder" aria-hidden="true" style="display:inline-block;width:28px;height:26px;flex-shrink:0;"></span>';
+  const svgEdit = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+  const svgCheck = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const svgTrash = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+  const fmtEur = (p) => (Number(p) || 0).toLocaleString('es-ES') + ' €';
 
   // 1. Módulos
   const modTable = document.getElementById('cat-modules-table-body');
@@ -7778,20 +7782,20 @@ function populateEquipmentModalUI() {
       const isCurrent = (cfg.selectedModuleId === m.id) || (panelConfig && panelConfig.modelo && panelConfig.modelo.includes(m.model));
       const isCustom = idx >= 7;
       const delBtn = isCustom
-        ? ('<button class="cat-btn cat-btn-delete" onclick="deleteCatalogItem(\'modules\',\'' + m.id + '\')" title="Eliminar"><i data-lucide="x" class="icon-sm"></i></button>')
+        ? ('<button class="cat-btn cat-btn-delete cat-btn-icon" onclick="deleteCatalogItem(\'modules\',\'' + m.id + '\')" title="Eliminar">' + svgTrash + '</button>')
         : delPlaceholder;
       const selBtn = isCurrent
-        ? '<button class="cat-btn cat-btn-active-row" onclick="onSelectModuleFromDropdown(\'' + m.id + '\');closeEquipmentCatalogModal();" title="Módulo activo"><i data-lucide="check" class="icon-sm"></i> ACTIVO</button>'
-        : '<button class="cat-btn cat-btn-select" onclick="onSelectModuleFromDropdown(\'' + m.id + '\');closeEquipmentCatalogModal();">SELECCIONAR</button>';
+        ? '<button class="cat-btn cat-btn-active-row cat-btn-icon" onclick="onSelectModuleFromDropdown(\'' + m.id + '\');closeEquipmentCatalogModal();" title="Módulo activo">' + svgCheck + '</button>'
+        : '<button class="cat-btn cat-btn-select cat-btn-icon" onclick="onSelectModuleFromDropdown(\'' + m.id + '\');closeEquipmentCatalogModal();" title="Usar en proyecto">' + svgCheck + '</button>';
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
-        '<td><b>' + m.brand + '</b> ' + m.model + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '</td>' +
-        '<td style="text-align:center;"><span class="cat-badge cat-badge-emerald">' + m.wp + ' Wp</span></td>' +
-        '<td style="text-align:center;">' + m.eff + ' %</td>' +
-        '<td style="text-align:center;font-family:monospace;">' + m.l.toFixed(2) + ' × ' + m.w.toFixed(2) + ' m</td>' +
-        '<td style="text-align:center;color:#d97706;font-weight:bold;">' + m.price + ' €</td>' +
+        '<td><b>' + m.brand + '</b><br><span style="color:#0369A1;font-size:10.5px;">' + m.model + '</span>' + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '</td>' +
+        '<td style="text-align:center;"><span class="cat-badge cat-badge-amber">' + m.wp + ' Wp</span></td>' +
+        '<td style="text-align:center;font-size:10.5px;">' + m.eff + ' %</td>' +
+        '<td style="text-align:center;font-family:monospace;font-size:10.5px;">' + m.l.toFixed(2) + ' × ' + m.w.toFixed(2) + ' m</td>' +
+        '<td style="text-align:center;color:#047857;font-weight:bold;white-space:nowrap;">' + fmtEur(m.price) + '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' +
-          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:5px;">' +
-            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'modules\', \'' + m.id + '\')" title="Editar equipo"><i data-lucide="edit-2" class="icon-sm"></i></button>' +
+          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:4px;">' +
+            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'modules\', \'' + m.id + '\')" title="Editar módulo">' + svgEdit + '</button>' +
             selBtn +
             delBtn +
           '</div>' +
@@ -7807,7 +7811,7 @@ function populateEquipmentModalUI() {
       const isCurrent = cfg.selectedInverterId === inv.id;
       const isCustom = idx >= 5;
       const delBtn = isCustom
-        ? ('<button class="cat-btn cat-btn-delete" onclick="deleteCatalogItem(\'inverters\',\'' + inv.id + '\')" title="Eliminar"><i data-lucide="x" class="icon-sm"></i></button>')
+        ? ('<button class="cat-btn cat-btn-delete cat-btn-icon" onclick="deleteCatalogItem(\'inverters\',\'' + inv.id + '\')" title="Eliminar">' + svgTrash + '</button>')
         : delPlaceholder;
       const inputs = inv.inputsPerMppt || 1;
       const vMin = inv.vMpptMin || inv.vMpptNomMin || 160;
@@ -7815,19 +7819,19 @@ function populateEquipmentModalUI() {
       const iOper = (inv.iMaxOperA || (inv.iMaxScA ? Math.round(inv.iMaxScA * 0.75 * 10) / 10 : 15.0)).toFixed(1);
       const iSc = (inv.iMaxScA || 25.0).toFixed(1);
       const applyBtn = isCurrent
-        ? '<button class="cat-btn cat-btn-active-row" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Inversor activo"><i data-lucide="check" class="icon-sm"></i> ACTIVO</button>'
-        : '<button class="cat-btn cat-btn-apply cat-btn-icon" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Usar equipo"><i data-lucide="check" class="icon-sm"></i></button>';
+        ? '<button class="cat-btn cat-btn-active-row cat-btn-icon" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Inversor activo">' + svgCheck + '</button>'
+        : '<button class="cat-btn cat-btn-apply cat-btn-icon" onclick="applyInverterFromCatalog(\'' + inv.id + '\');closeEquipmentCatalogModal();" title="Usar en proyecto">' + svgCheck + '</button>';
 
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
-        '<td><b>' + inv.brand + '</b> ' + inv.model + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="font-size:10px;color:var(--text-slate-400);">' + (inv.type || 'Híbrido') + '</span></td>' +
-        '<td style="text-align:center;"><span class="cat-badge cat-badge-blue">' + inv.kw + ' kW</span></td>' +
-        '<td style="text-align:center;">' + inv.mppt + ' MPPT <span style="font-size:10px;color:#059669;">(' + inputs + ' str/mppt)</span></td>' +
-        '<td style="text-align:center;font-family:monospace;font-size:10px;">' + (inv.vDcMax || 1000) + 'V <span style="color:var(--text-slate-400);">(' + vMin + '-' + vMax + 'V)</span></td>' +
-        '<td style="text-align:center;font-family:monospace;font-size:10px;"><b style="color:#d97706;">' + iOper + 'A</b> / <span style="color:#059669;">' + iSc + 'A</span></td>' +
-        '<td style="text-align:center;color:#d97706;font-weight:bold;">' + inv.price + ' €</td>' +
+        '<td><b>' + inv.brand + '</b> ' + (isCurrent ? '<span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="color:#0369A1;font-size:10.5px;">' + inv.model + '</span> <span style="font-size:10px;color:#64748B;">· ' + (inv.type || 'Híbrido') + '</span></td>' +
+        '<td style="text-align:center;"><span class="cat-badge cat-badge-amber">' + inv.kw + ' kW</span></td>' +
+        '<td style="text-align:center;font-size:10.5px;">' + inv.mppt + ' MPPT <span style="font-size:10px;color:#047857;">(' + inputs + ' str/mppt)</span></td>' +
+        '<td style="text-align:center;font-family:monospace;font-size:10px;">' + (inv.vDcMax || 1000) + 'V <span style="color:#64748B;">(' + vMin + '-' + vMax + 'V)</span></td>' +
+        '<td style="text-align:center;font-family:monospace;font-size:10px;"><b style="color:#B45309;">' + iOper + 'A</b> / <span style="color:#047857;">' + iSc + 'A</span></td>' +
+        '<td style="text-align:center;color:#047857;font-weight:bold;white-space:nowrap;">' + fmtEur(inv.price) + '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' +
-          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:5px;">' +
-            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'inverters\', \'' + inv.id + '\')" title="Editar equipo"><i data-lucide="edit-2" class="icon-sm"></i></button>' +
+          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:4px;">' +
+            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'inverters\', \'' + inv.id + '\')" title="Editar inversor">' + svgEdit + '</button>' +
             applyBtn +
             delBtn +
           '</div>' +
@@ -7843,19 +7847,19 @@ function populateEquipmentModalUI() {
       const isCurrent = cfg.selectedBatteryId === bat.id;
       const isCustom = idx >= 6;
       const delBtn = isCustom
-        ? ('<button class="cat-btn cat-btn-delete" onclick="deleteCatalogItem(\'batteries\',\'' + bat.id + '\')" title="Eliminar"><i data-lucide="x" class="icon-sm"></i></button>')
+        ? ('<button class="cat-btn cat-btn-delete cat-btn-icon" onclick="deleteCatalogItem(\'batteries\',\'' + bat.id + '\')" title="Eliminar">' + svgTrash + '</button>')
         : delPlaceholder;
       const applyBtn = isCurrent
-        ? '<button class="cat-btn cat-btn-active-row" onclick="applyBatteryFromCatalog(\'' + bat.id + '\');closeEquipmentCatalogModal();" title="Batería activa"><i data-lucide="check" class="icon-sm"></i> ACTIVO</button>'
-        : '<button class="cat-btn cat-btn-select" onclick="applyBatteryFromCatalog(\'' + bat.id + '\');closeEquipmentCatalogModal();">APLICAR</button>';
+        ? '<button class="cat-btn cat-btn-active-row cat-btn-icon" onclick="applyBatteryFromCatalog(\'' + bat.id + '\');closeEquipmentCatalogModal();" title="Batería activa">' + svgCheck + '</button>'
+        : '<button class="cat-btn cat-btn-select cat-btn-icon" onclick="applyBatteryFromCatalog(\'' + bat.id + '\');closeEquipmentCatalogModal();" title="Usar en proyecto">' + svgCheck + '</button>';
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
-        '<td><b>' + bat.brand + '</b> ' + bat.model + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '</td>' +
+        '<td><b>' + bat.brand + '</b>' + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="color:#0369A1;font-size:10.5px;">' + bat.model + '</span></td>' +
         '<td style="text-align:center;"><span class="cat-badge cat-badge-emerald">' + bat.kwh + ' kWh</span></td>' +
-        '<td style="text-align:center;">' + (bat.type || 'LFP') + '</td>' +
-        '<td style="text-align:center;color:#d97706;font-weight:bold;">' + bat.price + ' €</td>' +
+        '<td style="text-align:center;"><span class="cat-badge cat-badge-cyan">' + (bat.type || 'LFP') + '</span></td>' +
+        '<td style="text-align:center;color:#047857;font-weight:bold;white-space:nowrap;">' + fmtEur(bat.price) + '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' +
-          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:5px;">' +
-            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'batteries\', \'' + bat.id + '\')" title="Editar equipo"><i data-lucide="edit-2" class="icon-sm"></i></button>' +
+          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:4px;">' +
+            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'batteries\', \'' + bat.id + '\')" title="Editar batería">' + svgEdit + '</button>' +
             applyBtn +
             delBtn +
           '</div>' +
@@ -7871,19 +7875,19 @@ function populateEquipmentModalUI() {
       const isCurrent = cfg.selectedMicroinverterId === mi.id;
       const isCustom = idx >= 4;
       const delBtn = isCustom
-        ? ('<button class="cat-btn cat-btn-delete" onclick="deleteCatalogItem(\'microinverters\',\'' + mi.id + '\')" title="Eliminar"><i data-lucide="x" class="icon-sm"></i></button>')
+        ? ('<button class="cat-btn cat-btn-delete cat-btn-icon" onclick="deleteCatalogItem(\'microinverters\',\'' + mi.id + '\')" title="Eliminar">' + svgTrash + '</button>')
         : delPlaceholder;
       const applyBtn = isCurrent
-        ? '<button class="cat-btn cat-btn-active-row" onclick="applyMicroinverterFromCatalog(\'' + mi.id + '\');closeEquipmentCatalogModal();" title="Microinversor activo"><i data-lucide="check" class="icon-sm"></i> ACTIVO</button>'
-        : '<button class="cat-btn cat-btn-select" onclick="applyMicroinverterFromCatalog(\'' + mi.id + '\');closeEquipmentCatalogModal();">APLICAR</button>';
+        ? '<button class="cat-btn cat-btn-active-row cat-btn-icon" onclick="applyMicroinverterFromCatalog(\'' + mi.id + '\');closeEquipmentCatalogModal();" title="Microinversor activo">' + svgCheck + '</button>'
+        : '<button class="cat-btn cat-btn-select cat-btn-icon" onclick="applyMicroinverterFromCatalog(\'' + mi.id + '\');closeEquipmentCatalogModal();" title="Usar en proyecto">' + svgCheck + '</button>';
       return '<tr class="' + (isCurrent ? 'cat-row-active' : '') + '" style="' + (isCurrent ? 'background:rgba(245,158,11,0.08);' : '') + '">' +
-        '<td><b>' + mi.brand + '</b> ' + mi.model + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '</td>' +
-        '<td style="text-align:center;"><span class="cat-badge cat-badge-cyan">' + (mi.kw * 1000) + ' W</span></td>' +
-        '<td style="text-align:center;">' + (mi.type || 'Microinversor') + '</td>' +
-        '<td style="text-align:center;color:#d97706;font-weight:bold;">' + mi.price + ' €</td>' +
+        '<td><b>' + mi.brand + '</b>' + (isCurrent ? ' <span class="cat-badge cat-badge-amber">ACTIVO</span>' : '') + '<br><span style="color:#0369A1;font-size:10.5px;">' + mi.model + '</span></td>' +
+        '<td style="text-align:center;"><span class="cat-badge cat-badge-amber">' + (mi.kw * 1000) + ' W</span></td>' +
+        '<td style="text-align:center;"><span class="cat-badge cat-badge-purple">' + (mi.type || 'Microinversor') + '</span></td>' +
+        '<td style="text-align:center;color:#047857;font-weight:bold;white-space:nowrap;">' + fmtEur(mi.price) + '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' +
-          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:5px;">' +
-            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'microinverters\', \'' + mi.id + '\')" title="Editar equipo"><i data-lucide="edit-2" class="icon-sm"></i></button>' +
+          '<div style="display:inline-flex;justify-content:flex-end;align-items:center;gap:4px;">' +
+            '<button class="cat-btn cat-btn-edit cat-btn-icon" onclick="openEditEquipmentModal(\'microinverters\', \'' + mi.id + '\')" title="Editar microinversor">' + svgEdit + '</button>' +
             applyBtn +
             delBtn +
           '</div>' +

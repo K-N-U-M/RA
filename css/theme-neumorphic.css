@@ -837,7 +837,8 @@
 }
 
 .cat-btn-select.cat-btn-icon,
-.cat-btn-apply.cat-btn-icon {
+.cat-btn-apply.cat-btn-icon,
+.cat-btn-active-row.cat-btn-icon {
   width: 28px !important;
   min-width: 28px !important;
 }

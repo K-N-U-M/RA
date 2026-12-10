@@ -697,7 +697,7 @@
                 <td style="text-align:center;color:#38BDF8;">Barras de ${mfg.barLengthM.toFixed(2)} m (${(mfg.railPricePerMeter * mfg.barLengthM).toFixed(2)} €/barra)</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.railPricePerMeter.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
               <tr>
@@ -706,7 +706,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Kit unión con prisioneros</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.splicePrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
               <tr>
@@ -715,7 +715,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Regulable con tirafondos forjado</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.tileHookPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
               <tr>
@@ -724,7 +724,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Fijación greca cubierta chapa</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.sheetScrewPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
               <tr>
@@ -733,7 +733,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Triángulo 15º / 30º con tornillería</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.trianglePrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
               <tr>
@@ -742,7 +742,7 @@
                 <td style="text-align:center;color:#38BDF8;">Masa: ${(mfg.ballastBlockWeightKg || 45).toFixed(0)} kg</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.ballastBlockPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
               <tr>
@@ -751,7 +751,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Extremos de fila de módulos</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.endClampPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
               <tr>
@@ -760,7 +760,7 @@
                 <td style="text-align:center;color:var(--text-slate-400);">Unión entre paneles contiguos</td>
                 <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.midClampPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
-                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
               </tr>
             </tbody>
@@ -822,28 +822,28 @@
                 <span style="color:var(--text-slate-300);">Montaje mecánico estructura:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.labor.mechanicalHoursPerPanel} h/mód</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'labor.mechanicalHoursPerPanel');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Conexionado eléctrico DC/AC:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.labor.electricalHoursPerPanel} h/mód</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'labor.electricalHoursPerPanel');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Puesta en marcha y verificación:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.labor.commissioningHoursFixed} h fijas</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'labor.commissioningHoursFixed');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed rgba(255,255,255,0.1);padding-top:6px;">
                 <span style="color:#F59E0B;font-weight:700;">Tarifa horaria oficial:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:11px;color:#F59E0B;font-weight:bold;">${costs.labor.hourlyRate.toFixed(2)} €/h</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'labor.hourlyRate');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
             </div>
@@ -860,43 +860,43 @@
                 <span style="color:var(--text-slate-300);">MTD (≤10 kW) / Base Proyecto:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.engineering.technicalProject.toFixed(2)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'engineering.technicalProject');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Dirección facultativa (&gt;10 kW):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.engineering.siteSupervision.toFixed(2)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'engineering.siteSupervision');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Boletín CIE (≤10 kW / &gt;10 kW):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.engineering.cieResidential.toFixed(0)} / ${costs.engineering.cieMedium.toFixed(0)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'engineering.cieResidential');"><i data-lucide="edit-2" class="icon-sm"></i></button>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'engineering.cieMedium');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Tasa registro Industria CCAA:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.engineering.industriaRateBase.toFixed(2)} € (15–160€)</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'engineering.industriaRateBase');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Inspección OCA (&gt;100 kW):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.engineering.ocaInspection100.toFixed(0)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'engineering.ocaInspection100');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Autorización AAP/AAC (&gt;100 kW):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.engineering.adminAuth100.toFixed(0)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'engineering.adminAuth100');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
             </div>
@@ -913,42 +913,42 @@
                 <span style="color:var(--text-slate-300);">Tasa urbanística (30–150 €):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.permits.urbanPermitFixed.toFixed(2)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'permits.urbanPermitFixed');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Impuesto ICIO (% s/ PEM · bonif. 95%):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.permits.urbanPermitRatePct.toFixed(2)} %</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'permits.urbanPermitRatePct');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Ocupación vía pública (50–200 €):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.permits.publicWayFee.toFixed(2)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'permits.publicWayFee');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Fianza residuos RCD:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.permits.wasteDeposit.toFixed(2)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'permits.wasteDeposit');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Estudio acceso (&gt;15 kW c/ exc.):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.permits.accessStudyFee15to100.toFixed(0)} € (100–300€)</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'permits.accessStudyFee15to100');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Aval reembolsable (&gt;15 kW c/ exc.):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#FBBF24;font-weight:600;">${costs.permits.accessAvalPerKw.toFixed(0)} €/kW (fuera CAPEX)</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'permits.accessAvalPerKw');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
             </div>
@@ -965,21 +965,21 @@
                 <span style="color:var(--text-slate-300);">Línea de vida provisional y EPIs:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.auxiliary.lifelineSafety.toFixed(2)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'auxiliary.lifelineSafety');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span style="color:var(--text-slate-300);">Medios auxiliares (andamio / elevador):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.auxiliary.scaffoldingLift.toFixed(2)} €</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'auxiliary.scaffoldingLift');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed rgba(255,255,255,0.1);padding-top:6px;">
                 <span style="color:var(--text-slate-300);">Pequeño material eléctrico (${totalPanels} mód.):</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:10.5px;color:#fff;font-weight:600;">${costs.smallMaterials.perPanelSmallMaterials.toFixed(2)} €/mód</span>
-                  <button class="cat-btn cat-btn-edit" onclick="if(window.openEditEquipmentModal) window.openEditEquipmentModal('installation_costs', 'smallMaterials.perPanelSmallMaterials');"><i data-lucide="edit-2" class="icon-sm"></i></button>
+                  <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
             </div>
