@@ -928,12 +928,12 @@ REGLAS DE RIGOR TÉCNICO:
         display: inline-flex;
         align-items: center;
         gap: 3px;
-        background: #030712;
-        border: 1px solid #1e293b;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
         border-radius: 4px;
         padding: 3px 6px;
         font-size: 10px;
-        color: var(--text-slate-300);
+        color: #334155;
         font-family: monospace;
       }
       .ai-result-card:hover {
