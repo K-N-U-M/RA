@@ -959,7 +959,6 @@ function setAntialiasingMode(mode) {
     }
     try { scene.msaaSamples = 1; } catch(e) { if(window.RA_ErrorHandler) window.RA_ErrorHandler.handle(e, 'Entidad/Primitiva Cesium'); }
     if (badge) badge.textContent = 'RENDIMIENTO';
-    showToast('PERFIL GRÁFICO', 'Modo Rendimiento: SSE 24 · Sin AA.', 'info', 2000);
   } else if (mode === 'fxaa') {
     scene.fxaa = true;
     if (scene.postProcessStages && scene.postProcessStages.fxaa) {
@@ -967,7 +966,6 @@ function setAntialiasingMode(mode) {
     }
     try { scene.msaaSamples = 1; } catch(e) { if(window.RA_ErrorHandler) window.RA_ErrorHandler.handle(e, 'Entidad/Primitiva Cesium'); }
     if (badge) badge.textContent = 'EQUILIBRADO';
-    showToast('PERFIL GRÁFICO', 'Modo Equilibrado: SSE 16 · FXAA.', 'info', 2000);
   } else if (mode === 'msaa4') {
     scene.fxaa = true;
     if (scene.postProcessStages && scene.postProcessStages.fxaa) {
@@ -975,7 +973,6 @@ function setAntialiasingMode(mode) {
     }
     try { scene.msaaSamples = 4; } catch(e) { if(window.RA_ErrorHandler) window.RA_ErrorHandler.handle(e, 'Entidad/Primitiva Cesium'); }
     if (badge) badge.textContent = 'ALTA FIDELIDAD';
-    showToast('PERFIL GRÁFICO', 'Alta Fidelidad (CAD): SSE 8 · MSAA 4x · Sin cortes.', 'success', 2000);
   } else if (mode === 'ultra') {
     scene.fxaa = true;
     if (scene.postProcessStages && scene.postProcessStages.fxaa) {
@@ -987,7 +984,6 @@ function setAntialiasingMode(mode) {
       try { scene.msaaSamples = 4; } catch(e2) { if(window.RA_ErrorHandler) window.RA_ErrorHandler.handle(e2, 'Entidad/Primitiva Cesium'); }
     }
     if (badge) badge.textContent = 'ULTRA HD';
-    showToast('PERFIL GRÁFICO', 'Ultra HD: SSE 4 (Máxima Fotogrametría) · MSAA 8x.', 'success', 2500);
   }
 
   // <i data-lucide=\"rocket\" class=\"icon-sm\"></i> Sincronización dinámica de Fidelidad y Densidad Geométrica 3D Tiles
