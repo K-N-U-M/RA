@@ -1189,6 +1189,43 @@
           topologyRationale = `Cubierta con ${distinctOrientations} faldones de orientación distinta: Microinversores recomendados para evitar pérdidas por mismatch de string.`;
         }
       }
+
+      // Escalado inteligente por string corto (evita bloqueo Vmp caliente < vMpptMin o Voc caliente < Vstart)
+      if (recommendedTopology !== 'microinverter' && totalPanels > 0) {
+        let minStringMods = totalPanels;
+        if (typeof WP !== 'undefined' && WP && Array.isArray(WP.polylines) && WP.polylines.length > 0) {
+          const roofCounts = WP.polylines
+            .filter(pl => pl && pl.visible !== false && pl.panelsDisabled !== true && pl.roofInfo && Array.isArray(pl.roofInfo.panels))
+            .map(pl => pl.roofInfo.panels.filter(p => p && !p.deleted && !p.disabled).length)
+            .filter(cnt => cnt > 0);
+          if (roofCounts.length > 0) minStringMods = Math.min(...roofCounts);
+        }
+        const vmpHotMod = (Number(moduleSpec && moduleSpec.vmp) || 35) * 0.86;
+        const vocHotMod = (Number(moduleSpec && moduleSpec.voc) || 42) * 0.87;
+        const minStrVmpHot = minStringMods * vmpHotMod;
+        const minStrVocHot = minStringMods * vocHotMod;
+
+        const _invFitsShortStr = (invObj) => {
+          if (!invObj) return false;
+          const mMin = Number(invObj.vMpptMin) || 120;
+          const vSt = Number(invObj.vStart) || Math.round(mMin * 1.15);
+          return (minStrVmpHot >= mMin) && (minStrVocHot >= vSt);
+        };
+
+        const curBestInv = singleInvMatch && singleInvMatch.inverter;
+        if (curBestInv && !_invFitsShortStr(curBestInv)) {
+          const lowMpptAlt = Array.isArray(singleCandidates)
+            ? singleCandidates.find(c => c && c.inverter && !c.inverter.isVirtual && _invFitsShortStr(c.inverter))
+            : null;
+          if (lowMpptAlt) {
+            singleInvMatch = lowMpptAlt;
+            topologyRationale = `String corto detectado (${minStringMods} módulos · ${minStrVmpHot.toFixed(1)} V en caliente): seleccionado inversor de ventana MPPT baja (${lowMpptAlt.inverter.brand} ${lowMpptAlt.inverter.model}) para evitar bloqueo.`;
+          } else if (!isCommercialIndustrial) {
+            recommendedTopology = 'microinverter';
+            topologyRationale = `String corto detectado (${minStringMods} módulos · ${minStrVmpHot.toFixed(1)} V en caliente < mínimo MPPT de inversores centrales): Microinversores seleccionados automáticamente para evitar bloqueo de tensión.`;
+          }
+        }
+      }
     } else {
       if (options.selectedTopology === 'inverter') {
         topologyRationale = (singleInvMatch && singleInvMatch.count > 1) || (multiInvMatch && multiInvMatch.count > 1)
