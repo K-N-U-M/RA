@@ -2230,13 +2230,33 @@ function wpAutoSelectOptimalEngineering(force = false) {
     distinctOrientations: distinctOrientations,
     rationale: match.topologyRationale,
     shading: shading,
-    isVirtual: !!(bestScenario && (bestScenario.isVirtual || (bestScenario.inverter && bestScenario.inverter.isVirtual))),
+    isVirtual: false,
+    noCatalogMatch: !!(bestScenario && bestScenario.noCatalogMatch),
+    missingSpec: cfg.missingCatalogInverterSpec || null,
     bottleneckReason: match.bottleneckReason,
     suggestedCommercialModels: match.suggestedCommercialModels
   }, false);
 
   return match;
 }
+
+function wpOpenAiSearchWithSpec(queryText, category) {
+  if (typeof openEquipmentCatalogModal === 'function') {
+    openEquipmentCatalogModal('ai_search');
+  }
+  setTimeout(() => {
+    const inp = document.getElementById('ai-web-search-input');
+    if (inp && queryText) {
+      inp.value = queryText;
+      inp.focus();
+    }
+    const catSel = document.getElementById('ai-web-search-cat') || document.getElementById('ai-web-search-category');
+    if (catSel && category) {
+      catSel.value = category;
+    }
+  }, 120);
+}
+window.wpOpenAiSearchWithSpec = wpOpenAiSearchWithSpec;
 
 function wpRenderAutoEngineeringBanner(info, isManualOverride = false) {
   const banner = document.getElementById('step4-auto-engineering-banner');
@@ -2274,53 +2294,43 @@ function wpRenderAutoEngineeringBanner(info, isManualOverride = false) {
   }
 
   const sc = info.scenario;
-  const isVirtual = info.isVirtual || (sc.inverter && sc.inverter.isVirtual);
+  const noMatch = Boolean(info.noCatalogMatch || info.isVirtual || (sc.inverter && sc.inverter.isVirtual));
 
-  if (isVirtual) {
-    const comModels = Array.isArray(info.suggestedCommercialModels) ? info.suggestedCommercialModels : [];
-    if (window.solarProjectConfig && comModels.length > 0) {
-      window.solarProjectConfig.lastSuggestedCommercialModels = comModels;
-    }
-    const modelsHtml = comModels.length > 0 ? `
-      <div style="font-size: 10px;color:#57606a;margin-bottom:6px;">
-        <b style="color:#382a21;">Equipos de mercado sugeridos (clic para añadir en 1 clic a la BD comercial):</b>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">
-          ${comModels.map((m, idx) => `<button type="button" onclick="wpAddSuggestedCommercialModelToCatalog(${idx})" style="background:rgba(217,119,6,0.12);border:1px solid rgba(217,119,6,0.4);border-radius:4px;padding:2px 6px;color:#b45309;font-size:10px;font-weight:bold;cursor:pointer;" title="Añadir ${m.brand} ${m.model} al catálogo comercial y seleccionarlo">➕ ${m.brand} ${m.model} (${m.kw} kW)</button>`).join('')}
-        </div>
-      </div>
-    ` : '';
+  if (noMatch) {
+    const spec = info.missingSpec || (window.solarProjectConfig && window.solarProjectConfig.missingCatalogInverterSpec) || {};
+    const reqKw = spec.requiredKw || (sc.totalAcKw || 5);
+    const reqPhTxt = (spec.phases === 3) ? 'Trifásico 400 V (3F+N)' : 'Monofásico 230 V (1F+N)';
+    const reqMppt = spec.mpptReq || sc.mpptCount || 2;
+    const reqVdc = spec.vDcMaxReq || (spec.phases === 3 ? 1000 : 600);
+    const searchQ = (spec.searchQuery || ('inversor ' + (spec.phases === 3 ? 'trifasico 400V ' : 'monofasico 230V ') + reqKw + 'kW ' + reqMppt + ' MPPT')).replace(/'/g, "\\'");
 
     banner.innerHTML = `
-      <div style="background:#f3f5f8;border:2px solid #d97706;border-radius:8px;padding:8px;box-shadow:0 4px 14px rgba(217,119,6,0.16);margin-bottom:6px;">
+      <div style="background:#f8fafc;border:2px solid #d97706;border-radius:8px;padding:8px;box-shadow:0 4px 14px rgba(217,119,6,0.14);margin-bottom:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;border-bottom:1px solid #dfe3e8;padding-bottom:3px;">
           <span style="font-size:10px;font-weight:900;color:#b45309;">
-            <i data-lucide="alert-triangle" class="icon-sm"></i> ⚠️ EQUIPO RECOMENDADO FUERA DE CATÁLOGO
+            ⚠️ NINGÚN INVERSOR COMPATIBLE EN TU CATÁLOGO
           </span>
-          <div style="display:flex;gap:4px;align-items:center;">
-            <span class="card-tag" style="background:rgba(220,38,38,0.12);border:1px solid #dc2626;color:#dc2626;font-size: 9.5px;font-weight:900;">
-              NO REGISTRADO EN BD
-            </span>
-            <button type="button" class="doc-mini-btn" onclick="wpOpenSmartInverterMatchingModal()" style="background:rgba(232, 162, 4,0.10);border:1px solid #e8a204;color:#e8a204;font-size: 10px;font-weight:bold;padding:2px 6px;cursor:pointer;" title="Comparar alternativas técnicas 1x Central vs Nx Modulares vs MLPE">
-              <i data-lucide="sparkles" class="icon-sm"></i> COMPARAR 1X VS NX
-            </button>
-          </div>
+          <span class="card-tag" style="background:rgba(220,38,38,0.12);border:1px solid #dc2626;color:#dc2626;font-size:9px;font-weight:900;">
+            BUSCAR EQUIPO REAL
+          </span>
         </div>
-        <div style="font-size: 10px;color:#92400e;background:rgba(217,119,6,0.12);padding:4px 6px;border-radius:4px;margin-bottom:5px;border-left:3px solid #d97706;line-height:1.3;">
-          <b>Cuello de Botella Físico:</b> ${info.bottleneckReason || 'Requisitos del proyecto no cubiertos por los equipos disponibles en catálogo.'}
+        <div style="font-size:10px;color:#92400e;background:rgba(217,119,6,0.12);padding:4px 6px;border-radius:4px;margin-bottom:5px;border-left:3px solid #d97706;line-height:1.3;">
+          <b>Motivo:</b> ${info.bottleneckReason || spec.bottleneckReason || 'Ningún equipo registrado en tu catálogo cubre las condiciones eléctricas de este proyecto.'}
         </div>
-        <div style="font-size: 10px;color:#382a21;line-height:1.35;margin-bottom:4px;">
-          <b>Inversor Ideal Auto-Generado:</b> ${sc.count}× ${sc.inverter.brand} ${sc.inverter.model} (${sc.totalAcKw} kW AC · ${sc.mpptCount} MPPTs · Sobrecarga: ${sc.overloadPct}%)
+        <div style="font-size:10px;color:#1e293b;line-height:1.4;margin-bottom:5px;">
+          <b>Características necesarias para buscar:</b><br>
+          • Potencia AC nominal: <b>~${reqKw} kW</b> · Red: <b>${reqPhTxt}</b><br>
+          • Entradas: <b>≥ ${reqMppt} MPPT</b> · Tensión DC máx.: <b>≥ ${reqVdc} V</b>
         </div>
-        ${modelsHtml}
-        <div style="display:flex;gap:6px;align-items:center;margin-top:6px;border-top:1px solid #dfe3e8;padding-top:5px;">
-          <button type="button" class="doc-mini-btn" onclick="wpSaveVirtualInverterToCatalog()" style="background:linear-gradient(135deg,#e8a204,#d97706);border:none;color:#ffffff;font-size: 10px;font-weight:900;padding:4px 8px;cursor:pointer;" title="Añadir este equipo directamente a la base de datos comercial con un solo clic">
-            <i data-lucide="plus-circle" class="icon-sm"></i> AÑADIR A BASE DE DATOS COMERCIAL (1 CLIC)
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px;border-top:1px solid #dfe3e8;padding-top:5px;">
+          <button type="button" class="doc-mini-btn" onclick="wpOpenAiSearchWithSpec('${searchQ}', 'inverters')" style="background:#0284c7;border:none;color:#ffffff;font-size:10px;font-weight:900;padding:4px 9px;border-radius:5px;cursor:pointer;" title="Abrir el Buscador Web IA pre-rellenado con estas características">
+            🔍 BUSCAR EQUIPO COMPATIBLE CON IA
           </button>
-          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('ai_import')" style="background:rgba(232, 162, 4,0.10);border:1px solid #e8a204;color:#e8a204;font-size: 10px;font-weight:bold;padding:3px 7px;cursor:pointer;" title="Importar PDF técnico de inversor real con IA">
-            <i data-lucide="sparkles" class="icon-sm"></i> SUBIR PDF CON IA
+          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('ai_import')" style="background:rgba(232,162,4,0.12);border:1px solid #d97706;color:#92400e;font-size:9.5px;font-weight:bold;padding:3px 7px;border-radius:5px;cursor:pointer;" title="Importar ficha PDF de un inversor real">
+            📄 SUBIR PDF
           </button>
-          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('inverters')" style="background:#ebedf0;border:1px solid #dfe3e8;color:#382a21;font-size: 10px;font-weight:bold;padding:3px 7px;cursor:pointer;" title="Abrir catálogo">
-            <i data-lucide="database" class="icon-sm"></i> CATÁLOGO
+          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('inverters')" style="background:#ebedf0;border:1px solid #cbd5e1;color:#334155;font-size:9.5px;font-weight:bold;padding:3px 7px;border-radius:5px;cursor:pointer;" title="Abrir catálogo de inversores">
+            CATÁLOGO
           </button>
         </div>
       </div>
