@@ -2360,7 +2360,7 @@
           <span style="font-size: 10px;font-weight:800;color:#34D399;display:flex;align-items:center;gap:4px;">
             <i data-lucide="check-circle" class="icon-sm"></i> ${invCount > 1 ? 'Sistema multi-inversor perfectamente ajustado' : 'Inversor perfectamente ajustado'}
           </span>
-          <span style="font-size: 10px;color:rgba(255,255,255,0.7);">
+          <span style="font-size: 10px;color:#065F46;font-weight:700;">
             ${totalKwp.toFixed(1)} kWp · ${loadPercent}% carga óptima
           </span>
         </div>
