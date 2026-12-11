@@ -544,7 +544,6 @@ function raExportProjectData() {
         };
       } catch(ePr) { return null; }
     })(),
-    lastVirtualInverter: (typeof window !== 'undefined' && window.lastVirtualInverter) ? JSON.parse(JSON.stringify(window.lastVirtualInverter)) : null,
     solarLossConfig: (typeof window !== 'undefined' && window.solarLossConfig) ? JSON.parse(JSON.stringify(window.solarLossConfig)) : null,
     // [AUDIT v2.4] Persistencia completa de Maquetación, Personalización de Catálogo, Fotos y Marca
     proposalStyleStudio: (() => {
@@ -1581,10 +1580,7 @@ async function raImportProjectData(projectData, options = {}) {
       if (typeof updateSolarPosition === 'function') updateSolarPosition();
     }
 
-    // [AUDIT v2.5] Restaurar inversor virtual y configuracion de perdidas solares
-    if (projectData.lastVirtualInverter && typeof window !== 'undefined') {
-      window.lastVirtualInverter = JSON.parse(JSON.stringify(projectData.lastVirtualInverter));
-    }
+    // [AUDIT v2.5] Restaurar configuracion de perdidas solares
     if (projectData.solarLossConfig && typeof window !== 'undefined') {
       window.solarLossConfig = JSON.parse(JSON.stringify(projectData.solarLossConfig));
     }

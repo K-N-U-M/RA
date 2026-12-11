@@ -8747,7 +8747,6 @@ function wpOpenSmartInverterMatchingModal() {
         </div>
         <div style="font-size: 10px;font-weight:bold;color:#382a21;margin:2px 0;">
           1x ${scA.inverter.brand} ${scA.inverter.model} (${scA.totalAcKw} kW AC)
-          ${scA.isVirtual || scA.inverter.isVirtual ? '<span style="background:rgba(217,119,6,0.15);color:#b45309;padding:1px 5px;border-radius:3px;font-size:9px;margin-left:4px;border:1px solid rgba(217,119,6,0.4);">⚠️ EQUIPO RECOMENDADO FUERA DE CATÁLOGO</span>' : ''}
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;font-size: 10px;">
           <span style="background:#f3f5f8;border:1px solid #dfe3e8;padding:2px 5px;border-radius:4px;color:#382a21;">Sobrecarga: <b>${scA.overloadPct}%</b></span>
@@ -8774,7 +8773,6 @@ function wpOpenSmartInverterMatchingModal() {
         </div>
         <div style="font-size: 10px;font-weight:bold;color:#382a21;margin:2px 0;">
           ${scB.count}x ${scB.inverter.brand} ${scB.inverter.model} (${scB.totalAcKw} kW AC total · ${scB.count} × ${scB.inverter.kw} kW)
-          ${scB.isVirtual || scB.inverter.isVirtual ? '<span style="background:rgba(217,119,6,0.15);color:#b45309;padding:1px 5px;border-radius:3px;font-size:9px;margin-left:4px;border:1px solid rgba(217,119,6,0.4);">⚠️ EQUIPO RECOMENDADO FUERA DE CATÁLOGO</span>' : ''}
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;font-size: 10px;">
           <span style="background:#f3f5f8;border:1px solid #dfe3e8;padding:2px 5px;border-radius:4px;color:#382a21;">Sobrecarga: <b>${scB.overloadPct}%</b></span>
@@ -8862,6 +8860,7 @@ function wpApplyInverterScenario(invId, count, topology, scenarioKey) {
         window.solarProjectConfig.autoSizing.inverters.isManual = true;
       }
       window.solarProjectConfig.lastVirtualInverter = null;
+      delete window.solarProjectConfig.missingCatalogInverterSpec;
     }
   }
 

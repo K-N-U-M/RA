@@ -716,6 +716,7 @@ function step3UpdateHardwareSelection() {
         window.solarProjectConfig.autoSizing.inverters.isManual = false;
       }
       window.solarProjectConfig.userManuallySelectedInverter = true;
+      delete window.solarProjectConfig.missingCatalogInverterSpec;
     }
     window.solarProjectConfig.selectedInverterId = invSel.value;
     // Sincronizar acometida si el inversor elegido es trifásico y la red seguía en monofásica
@@ -2155,9 +2156,14 @@ function wpAutoSelectOptimalEngineering(force = false) {
         bottleneckReason: match.bottleneckReason || 'Ningún inversor real del catálogo cubre la potencia, fases o MPPT de este proyecto.',
         searchQuery: reqQuery
       };
-      // Mantener el equipo real más aproximado del catálogo sin inventar uno virtual
+      // Mantener el equipo real más aproximado del catálogo priorizando mismas fases sin inventar uno virtual
       const realInvs = Array.isArray(catalog.inverters) ? catalog.inverters.filter(i => i && !i.isVirtual) : [];
-      const closestReal = realInvs.slice().sort((a, b) => Math.abs((Number(a.kw) || 0) - reqKw) - Math.abs((Number(b.kw) || 0) - reqKw))[0] || null;
+      const _invPh = (inv) => (typeof window.raInverterPhases === 'function')
+        ? window.raInverterPhases(inv)
+        : ((inv && (inv.phases === 3 || /trif|3f/i.test(String(inv.type || '')))) ? 3 : 1);
+      const samePhaseInvs = realInvs.filter(i => _invPh(i) === reqPh);
+      const fallbackPool = samePhaseInvs.length > 0 ? samePhaseInvs : realInvs;
+      const closestReal = fallbackPool.slice().sort((a, b) => Math.abs((Number(a.kw) || 0) - reqKw) - Math.abs((Number(b.kw) || 0) - reqKw))[0] || null;
       if (closestReal) {
         const fallbackCount = Math.max(1, Math.ceil(totalKwp / Math.max(1, (Number(closestReal.kw) || 5) * 1.25)));
         cfg.selectedInverterId = closestReal.id;
@@ -2460,7 +2466,7 @@ function wpRefreshAutoEngineeringBanner(preferredTopology) {
     };
   } else {
     if (cfg.selectedInverterId && Array.isArray(catalog.inverters)) {
-      const activeInv = catalog.inverters.find(i => i.id === cfg.selectedInverterId) || cfg.lastVirtualInverter;
+      const activeInv = catalog.inverters.find(i => i && !i.isVirtual && i.id === cfg.selectedInverterId) || null;
       if (activeInv) {
         const invCount = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.count > 0)
           ? cfg.autoSizing.inverters.count
@@ -2476,146 +2482,47 @@ function wpRefreshAutoEngineeringBanner(preferredTopology) {
           mpptCount: mpptCount,
           overloadPct: overloadPct,
           totalCostEur: invCount * (activeInv.price || 1200),
-          isVirtual: !!activeInv.isVirtual
+          isVirtual: false
         };
-        isVirtual = !!activeInv.isVirtual;
       }
     }
     if (!scenario && match) {
-      scenario = match.recommendedScenarioB || match.recommendedScenarioA || match.virtualInverterMatch;
-      isVirtual = !!(scenario && (scenario.isVirtual || (scenario.inverter && scenario.inverter.isVirtual)));
+      const _isReal = (s) => !!(s && !s.isVirtual && s.inverter && !s.inverter.isVirtual);
+      scenario = (_isReal(match.recommendedScenarioB) ? match.recommendedScenarioB : null) ||
+        (_isReal(match.recommendedScenarioA) ? match.recommendedScenarioA : null);
     }
   }
 
-  if (!scenario) return;
+  const hasMissingSpec = Boolean(topo !== 'microinverter' && cfg.missingCatalogInverterSpec);
+  if (!scenario && !hasMissingSpec) return;
 
   const rationale = (match && match.topologyRationale)
     ? match.topologyRationale
     : (topo === 'microinverter'
         ? 'Topología MLPE Descentralizada activa con seguimiento independiente por módulo.'
-        : `Topología String Central activa con ${scenario.count}× ${scenario.inverter.brand} ${scenario.inverter.model}.`);
+        : (scenario && scenario.inverter
+            ? `Topología String Central activa con ${scenario.count}× ${scenario.inverter.brand} ${scenario.inverter.model}.`
+            : 'Sin inversor compatible en el catálogo actual.'));
 
   wpRenderAutoEngineeringBanner({
     topology: topo,
-    scenario: scenario,
+    scenario: scenario || { count: 1, totalAcKw: (cfg.missingCatalogInverterSpec && cfg.missingCatalogInverterSpec.requiredKw) || 5, mpptCount: (cfg.missingCatalogInverterSpec && cfg.missingCatalogInverterSpec.mpptReq) || 2, noCatalogMatch: true },
     totalKwp: totalKwp,
     totalPanels: totalPanels,
     distinctOrientations: distinctOrientations,
     rationale: rationale,
     shading: shading,
-    isVirtual: isVirtual,
-    bottleneckReason: (match && match.bottleneckReason) || (scenario.inverter && scenario.inverter.bottleneckReason),
-    suggestedCommercialModels: (match && match.suggestedCommercialModels) || (scenario.inverter && scenario.inverter.suggestedCommercialModels)
+    isVirtual: false,
+    noCatalogMatch: hasMissingSpec,
+    missingSpec: hasMissingSpec ? cfg.missingCatalogInverterSpec : null,
+    bottleneckReason: (hasMissingSpec && cfg.missingCatalogInverterSpec.bottleneckReason) || (match && match.bottleneckReason),
+    suggestedCommercialModels: (match && match.suggestedCommercialModels)
   }, false);
-}
-
-function wpSaveVirtualInverterToCatalog() {
-  const cfg = window.solarProjectConfig;
-  const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : ((typeof equipmentCatalog !== 'undefined') ? equipmentCatalog : null);
-  const vInv = (cfg && cfg.lastVirtualInverter) || (cfg && cfg.selectedInverterId && catalog && catalog.inverters && catalog.inverters.find(i => i.id === cfg.selectedInverterId && i.isVirtual));
-  if (!vInv) {
-    if (typeof showToast === 'function') showToast('AVISO', 'No hay ningún inversor virtual activo para guardar.', 'warning', 2500);
-    return;
-  }
-
-  if (!catalog || !Array.isArray(catalog.inverters)) return;
-
-  const persistentId = 'inv_custom_' + Date.now();
-  const cleanInv = {
-    ...vInv,
-    id: persistentId,
-    brand: vInv.brand && vInv.brand.includes('Paramétrico') ? 'Inversor Optimizado' : (vInv.brand || 'Personalizado'),
-    isVirtual: false
-  };
-  delete cleanInv.bottleneckReason;
-  delete cleanInv.suggestedCommercialModels;
-
-  // Reemplazar la versión temporal en memoria
-  catalog.inverters = catalog.inverters.filter(i => i.id !== vInv.id);
-  catalog.inverters.push(cleanInv);
-
-  if (typeof saveEquipmentCatalog === 'function') {
-    saveEquipmentCatalog();
-  }
-
-  cfg.selectedInverterId = persistentId;
-  delete cfg.lastVirtualInverter;
-
-  if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
-  if (typeof populateModuleDropdown === 'function') populateModuleDropdown();
-  if (typeof step3UpdateHardwareSelection === 'function') step3UpdateHardwareSelection();
-
-  wpAutoSelectOptimalEngineering(true);
-
-  if (typeof showStatus === 'function') {
-    showStatus(`✓ INVERSOR "${cleanInv.brand} ${cleanInv.model}" GUARDADO EN CATÁLOGO`, 3500);
-  } else if (typeof showToast === 'function') {
-    showToast('CATÁLOGO ACTUALIZADO', `El inversor ${cleanInv.model} ha sido guardado permanentemente.`, 'success', 3500);
-  }
-}
-
-function wpAddSuggestedCommercialModelToCatalog(idx) {
-  const cfg = window.solarProjectConfig;
-  const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : ((typeof equipmentCatalog !== 'undefined') ? equipmentCatalog : null);
-  const vInv = (cfg && cfg.lastVirtualInverter) || {};
-  const list = (cfg && Array.isArray(cfg.lastSuggestedCommercialModels) && cfg.lastSuggestedCommercialModels.length > 0)
-    ? cfg.lastSuggestedCommercialModels
-    : (Array.isArray(vInv.suggestedCommercialModels) ? vInv.suggestedCommercialModels : []);
-  const modelSpec = list[idx];
-  if (!modelSpec || !catalog || !Array.isArray(catalog.inverters)) return;
-
-  const isThreePhase = (modelSpec.kw || 10) > 6.0;
-  const persistentId = `inv_${String(modelSpec.brand || 'custom').toLowerCase()}_${modelSpec.kw}kw_${Date.now()}`;
-  const newCommercialInv = {
-    id: persistentId,
-    brand: modelSpec.brand || 'Tier-1',
-    model: modelSpec.model || `${modelSpec.kw}KTL`,
-    kw: modelSpec.kw || vInv.kw || 10,
-    type: isThreePhase ? 'Trifásico' : 'Monofásico',
-    mppt: modelSpec.mppt || vInv.mppt || 2,
-    inputsPerMppt: vInv.inputsPerMppt || 2,
-    vDcMax: isThreePhase ? 1100 : 600,
-    vStart: isThreePhase ? 200 : 100,
-    vMpptNomMin: isThreePhase ? 200 : 120,
-    vMpptNomMax: isThreePhase ? 850 : 500,
-    iMaxOperA: vInv.iMaxOperA || 26.0,
-    iMaxScA: vInv.iMaxScA || 36.0,
-    maxOverload: 1.35,
-    eff: 98.4,
-    price: vInv.price || (isThreePhase ? Math.round((modelSpec.kw || 10) * 65) : Math.round(250 + (modelSpec.kw || 5) * 110)),
-    isVirtual: false
-  };
-
-  if (vInv.id) {
-    catalog.inverters = catalog.inverters.filter(i => i.id !== vInv.id);
-  }
-  catalog.inverters.push(newCommercialInv);
-
-  if (typeof saveEquipmentCatalog === 'function') {
-    saveEquipmentCatalog();
-  }
-
-  cfg.selectedInverterId = persistentId;
-  delete cfg.lastVirtualInverter;
-
-  if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
-  if (typeof populateModuleDropdown === 'function') populateModuleDropdown();
-  if (typeof step3UpdateHardwareSelection === 'function') step3UpdateHardwareSelection();
-
-  wpAutoSelectOptimalEngineering(true);
-
-  if (typeof showStatus === 'function') {
-    showStatus(`✓ EQUIPO COMERCIAL "${newCommercialInv.brand} ${newCommercialInv.model}" AÑADIDO A LA BASE DE DATOS`, 3500);
-  } else if (typeof showToast === 'function') {
-    showToast('EQUIPO REGISTRADO', `${newCommercialInv.brand} ${newCommercialInv.model} añadido y seleccionado.`, 'success', 3500);
-  }
 }
 
 window.wpAutoSelectOptimalEngineering = wpAutoSelectOptimalEngineering;
 window.wpRenderAutoEngineeringBanner = wpRenderAutoEngineeringBanner;
 window.wpRefreshAutoEngineeringBanner = wpRefreshAutoEngineeringBanner;
-window.wpSaveVirtualInverterToCatalog = wpSaveVirtualInverterToCatalog;
-window.wpAddSuggestedCommercialModelToCatalog = wpAddSuggestedCommercialModelToCatalog;
 
 
 /**
