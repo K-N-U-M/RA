@@ -1190,20 +1190,33 @@
         }
       }
 
-      // Escalado inteligente por string corto (evita bloqueo Vmp caliente < vMpptMin o Voc caliente < Vstart)
+      // Escalado inteligente por string corto (evita bloqueo Vmp caliente < vMpptMin o Voc caliente < Vstart, multi-modelo)
       if (recommendedTopology !== 'microinverter' && totalPanels > 0) {
+        const defaultVmp = Number(moduleSpec && moduleSpec.vmp) || 35;
+        const defaultVoc = Number(moduleSpec && moduleSpec.voc) || 42;
         let minStringMods = totalPanels;
+        let minStrVmpHot = totalPanels * defaultVmp * 0.86;
+        let minStrVocHot = totalPanels * defaultVoc * 0.87;
+
         if (typeof WP !== 'undefined' && WP && Array.isArray(WP.polylines) && WP.polylines.length > 0) {
-          const roofCounts = WP.polylines
-            .filter(pl => pl && pl.visible !== false && pl.panelsDisabled !== true && pl.roofInfo && Array.isArray(pl.roofInfo.panels))
-            .map(pl => pl.roofInfo.panels.filter(p => p && !p.deleted && !p.disabled).length)
-            .filter(cnt => cnt > 0);
-          if (roofCounts.length > 0) minStringMods = Math.min(...roofCounts);
+          const catMods = (typeof window !== 'undefined' && window.equipmentCatalog && Array.isArray(window.equipmentCatalog.modules))
+            ? window.equipmentCatalog.modules : [];
+          WP.polylines.forEach(pl => {
+            if (!pl || pl.visible === false || pl.panelsDisabled === true || !pl.roofInfo || !Array.isArray(pl.roofInfo.panels)) return;
+            const cnt = pl.roofInfo.panels.filter(p => p && !p.deleted && !p.disabled).length;
+            if (cnt <= 0) return;
+            const roofMod = pl.moduleId ? catMods.find(m => m && m.id === pl.moduleId) : null;
+            const mVmp = Number(roofMod && roofMod.vmp) || defaultVmp;
+            const mVoc = Number(roofMod && roofMod.voc) || defaultVoc;
+            const sVmpHot = cnt * mVmp * 0.86;
+            const sVocHot = cnt * mVoc * 0.87;
+            if (sVmpHot < minStrVmpHot) {
+              minStrVmpHot = sVmpHot;
+              minStrVocHot = sVocHot;
+              minStringMods = cnt;
+            }
+          });
         }
-        const vmpHotMod = (Number(moduleSpec && moduleSpec.vmp) || 35) * 0.86;
-        const vocHotMod = (Number(moduleSpec && moduleSpec.voc) || 42) * 0.87;
-        const minStrVmpHot = minStringMods * vmpHotMod;
-        const minStrVocHot = minStringMods * vocHotMod;
 
         const _invFitsShortStr = (invObj) => {
           if (!invObj) return false;

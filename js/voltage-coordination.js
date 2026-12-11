@@ -679,17 +679,116 @@
       </div>`;
     }).join('');
 
+    const fixesHtml = _buildRecommendedFixesHtml(report);
+
     return `<div style="margin-top:6px;background:${bgCol};border:1px solid ${borderCol};border-radius:7px;padding:7px 8px;display:flex;flex-direction:column;gap:4px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
         <span style="font-size:10px;font-weight:900;color:${titleCol};letter-spacing:0.2px;">⚡ COORDINACIÓN DE TENSIONES (IEC 62548)</span>
         <span style="background:${borderCol};color:${isWarn ? '#0F172A' : '#FFFFFF'};font-size:8.5px;font-weight:900;padding:1px 6px;border-radius:4px;">${badgeText}</span>
       </div>
       ${alertsHtml}
+      ${fixesHtml}
       <details style="margin-top:1px;">
-        <summary style="font-size:9px;color:#94A3B8;cursor:pointer;font-weight:700;user-select:none;">Ver desglose por equipo (${report.checks.length} comprobaciones)</summary>
+        <summary style="font-size:9px;color:#475569;cursor:pointer;font-weight:700;user-select:none;">Ver desglose por equipo (${report.checks.length} comprobaciones)</summary>
         <div style="margin-top:4px;display:flex;flex-direction:column;gap:2px;">${rowsHtml}</div>
       </details>
     </div>`;
+  }
+
+  function _buildRecommendedFixesHtml(report) {
+    if (!report || !Array.isArray(report.errors) || report.errors.length === 0) return '';
+    const errAll = report.errors.join(' | ');
+    const btns = [];
+    const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : null;
+    const cfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
+    const invs = (catalog && Array.isArray(catalog.inverters)) ? catalog.inverters : [];
+    const curInv = invs.find(i => i && i.id === cfg.selectedInverterId) || null;
+    const reqPhases = (cfg.gridSupply === 'single_phase') ? 1 : ((cfg.gridSupply === 'three_phase') ? 3 : null);
+
+    // 1. Bloqueo por string corto (Vmp caliente < vMpptMin o Voc caliente < Vstart)
+    if (/mínimo MPPT|tensión de arranque/i.test(errAll)) {
+      const mVmp = errAll.match(/en caliente\s*\(([\d.]+)\s*V\)/i);
+      const hotV = mVmp ? parseFloat(mVmp[1]) : 0;
+      if (hotV > 0 && invs.length > 0) {
+        const lowMpptInv = invs.find(i => {
+          if (!i || (curInv && i.id === curInv.id)) return false;
+          const ph = (Number(i.phases) === 3 || /trif/i.test(i.type || '')) ? 3 : 1;
+          if (reqPhases === 1 && ph === 3) return false;
+          const mMin = Number(i.vMpptMin) || 120;
+          const vSt = Number(i.vStart) || Math.round(mMin * 1.15);
+          return mMin <= hotV && vSt <= (hotV * 1.18);
+        });
+        if (lowMpptInv) {
+          btns.push(`<button type="button" onclick="window.RAVoltageCoordination && window.RAVoltageCoordination.applyRecommendedFix('select_inverter','${_esc(lowMpptInv.id)}')" style="background:#0284C7;color:#FFFFFF;border:none;border-radius:5px;padding:4px 8px;font-size:9px;font-weight:800;cursor:pointer;">⚡ Cambiar a ${_esc(lowMpptInv.brand)} ${_esc(lowMpptInv.model)} (MPPT ${Number(lowMpptInv.vMpptMin)} V)</button>`);
+        }
+      }
+      btns.push(`<button type="button" onclick="window.RAVoltageCoordination && window.RAVoltageCoordination.applyRecommendedFix('switch_microinverter','')" style="background:#059669;color:#FFFFFF;border:none;border-radius:5px;padding:4px 8px;font-size:9px;font-weight:800;cursor:pointer;">🧩 Cambiar a Microinversores (sin mínimo de string)</button>`);
+    }
+
+    // 2. Bloqueo por sobretensión en frío
+    if (/en frío|supera la tensión máxima/i.test(errAll)) {
+      const mCold = errAll.match(/en frío\s*\(([\d.]+)\s*V\)/i);
+      const coldV = mCold ? parseFloat(mCold[1]) : 0;
+      if (coldV > 0 && invs.length > 0) {
+        const highVInv = invs.find(i => {
+          if (!i || (curInv && i.id === curInv.id)) return false;
+          const ph = (Number(i.phases) === 3 || /trif/i.test(i.type || '')) ? 3 : 1;
+          if (reqPhases === 1 && ph === 3) return false;
+          return (Number(i.vDcMax) || 600) >= coldV;
+        });
+        if (highVInv) {
+          btns.push(`<button type="button" onclick="window.RAVoltageCoordination && window.RAVoltageCoordination.applyRecommendedFix('select_inverter','${_esc(highVInv.id)}')" style="background:#0284C7;color:#FFFFFF;border:none;border-radius:5px;padding:4px 8px;font-size:9px;font-weight:800;cursor:pointer;">⚡ Cambiar a ${_esc(highVInv.brand)} ${_esc(highVInv.model)} (Vmax ${Number(highVInv.vDcMax)} V)</button>`);
+        }
+      }
+    }
+
+    // 3. Bloqueo por batería DC incompatible (LV vs HV, sin puerto DC o microinversores)
+    if (/batería.*incompatib|puerto DC para batería|directamente a microinversores/i.test(errAll)) {
+      btns.push(`<button type="button" onclick="window.RAVoltageCoordination && window.RAVoltageCoordination.applyRecommendedFix('auto_match_battery','')" style="background:#059669;color:#FFFFFF;border:none;border-radius:5px;padding:4px 8px;font-size:9px;font-weight:800;cursor:pointer;">🔋 Auto-casar batería compatible</button>`);
+    }
+
+    // 4. Bloqueo de red AC (inversor trifásico en acometida monofásica)
+    if (/acometida.*monofásica|trifásico.*monofásica/i.test(errAll)) {
+      btns.push(`<button type="button" onclick="window.RAVoltageCoordination && window.RAVoltageCoordination.applyRecommendedFix('set_grid_3p','')" style="background:#0284C7;color:#FFFFFF;border:none;border-radius:5px;padding:4px 8px;font-size:9px;font-weight:800;cursor:pointer;">🔌 Pasar acometida a Trifásica (400 V)</button>`);
+      const monoInv = invs.find(i => i && Number(i.phases) !== 3 && !/trif/i.test(i.type || ''));
+      if (monoInv) {
+        btns.push(`<button type="button" onclick="window.RAVoltageCoordination && window.RAVoltageCoordination.applyRecommendedFix('select_inverter','${_esc(monoInv.id)}')" style="background:#0F766E;color:#FFFFFF;border:none;border-radius:5px;padding:4px 8px;font-size:9px;font-weight:800;cursor:pointer;">⚡ Usar ${_esc(monoInv.brand)} ${_esc(monoInv.model)} (1F)</button>`);
+      }
+    }
+
+    if (btns.length === 0) return '';
+    return `<div style="background:rgba(255,255,255,0.75);border:1px dashed #94A3B8;border-radius:6px;padding:5px 7px;display:flex;flex-direction:column;gap:4px;">
+      <span style="font-size:8.8px;font-weight:900;color:#0F172A;letter-spacing:0.2px;">💡 ALTERNATIVAS RECOMENDADAS (1 CLIC):</span>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">${btns.join('')}</div>
+    </div>`;
+  }
+
+  function applyRecommendedFix(actionType, targetId) {
+    try {
+      if (actionType === 'switch_microinverter') {
+        if (typeof window.step3SetTopology === 'function') window.step3SetTopology('microinverter');
+        if (typeof window.showToast === 'function') window.showToast('SOLUCIÓN APLICADA', 'Topología cambiada a Microinversores con batería compatible.', 'success', 3500);
+      } else if (actionType === 'select_inverter' && targetId) {
+        const invSel = document.getElementById('step3-sel-inverter');
+        if (window.solarProjectConfig) window.solarProjectConfig.selectedInverterId = targetId;
+        if (invSel) invSel.value = targetId;
+        if (typeof window.wpAutoMatchCompatibleBattery === 'function') window.wpAutoMatchCompatibleBattery('solución bloqueo');
+        if (typeof window.populateStep3EquipmentSelectors === 'function') window.populateStep3EquipmentSelectors();
+        if (typeof window.step3UpdateHardwareSelection === 'function') window.step3UpdateHardwareSelection();
+        if (typeof window.showToast === 'function') window.showToast('INVERSOR ACTUALIZADO', 'Se ha aplicado el inversor recomendado sin bloqueo de tensión.', 'success', 3500);
+      } else if (actionType === 'auto_match_battery') {
+        if (typeof window.wpAutoMatchCompatibleBattery === 'function') window.wpAutoMatchCompatibleBattery('solución bloqueo', false);
+        if (typeof window.populateStep3EquipmentSelectors === 'function') window.populateStep3EquipmentSelectors();
+        if (typeof window.step3UpdateHardwareSelection === 'function') window.step3UpdateHardwareSelection();
+      } else if (actionType === 'set_grid_3p') {
+        if (window.solarProjectConfig) window.solarProjectConfig.gridSupply = 'three_phase';
+        if (typeof window.wpSyncGridSupplyUI === 'function') window.wpSyncGridSupplyUI();
+        if (typeof window.step3UpdateHardwareSelection === 'function') window.step3UpdateHardwareSelection();
+      }
+      if (typeof window.wpUpdateStep4Checklist === 'function') window.wpUpdateStep4Checklist();
+    } catch (e) {
+      console.warn('[RAVoltageCoordination] applyRecommendedFix error:', e);
+    }
   }
 
   /**
@@ -730,6 +829,7 @@
     evaluate,
     renderChecklistCardHtml,
     renderDocTableHtml,
+    applyRecommendedFix,
     _inferBatteryVoltageRange,
     _inferInverterBatteryPort
   };
