@@ -2128,31 +2128,56 @@ function wpAutoSelectOptimalEngineering(force = false) {
     cfg.autoSizing.microinverters.count = microUnits;
     cfg.autoSizing.microinverters.isManual = false;
   } else {
-    // Priorizar siempre coincidencias reales de catálogo (1x o Nx) frente a inversores paramétricos virtuales
-    bestScenario = match.bestCatalogMatch ||
-      (match.recommendedScenarioA && !match.recommendedScenarioA.isVirtual ? match.recommendedScenarioA : null) ||
-      (match.recommendedScenarioB && !match.recommendedScenarioB.isVirtual ? match.recommendedScenarioB : null) ||
-      match.virtualInverterMatch ||
-      match.recommendedScenarioA ||
-      match.recommendedScenarioB;
+    // Política estricta: solo equipos reales del catálogo (jamás crear ni inyectar inversores virtuales)
+    const realScenario =
+      (match.bestCatalogMatch && !match.bestCatalogMatch.isVirtual && !(match.bestCatalogMatch.inverter && match.bestCatalogMatch.inverter.isVirtual) ? match.bestCatalogMatch : null) ||
+      (match.recommendedScenarioA && !match.recommendedScenarioA.isVirtual && !(match.recommendedScenarioA.inverter && match.recommendedScenarioA.inverter.isVirtual) ? match.recommendedScenarioA : null) ||
+      (match.recommendedScenarioB && !match.recommendedScenarioB.isVirtual && !(match.recommendedScenarioB.inverter && match.recommendedScenarioB.inverter.isVirtual) ? match.recommendedScenarioB : null);
+
     cfg.selectedTopology = bestTopology;
-    if (bestScenario && bestScenario.inverter) {
-      cfg.selectedInverterId = bestScenario.inverter.id;
+    delete cfg.lastVirtualInverter;
+
+    if (realScenario && realScenario.inverter) {
+      bestScenario = realScenario;
+      delete cfg.missingCatalogInverterSpec;
+      cfg.selectedInverterId = realScenario.inverter.id;
       if (!cfg.autoSizing) cfg.autoSizing = {};
       if (!cfg.autoSizing.inverters) cfg.autoSizing.inverters = {};
-      cfg.autoSizing.inverters.count = bestScenario.count;
+      cfg.autoSizing.inverters.count = realScenario.count;
       cfg.autoSizing.inverters.isManual = false;
+    } else {
+      // Sin candidato compatible en catálogo: conservar equipo real más cercano y generar ficha de búsqueda requerida
+      const idealRef = (match.virtualInverterMatch && match.virtualInverterMatch.inverter) ||
+        (match.recommendedScenarioA && match.recommendedScenarioA.inverter) || null;
+      const reqKw = idealRef && idealRef.kw ? idealRef.kw : Math.max(1.0, Math.round((totalKwp / 1.15) * 10) / 10);
+      const reqPh = (gridSupply === 'three_phase' || (idealRef && idealRef.phases === 3) || totalKwp > 15.0) ? 3 : 1;
+      const reqMppt = Math.max(2, distinctOrientations || (idealRef && idealRef.mppt) || 2);
+      const reqVdc = reqPh === 3 ? 1000 : 600;
+      const reqQuery = 'inversor ' + (reqPh === 3 ? 'trifasico 400V ' : 'monofasico 230V ') + reqKw + 'kW ' + reqMppt + ' MPPT';
+      cfg.missingCatalogInverterSpec = {
+        requiredKw: reqKw,
+        phases: reqPh,
+        mpptReq: reqMppt,
+        vDcMaxReq: reqVdc,
+        bottleneckReason: match.bottleneckReason || 'Ningún inversor real del catálogo cubre la potencia, fases o MPPT de este proyecto.',
+        searchQuery: reqQuery
+      };
+      // Mantener el equipo real más aproximado del catálogo sin inventar uno virtual
+      const realInvs = Array.isArray(catalog.inverters) ? catalog.inverters.filter(i => i && !i.isVirtual) : [];
+      const closestReal = realInvs.slice().sort((a, b) => Math.abs((Number(a.kw) || 0) - reqKw) - Math.abs((Number(b.kw) || 0) - reqKw))[0] || null;
+      if (closestReal) {
+        cfg.selectedInverterId = closestReal.id;
+        bestScenario = {
+          inverter: closestReal,
+          count: Math.max(1, Math.ceil(totalKwp / Math.max(1, (Number(closestReal.kw) || 5) * 1.25))),
+          totalAcKw: closestReal.kw,
+          mpptCount: closestReal.mppt || 2,
+          overloadPct: parseFloat(((totalKwp / Math.max(0.5, closestReal.kw)) * 100).toFixed(1)),
+          noCatalogMatch: true
+        };
+      }
+      if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
     }
-  }
-
-  // Si se generó un Inversor Paramétrico Virtual (para topología string central):
-  // Se mantiene aislado en cfg.lastVirtualInverter sin contaminar catalog.inverters hasta que el usuario lo guarde explícitamente
-  if (bestTopology !== 'microinverter' && bestScenario && bestScenario.inverter && bestScenario.isVirtual) {
-    cfg.lastVirtualInverter = bestScenario.inverter;
-    cfg.lastSuggestedCommercialModels = match.suggestedCommercialModels || bestScenario.inverter.suggestedCommercialModels || [];
-    if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
-  } else {
-    delete cfg.lastVirtualInverter;
   }
 
   // Auto-dimensionar batería LFP solo si el usuario no tiene una batería fijada manualmente (filtrada por compatibilidad LV/HV/AC)
