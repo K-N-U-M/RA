@@ -2397,7 +2397,7 @@ function wpOpenPricingReviewModal(onConfirm) {
           multiPanBox.querySelectorAll('.pricing-multi-panel-input').forEach(function(inp) {
             inp.addEventListener('input', function() {
               if (RAPricing.currentSessionPricing) RAPricing.currentSessionPricing.isManualOverride = true;
-              updateLiveTotals();
+              recalculateLive();
             });
           });
         }
