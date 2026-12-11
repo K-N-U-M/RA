@@ -2172,19 +2172,19 @@
 
       container.style.display = 'block';
       container.innerHTML = `
-        <div style="background:rgba(239,68,68,0.16);border:2px solid #EF4444;border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:0 0 12px rgba(239,68,68,0.25);">
+        <div style="background:rgba(220,38,38,0.10);border:2px solid #DC2626;border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:0 0 12px rgba(220,38,38,0.18);">
           <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:10px;font-weight:900;color:#FCA5A5;display:flex;align-items:center;gap:4px;">
+            <span style="font-size:10px;font-weight:900;color:#991B1B;display:flex;align-items:center;gap:4px;">
               <i data-lucide="shield-alert" class="icon-sm"></i> CONFIGURACIÓN BLOQUEADA (IEC 62548)
             </span>
-            <span class="card-tag" style="background:#EF4444;color:#fff;font-size: 9px;font-weight:900;">
+            <span class="card-tag" style="background:#DC2626;color:#fff;font-size: 9px;font-weight:900;">
               ${vCount} CONFLICTO${vCount === 1 ? '' : 'S'} · MPPT ${v.mpptId}
             </span>
           </div>
-          <div style="font-size: 10px;color:#FECACA;line-height:1.35;font-weight:600;">
+          <div style="font-size: 10px;color:#991B1B;line-height:1.35;font-weight:700;">
             ${v.msg}
           </div>
-          <div style="font-size: 9.5px;color:#CBD5E1;line-height:1.3;">
+          <div style="font-size: 9.5px;color:#334155;line-height:1.3;">
             <b>Soluciones directas en 1 clic:</b> Usa optimizadores DC por módulo, microinversores independientes o divide en más canales MPPT.
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:2px;">
@@ -2196,11 +2196,11 @@
             </button>
           </div>
           ${bestInv && bestInv.id !== currentInv.id ? `
-            <button type="button" onclick="wpApplyRecommendedInverter('${bestInv.id}')" style="background:rgba(239,68,68,0.25);border:1px solid #EF4444;color:#FECACA;font-size: 9.5px;font-weight:800;padding:5px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
+            <button type="button" onclick="wpApplyRecommendedInverter('${bestInv.id}')" style="background:rgba(220,38,38,0.14);border:1px solid #DC2626;color:#991B1B;font-size: 9.5px;font-weight:800;padding:5px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
               <i data-lucide="zap" class="icon-sm"></i> Cambiar a ${bestInv.brand} ${bestInv.kw} kW (${bestInv.mppt} MPPTs)
             </button>
           ` : `
-            <button type="button" onclick="wpStepQuantity('inverters', 1)" style="background:rgba(239,68,68,0.25);border:1px solid #EF4444;color:#FECACA;font-size: 9.5px;font-weight:800;padding:5px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
+            <button type="button" onclick="wpStepQuantity('inverters', 1)" style="background:rgba(220,38,38,0.14);border:1px solid #DC2626;color:#991B1B;font-size: 9.5px;font-weight:800;padding:5px 8px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
               <i data-lucide="plus-circle" class="icon-sm"></i> Añadir +1 Inversor para más MPPTs
             </button>
           `}
