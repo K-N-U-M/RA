@@ -8637,15 +8637,35 @@ function wpOpenSmartInverterMatchingModal() {
     tempMaxCellC: cfg.tempMaxCellC ?? 70
   });
 
-  const scA = match.recommendedScenarioA;
-  const scB = match.recommendedScenarioB;
+  const _isRealScenario = (s) => !!(s && !s.isVirtual && s.inverter && !s.inverter.isVirtual);
+  const scA = _isRealScenario(match.recommendedScenarioA) ? match.recommendedScenarioA : null;
+  const scB = _isRealScenario(match.recommendedScenarioB) ? match.recommendedScenarioB : null;
   const scC = match.recommendedScenarioC;
-  const compatibleList = Array.isArray(match.compatible) ? match.compatible : [];
+  const compatibleList = Array.isArray(match.compatible) ? match.compatible.filter(_isRealScenario) : [];
 
   window._lastSmartInverterScenarios = { scA, scB, scC, compatibleList };
 
-  // Renderizar listado de modelos reales compatibles del catálogo
+  // Renderizar listado de modelos reales compatibles del catálogo (o aviso para buscar equipo real)
   let catalogListHtml = '';
+  if (compatibleList.length === 0) {
+    const reqKwModal = Math.max(1.0, Math.round((totalKwp / 1.15) * 10) / 10);
+    const reqPhModal = (gridSupply === 'three_phase' || totalKwp > 15.0) ? 3 : 1;
+    const reqMpptModal = Math.max(2, distinctOrientations || 2);
+    const reqQueryModal = ('inversor ' + (reqPhModal === 3 ? 'trifasico 400V ' : 'monofasico 230V ') + reqKwModal + 'kW ' + reqMpptModal + ' MPPT').replace(/'/g, "\\'");
+    catalogListHtml = `
+      <div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px;margin-bottom:8px;">
+        <div style="font-size:10px;font-weight:900;color:#b45309;margin-bottom:4px;">
+          ⚠️ SIN INVERSOR COMPATIBLE EN CATÁLOGO PARA ${totalKwp.toFixed(1)} kWp (${reqPhModal === 3 ? 'Trifásico 400 V' : 'Monofásico 230 V'})
+        </div>
+        <div style="font-size:9.5px;color:#57606a;line-height:1.35;margin-bottom:6px;">
+          No existe ningún inversor real en tu catálogo que cubra estos requisitos. Busca e importa un modelo comercial compatible.
+        </div>
+        <button type="button" class="doc-mini-btn" onclick="wpOpenAiSearchWithSpec('${reqQueryModal}', 'inverters')" style="background:#0284c7;border-color:#0284c7;color:#fff;width:100%;font-weight:bold;padding:5px;font-size:9.5px;cursor:pointer;">
+          🔍 Buscar inversor real (${reqKwModal} kW · ${reqPhModal === 3 ? '3F' : '1F'} · ≥${reqMpptModal} MPPT)
+        </button>
+      </div>
+    `;
+  }
   if (compatibleList.length > 0) {
     catalogListHtml = `
       <div style="background:#ebedf0;border:1px solid #dfe3e8;border-radius:8px;padding:8px;margin-bottom:8px;">
@@ -8829,18 +8849,19 @@ function wpApplyInverterScenario(invId, count, topology, scenarioKey) {
         window.solarProjectConfig.autoSizing.microinverters.isManual = true;
       }
     } else {
+      if (scenarioObj && (scenarioObj.isVirtual || (scenarioObj.inverter && scenarioObj.inverter.isVirtual))) {
+        if (typeof showStatus === 'function') {
+          showStatus('<i data-lucide="alert-triangle" class="icon-sm"></i> Solo se permiten equipos reales del catálogo. Usa la búsqueda para importar uno compatible.', 4000);
+        }
+        return;
+      }
       window.solarProjectConfig.selectedTopology = 'inverter';
       window.solarProjectConfig.selectedInverterId = invId;
       if (window.solarProjectConfig.autoSizing && window.solarProjectConfig.autoSizing.inverters) {
         window.solarProjectConfig.autoSizing.inverters.count = count;
         window.solarProjectConfig.autoSizing.inverters.isManual = true;
       }
-      if (scenarioObj && scenarioObj.inverter && scenarioObj.inverter.isVirtual) {
-        window.solarProjectConfig.lastVirtualInverter = scenarioObj.inverter;
-        // NO inyectar el inversor virtual en equipmentCatalog.inverters (aislamiento de catálogo comercial)
-      } else if (window.solarProjectConfig) {
-        window.solarProjectConfig.lastVirtualInverter = null;
-      }
+      window.solarProjectConfig.lastVirtualInverter = null;
     }
   }
 

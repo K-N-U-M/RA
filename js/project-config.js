@@ -96,13 +96,6 @@ function populateStep3EquipmentSelectors() {
       invOptionsHtml = compatibleInvs.map(i => formatInvOption(i, false)).join('');
     }
 
-    // Si el inversor seleccionado es virtual y no está en catálogo, inyectarlo destacado al principio con etiqueta de advertencia
-    const vInv = cfg.lastVirtualInverter;
-    if (vInv && !catalog.inverters.some(i => i.id === vInv.id)) {
-      const isSel = (vInv.id === curVal);
-      const vPh = resolvePhases(vInv) === 1 ? '1F' : '3F';
-      invOptionsHtml = `<option value="${vInv.id}" ${isSel ? 'selected' : ''} style="color:#F59E0B;font-weight:bold;">⚠️ [FUERA DE CATÁLOGO · ${vPh}] ${vInv.brand} · ${vInv.model} (${vInv.kw} kW · ${vInv.price} €)</option>` + invOptionsHtml;
-    }
     invSel.innerHTML = invOptionsHtml;
     if (curVal) invSel.value = curVal;
   }
@@ -2166,13 +2159,17 @@ function wpAutoSelectOptimalEngineering(force = false) {
       const realInvs = Array.isArray(catalog.inverters) ? catalog.inverters.filter(i => i && !i.isVirtual) : [];
       const closestReal = realInvs.slice().sort((a, b) => Math.abs((Number(a.kw) || 0) - reqKw) - Math.abs((Number(b.kw) || 0) - reqKw))[0] || null;
       if (closestReal) {
+        const fallbackCount = Math.max(1, Math.ceil(totalKwp / Math.max(1, (Number(closestReal.kw) || 5) * 1.25)));
         cfg.selectedInverterId = closestReal.id;
+        if (!cfg.autoSizing.inverters) cfg.autoSizing.inverters = {};
+        cfg.autoSizing.inverters.count = fallbackCount;
+        cfg.autoSizing.inverters.isManual = false;
         bestScenario = {
           inverter: closestReal,
-          count: Math.max(1, Math.ceil(totalKwp / Math.max(1, (Number(closestReal.kw) || 5) * 1.25))),
-          totalAcKw: closestReal.kw,
-          mpptCount: closestReal.mppt || 2,
-          overloadPct: parseFloat(((totalKwp / Math.max(0.5, closestReal.kw)) * 100).toFixed(1)),
+          count: fallbackCount,
+          totalAcKw: parseFloat(((Number(closestReal.kw) || 5) * fallbackCount).toFixed(2)),
+          mpptCount: (closestReal.mppt || 2) * fallbackCount,
+          overloadPct: parseFloat(((totalKwp / Math.max(0.5, (Number(closestReal.kw) || 5) * fallbackCount)) * 100).toFixed(1)),
           noCatalogMatch: true
         };
       }
@@ -2250,9 +2247,14 @@ function wpOpenAiSearchWithSpec(queryText, category) {
       inp.value = queryText;
       inp.focus();
     }
-    const catSel = document.getElementById('ai-web-search-cat') || document.getElementById('ai-web-search-category');
-    if (catSel && category) {
-      catSel.value = category;
+    if (category) {
+      const optBtn = document.querySelector(`#ai-web-search-cat-menu .ai-cat-opt[data-value="${category}"]`);
+      if (optBtn) {
+        optBtn.click();
+      } else {
+        const catSel = document.getElementById('ai-web-search-cat') || document.getElementById('ai-web-search-category');
+        if (catSel) catSel.value = category;
+      }
     }
   }, 120);
 }
