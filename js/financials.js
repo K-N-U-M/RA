@@ -4563,7 +4563,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       const finInflectionYears = [0, 1, 5];
       if (fm.batCap > 0 || (fm.batteryReplacementCostYr10 && fm.batteryReplacementCostYr10 > 0)) finInflectionYears.push(10);
       if (fm.inverterReplacementCostYr12 == null || fm.inverterReplacementCostYr12 > 0) finInflectionYears.push(12);
-      const loanEndYear = Math.round((fm.meses || 120) / 12);
+      const loanEndYear = Math.round((fm.mesesFin || fm.meses || 120) / 12);
       if (loanEndYear > 0 && loanEndYear < 25 && !finInflectionYears.includes(loanEndYear)) finInflectionYears.push(loanEndYear);
       if (n > 25 && !finInflectionYears.includes(25)) finInflectionYears.push(25);
 
@@ -4631,7 +4631,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           ${cfFinanciado ? `
             <line x1="${xFin}" y1="0" x2="${xFin + 14}" y2="0" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="4,3"/>
             <circle cx="${xFin + 7}" cy="0" r="2.5" fill="#3b82f6"/>
-            <text x="${xFin + 18}" y="3" font-size="${axisFontSize}" fill="#1e40af" font-weight="700">Financiado (${fm.meses || 120}m · ${fm.cuotaMensual || 0} €/m)</text>
+            <text x="${xFin + 18}" y="3" font-size="${axisFontSize}" fill="#1e40af" font-weight="700">Financiado (${fm.mesesFin || fm.meses || 120}m · ${fm.cuotaMensual || 0} €/m)</text>
           ` : ''}
         </g>
         ${celLegendTag}
@@ -4654,7 +4654,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           ${cfFinanciado ? `
             <line x1="165" y1="0" x2="181" y2="0" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="4,3"/>
             <circle cx="173" cy="0" r="2.5" fill="#3b82f6"/>
-            <text x="187" y="3" font-size="${axisFontSize}" fill="#1e40af" font-weight="700">Financiado (${fm.meses || 120}m · ${fm.cuotaMensual || 0} €/m)</text>
+            <text x="187" y="3" font-size="${axisFontSize}" fill="#1e40af" font-weight="700">Financiado (${fm.mesesFin || fm.meses || 120}m · ${fm.cuotaMensual || 0} €/m)</text>
           ` : ''}
         </g>
         ${celLegend}
@@ -8306,7 +8306,10 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const _commFin = (commercialCfg && commercialCfg.financing) ? commercialCfg.financing : {};
   const finMode = (typeof _commFin.mode === 'string') ? _commFin.mode : 'both'; // 'both' | 'cash' | 'financed'
   const entradaEur = Math.max(0, _input('fin-entrada-eur', (_commFin.downPaymentEur != null ? _commFin.downPaymentEur : 0)));
-  const meses = Math.max(1, _input('fin-plazo-meses', (_commFin.loanMonths || 120)));
+  const _selectedLoanMonths = (typeof window !== 'undefined' && (Number(window.raLoanDetailYears) === 5 || Number(window.raLoanDetailYears) === 10))
+    ? (Number(window.raLoanDetailYears) * 12)
+    : (_commFin.loanMonths || 120);
+  const meses = Math.max(1, _input('fin-plazo-meses', _selectedLoanMonths));
   const defaultTin = (typeof _commFin.loanTinPct === 'number') ? _commFin.loanTinPct : 5.95;
   const tinAnual = Math.max(0, _input('fin-tin-pct', defaultTin)) / 100.0;
   const comisionAperturaPct = Math.max(0, _input('fin-apertura-pct', (_commFin.openingFeePct != null ? _commFin.openingFeePct : 1.0))) / 100.0;
