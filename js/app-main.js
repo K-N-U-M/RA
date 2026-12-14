@@ -618,6 +618,10 @@ function wpCompararEscenarios() {
       if (typeof runPVsystCompatible === 'function') {
         const pv = runPVsystCompatible(kwpF, d.latDeg || 40.4, d.lonDeg || -3.7, tiltS, azS, {}, phys);
         if (pv && pv.annualKWh) kwh = pv.annualKWh;
+        if (esMlpe) {
+          const lossStd = lc.bypass || 0.025;
+          kwh = kwh * ((1 - lossBypass) / Math.max(0.5, 1 - lossStd));
+        }
       } else {
         kwh = kwh * (1 - lossBypass);
       }
@@ -661,6 +665,8 @@ function wpCompararEscenarios() {
     // Si es E1 o E3 y disponemos de fin.capexBruto exacto, usarlo directamente para 100% coherencia con Paso 5
     if (fin && (s.nombre.indexOf('E1') === 0 || s.nombre.indexOf('E3') === 0)) {
       s.capex = Math.round(fin.capexBruto);
+    } else if (fin && s.nombre.indexOf('E2') === 0) {
+      s.capex = Math.round(fin.capexBruto + (capexMicros - capexInversores) * marginFactor * ivaFactor);
     } else {
       s.capex = Math.round((s.capexEq + instalacionFija) * marginFactor * ivaFactor);
     }
@@ -686,28 +692,30 @@ function wpCompararEscenarios() {
   const mejor = [...scenarios].sort((a, b) => (b.van - a.van))[0];
   const fila = (s, mejorFlag) => `
     <tr style="background:${mejorFlag ? 'rgba(5,150,105,0.12)' : 'transparent'};border-bottom:1px solid #dfe3e8;">
-      <td style="padding:5px 6px;font-weight:${mejorFlag ? '900' : '600'};color:${mejorFlag ? '#059669' : '#382a21'};">${s.nombre}${mejorFlag ? ' ★' : ''}</td>
-      <td style="padding:5px 6px;text-align:right;color:#382a21;">${s.kwh.toLocaleString('es-ES')}</td>
-      <td style="padding:5px 6px;text-align:right;color:#e8a204;font-weight:700;">${s.capex.toLocaleString('es-ES')} €</td>
-      <td style="padding:5px 6px;text-align:right;color:#382a21;">${s.ahorro.toLocaleString('es-ES')} €</td>
-      <td style="padding:5px 6px;text-align:right;color:${s.payback < 8 ? '#059669' : '#d97706'};">${isFinite(s.payback) ? s.payback.toFixed(1) + ' a' : '—'}</td>
-      <td style="padding:5px 6px;text-align:right;color:${s.van > 0 ? '#059669' : '#dc2626'};">${s.van.toLocaleString('es-ES')} €</td>
-      <td style="padding:5px 6px;text-align:right;color:#382a21;">${s.tirString || (s.tir != null ? s.tir.toFixed(1) + '%' : 'N/D')}</td>
+      <td style="padding:4px 4px;font-weight:${mejorFlag ? '900' : '600'};color:${mejorFlag ? '#059669' : '#382a21'};white-space:nowrap;">${s.nombre}${mejorFlag ? ' ★' : ''}</td>
+      <td style="padding:4px 3px;text-align:right;color:#382a21;white-space:nowrap;">${s.kwh.toLocaleString('es-ES')}</td>
+      <td style="padding:4px 3px;text-align:right;color:#e8a204;font-weight:700;white-space:nowrap;">${s.capex.toLocaleString('es-ES')} €</td>
+      <td style="padding:4px 3px;text-align:right;color:#382a21;white-space:nowrap;">${s.ahorro.toLocaleString('es-ES')} €</td>
+      <td style="padding:4px 3px;text-align:right;color:${s.payback < 8 ? '#059669' : '#d97706'};white-space:nowrap;">${isFinite(s.payback) ? s.payback.toFixed(1) + ' a' : '—'}</td>
+      <td style="padding:4px 3px;text-align:right;color:${s.van > 0 ? '#059669' : '#dc2626'};white-space:nowrap;">${s.van.toLocaleString('es-ES')} €</td>
+      <td style="padding:4px 3px;text-align:right;color:#382a21;white-space:nowrap;">${s.tirString || (s.tir != null ? s.tir.toFixed(1) + '%' : 'N/D')}</td>
     </tr>`;
   container.innerHTML = `
-    <table style="width:100%;border-collapse:collapse;font-size: 10px;">
-      <thead><tr style="color:#57606a;border-bottom:1px solid #dfe3e8;">
-        <th style="text-align:left;padding:4px 6px;">Escenario</th>
-        <th style="text-align:right;padding:4px 6px;">kWh/año</th>
-        <th style="text-align:right;padding:4px 6px;">CAPEX</th>
-        <th style="text-align:right;padding:4px 6px;">Ahorro/año</th>
-        <th style="text-align:right;padding:4px 6px;">Payback</th>
-        <th style="text-align:right;padding:4px 6px;">VAN 4%</th>
-        <th style="text-align:right;padding:4px 6px;">TIR</th>
-      </tr></thead>
-      <tbody>${scenarios.map(s => fila(s, s === mejor)).join('')}</tbody>
-    </table>
-    <div style="font-size: 10px;color:#57606a;margin-top:5px;">
+    <div style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;">
+      <table style="width:100%;border-collapse:collapse;font-size:9px;">
+        <thead><tr style="color:#57606a;border-bottom:1px solid #dfe3e8;">
+          <th style="text-align:left;padding:4px 4px;">Escenario</th>
+          <th style="text-align:right;padding:4px 3px;">kWh/año</th>
+          <th style="text-align:right;padding:4px 3px;">CAPEX</th>
+          <th style="text-align:right;padding:4px 3px;">Ahorro</th>
+          <th style="text-align:right;padding:4px 3px;">Payback</th>
+          <th style="text-align:right;padding:4px 3px;">VAN 4%</th>
+          <th style="text-align:right;padding:4px 3px;">TIR</th>
+        </tr></thead>
+        <tbody>${scenarios.map(s => fila(s, s === mejor)).join('')}</tbody>
+      </table>
+    </div>
+    <div style="font-size: 9.5px;color:#57606a;margin-top:5px;">
       ★ mejor VAN. CAPEX = equipamiento de catálogo + instalación fija. Ahorro escalado del modelo financiero por kWh producido. TIR a 25 años con degradación 0,45%/año.
     </div>`;
   container.style.display = 'block';
