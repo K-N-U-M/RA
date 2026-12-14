@@ -2042,6 +2042,50 @@ async function raSaveProjectToFile(saveAs = false) {
 }
 
 // 4. Manejador de selección de archivo local
+async function raOpenProjectFile() {
+  if (typeof window !== 'undefined' && typeof window.showOpenFilePicker === 'function') {
+    try {
+      const handles = await window.showOpenFilePicker({
+        multiple: false,
+        excludeAcceptAllOption: false,
+        types: [{
+          description: 'Proyecto Solar RA (*.raproject, *.json)',
+          accept: { 'application/json': ['.raproject', '.json'] }
+        }]
+      });
+      const handle = handles && handles[0];
+      if (!handle) return;
+      const file = await handle.getFile();
+      const fileName = file.name.replace(/\.[^/.]+$/, '');
+      raCloseProjectsModal();
+      raShowProjectLoadingHUD(file.name);
+      raUpdateProjectLoadingProgress(5, 'Leyendo archivo de proyecto...', file.name);
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed.metadata) parsed.metadata = {};
+        parsed.metadata.fileName = file.name;
+        // Enlazar directamente al handle recién abierto para que Ctrl+S guarde en el mismo archivo
+        _raCurrentFileHandle = handle;
+        _raCurrentProjectName = fileName;
+        raImportProjectData(parsed);
+      } catch (parseErr) {
+        raHideProjectLoadingHUD();
+        if (typeof showToast === 'function') {
+          showToast('ERROR DE ARCHIVO', 'El archivo no contiene un JSON válido.', 'error', 4000);
+        }
+      }
+      return;
+    } catch (ePicker) {
+      if (ePicker && ePicker.name === 'AbortError') return;
+      // Si falla por política del navegador, hacer fallback al input clásico
+    }
+  }
+  const inputEl = (typeof document !== 'undefined') ? document.getElementById('ra-file-input') : null;
+  if (inputEl) inputEl.click();
+}
+if (typeof window !== 'undefined') window.raOpenProjectFile = raOpenProjectFile;
+
 function raHandleFileSelect(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;

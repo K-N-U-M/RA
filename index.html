@@ -104,7 +104,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/capture-mode.js?v=20261127_aaa1"></script>
   <script defer src="js/measure-tool.js?v=20261127_aaa1"></script>
   <script defer src="js/project-hierarchy.js?v=20261201_cad9"></script>
-  <script defer src="js/project-storage.js?v=20261214-01"></script>
+  <script defer src="js/project-storage.js?v=20261214-02"></script>
   <script defer src="js/company-branding.js?v=20261130_env1"></script>
   <script defer src="js/ui-outliner.js?v=20261130_out3"></script>
   <script defer src="js/bill-auditor.js?v=20261203_cl1"></script>
@@ -3914,7 +3914,7 @@ window.RA_App = window.RA_App || {};
           <button class="btn-action-primary" onclick="raSaveProjectToFile(true)" style="padding:10px;font-size:11px;background:rgba(255,255,255,0.08);border:1px solid var(--border-subtle);">
             <span><i data-lucide="save" class="icon-sm"></i> GUARDAR COMO...</span>
           </button>
-          <button class="btn-action-blue" onclick="document.getElementById('ra-file-input').click()" style="padding:10px;font-size:11px;">
+          <button class="btn-action-blue" onclick="raOpenProjectFile()" style="padding:10px;font-size:11px;">
             <span><i data-lucide="folder-open" class="icon-sm"></i> ABRIR ARCHIVO LOCAL</span>
           </button>
           <button class="doc-mini-btn" onclick="raNewProjectConfirm()" style="padding:10px;font-size:11px;text-align:center;border-color:var(--rose-500);color:var(--rose-400);">
