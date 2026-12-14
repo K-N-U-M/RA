@@ -8788,7 +8788,12 @@ window.raLoanDetailYears = 10;
 window.wpSetLoanDetailYears = function(years) {
   const y = (Number(years) === 5) ? 5 : 10;
   window.raLoanDetailYears = y;
+  if (typeof _commFin !== 'undefined' && _commFin) {
+    _commFin.loanMonths = y * 12;
+  }
   if (typeof document !== 'undefined') {
+    const inpMeses = document.getElementById('fin-plazo-meses');
+    if (inpMeses) inpMeses.value = String(y * 12);
     const b5 = document.getElementById('step5-loan-5y');
     const b10 = document.getElementById('step5-loan-10y');
     if (b5 && b10) {
@@ -8807,7 +8812,7 @@ window.wpSetLoanDetailYears = function(years) {
     }
   }
   if (typeof showToast === 'function') {
-    showToast('DETALLE PRÉSTAMO', 'El cuadro resumen del préstamo mostrará ' + y + ' años (' + (y * 12) + ' cuotas).', 'info', 2200);
+    showToast('DETALLE PRÉSTAMO', 'El cuadro resumen y la curva financiada mostrarán ' + y + ' años (' + (y * 12) + ' cuotas).', 'info', 2200);
   }
 };
 
