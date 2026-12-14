@@ -2476,6 +2476,19 @@ window.RA_App = window.RA_App || {};
                   </div>
                 </div>
 
+                <!-- Selector de plazo para el cuadro de detalle del préstamo (5 vs 10 años) -->
+                <div style="margin-bottom:8px;">
+                  <div style="font-size:9px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;">Detalle del Préstamo en Dossier:</div>
+                  <div style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:3px;display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                    <button type="button" id="step5-loan-5y" onclick="wpSetLoanDetailYears(5)" class="doc-mini-btn" style="padding:5px 4px;font-size:9.5px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;border:1px solid transparent;color:#94a3b8;border-radius:4px;cursor:pointer;">
+                      5 años (60 cuotas)
+                    </button>
+                    <button type="button" id="step5-loan-10y" onclick="wpSetLoanDetailYears(10)" class="doc-mini-btn active" style="padding:5px 4px;font-size:9.5px;font-weight:800;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;background:rgba(16,185,129,0.2);border:1px solid #10B981;color:#34D399;border-radius:4px;cursor:pointer;">
+                      10 años (120 cuotas)
+                    </button>
+                  </div>
+                </div>
+
                 <!-- Botón CTA Primario de Descarga Comercial -->
                 <button type="button" id="step5-btn-download-commercial" class="btn-action-primary" onclick="wpDownloadSelectedProposal()" style="width:100%;padding:10px 12px;font-size:11px;background:linear-gradient(135deg, #10B981, #059669);color:#fff;font-weight:900;border:none;border-radius:6px;box-shadow:0 4px 14px rgba(16,185,129,0.35);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;letter-spacing:0.3px;margin-bottom:8px;transition:all 0.2s ease;">
                   <i data-lucide="award" class="icon-sm"></i> <span>EMITIR DOSSIER EJECUTIVO (LANDSCAPE)</span>

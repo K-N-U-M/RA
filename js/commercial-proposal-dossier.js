@@ -1836,8 +1836,10 @@
         var row1 = calcLoan(1);
         var row5 = calcLoan(5);
         var row10 = calcLoan(10);
+        var selYears = (typeof window !== 'undefined' && Number(window.raLoanDetailYears) === 5) ? 5 : 10;
+        var rowSel = (selYears === 5) ? row5 : row10;
         var rowsHtml = [row1, row5, row10].map(function(r) {
-          var highlight = (r.years === 10) ? 'background:' + pal.light + ';font-weight:700;' : '';
+          var highlight = (r.years === selYears) ? 'background:' + pal.light + ';font-weight:700;' : '';
           var netColor = (r.netMo >= 0) ? '#059669' : '#dc2626';
           var netSign = (r.netMo >= 0) ? '+' : '';
           return '<tr style="' + highlight + '">' +
@@ -1850,9 +1852,9 @@
           '</tr>';
         }).join('');
 
-        var maxBar = Math.max(monthlySav, row10.pmt, 1);
+        var maxBar = Math.max(monthlySav, rowSel.pmt, 1);
         var savPct = Math.round((monthlySav / maxBar) * 100);
-        var pmtPct = Math.round((row10.pmt / maxBar) * 100);
+        var pmtPct = Math.round((rowSel.pmt / maxBar) * 100);
 
         return (
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;">' +
@@ -1871,13 +1873,13 @@
             ) +
             makeCard(
               '<div>' +
-              '  <div style="font-size:14.5px;font-weight:800;color:' + pal.primary + ';margin-bottom:8px;border-bottom:2px solid #e2e8f0;padding-bottom:4px;">RESUMEN PLAZO ESTÁNDAR (10 AÑOS)</div>' +
+              '  <div style="font-size:14.5px;font-weight:800;color:' + pal.primary + ';margin-bottom:8px;border-bottom:2px solid #e2e8f0;padding-bottom:4px;">RESUMEN DEL PRÉSTAMO (' + selYears + ' AÑOS)</div>' +
               '  <table class="table-clean" style="font-size:13.5px;">' +
-              '    <tr><td>Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:' + pal.primary + ';">' + fmtEsCurrency(row10.pmt) + '</td></tr>' +
-              '    <tr><td>Número de pagos programados:</td><td style="text-align:right;font-weight:700;">' + row10.n + ' meses</td></tr>' +
+              '    <tr><td>Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:' + pal.primary + ';">' + fmtEsCurrency(rowSel.pmt) + '</td></tr>' +
+              '    <tr><td>Número de pagos programados:</td><td style="text-align:right;font-weight:700;">' + rowSel.n + ' meses</td></tr>' +
               '    <tr><td>Total de adelantos:</td><td style="text-align:right;font-weight:700;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
-              '    <tr><td>Interés total acumulado:</td><td style="text-align:right;font-weight:700;color:#d97706;">' + fmtEsCurrency(row10.totalInt) + '</td></tr>' +
-              '    <tr><td><strong>Retorno total (Total del préstamo):</strong></td><td style="text-align:right;font-weight:800;">' + fmtEsCurrency(row10.totalRet) + '</td></tr>' +
+              '    <tr><td>Interés total acumulado:</td><td style="text-align:right;font-weight:700;color:#d97706;">' + fmtEsCurrency(rowSel.totalInt) + '</td></tr>' +
+              '    <tr><td><strong>Retorno total (Total del préstamo):</strong></td><td style="text-align:right;font-weight:800;">' + fmtEsCurrency(rowSel.totalRet) + '</td></tr>' +
               '    <tr><td>Ahorro mensual medio estimado:</td><td style="text-align:right;font-weight:800;color:#059669;">' + fmtEsCurrency(monthlySav) + '/mes</td></tr>' +
               '  </table>' +
               '</div>'
@@ -1894,16 +1896,16 @@
               '    <tbody>' + rowsHtml + '</tbody>' +
               '  </table>' +
               '  <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">' +
-              '    <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">Comparativa Mensual a 10 Años: Cuota vs Ahorro en Factura</div>' +
+              '    <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">Comparativa Mensual a ' + selYears + ' Años: Cuota vs Ahorro en Factura</div>' +
               '    <div style="display:grid;grid-template-columns:130px 1fr 90px;align-items:center;gap:8px;font-size:12px;margin-bottom:4px;">' +
               '      <span>Ahorro estimado:</span>' +
               '      <div style="background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;"><div style="width:' + savPct + '%;height:100%;background:#10b981;"></div></div>' +
               '      <strong style="text-align:right;color:#059669;">' + fmtEsCurrency(monthlySav) + '/mes</strong>' +
               '    </div>' +
               '    <div style="display:grid;grid-template-columns:130px 1fr 90px;align-items:center;gap:8px;font-size:12px;">' +
-              '      <span>Cuota préstamo (10a):</span>' +
+              '      <span>Cuota préstamo (' + selYears + 'a):</span>' +
               '      <div style="background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;"><div style="width:' + pmtPct + '%;height:100%;background:#0284c7;"></div></div>' +
-              '      <strong style="text-align:right;color:#0284c7;">' + fmtEsCurrency(row10.pmt) + '/mes</strong>' +
+              '      <strong style="text-align:right;color:#0284c7;">' + fmtEsCurrency(rowSel.pmt) + '/mes</strong>' +
               '    </div>' +
               '  </div>' +
               '  <p style="font-size:11.5px;color:#64748b;margin:8px 0 0 0;line-height:1.4;">Simulación financiera meramente orientativa y no vinculante (sistema de amortización francés, cuotas constantes). Las condiciones finales de TIN, TAE, comisiones y aprobación dependerán de la entidad financiera elegida.</p>' +

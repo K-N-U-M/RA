@@ -6284,8 +6284,10 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           return { years, n, pmt, totalInt, totalRet, netMo: monthlySav - pmt };
         }
         const r1 = calcL(1), r5 = calcL(5), r10 = calcL(10);
+        const selYears = (typeof window !== 'undefined' && Number(window.raLoanDetailYears) === 5) ? 5 : 10;
+        const rSel = (selYears === 5) ? r5 : r10;
         const rowsHtml = [r1, r5, r10].map((r) => {
-          const hi = (r.years === 10) ? ('background:' + pal.light + ';font-weight:700;') : '';
+          const hi = (r.years === selYears) ? ('background:' + pal.light + ';font-weight:700;') : '';
           const netCol = (r.netMo >= 0) ? '#059669' : '#dc2626';
           const sign = (r.netMo >= 0) ? '+' : '';
           return '<tr style="' + hi + '">' +
@@ -6297,9 +6299,9 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             '<td style="text-align:right;font-weight:700;color:' + netCol + ';">' + sign + fmtE(r.netMo) + '/mes</td>' +
           '</tr>';
         }).join('');
-        const maxB = Math.max(monthlySav, r10.pmt, 1);
+        const maxB = Math.max(monthlySav, rSel.pmt, 1);
         const savW = Math.round((monthlySav / maxB) * 100);
-        const pmtW = Math.round((r10.pmt / maxB) * 100);
+        const pmtW = Math.round((rSel.pmt / maxB) * 100);
 
         return `
       <div style="margin:6px 0 12px;">
@@ -6320,13 +6322,13 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           </table>
         </div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
-          <div style="font-size:11px;font-weight:800;color:${pal.primary};border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-bottom:8px;">RESUMEN DEL PRÉSTAMO (10 AÑOS)</div>
+          <div style="font-size:11px;font-weight:800;color:${pal.primary};border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-bottom:8px;">RESUMEN DEL PRÉSTAMO (${selYears} AÑOS)</div>
           <table style="width:100%;border-collapse:collapse;font-size:11px;">
-            <tr><td style="padding:4px 0;color:#475569;">Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:${pal.primary};">${fmtE(r10.pmt)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Número de pagos programados:</td><td style="text-align:right;font-weight:700;">${r10.n} meses</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:${pal.primary};">${fmtE(rSel.pmt)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Número de pagos programados:</td><td style="text-align:right;font-weight:700;">${rSel.n} meses</td></tr>
             <tr><td style="padding:4px 0;color:#475569;">Total de adelantos:</td><td style="text-align:right;font-weight:700;">${fmtE(finDownEur)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Interés total:</td><td style="text-align:right;font-weight:700;color:#d97706;">${fmtE(r10.totalInt)}</td></tr>
-            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Retorno total (Total préstamo):</td><td style="text-align:right;font-weight:800;">${fmtE(r10.totalRet)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Interés total:</td><td style="text-align:right;font-weight:700;color:#d97706;">${fmtE(rSel.totalInt)}</td></tr>
+            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Retorno total (Total préstamo):</td><td style="text-align:right;font-weight:800;">${fmtE(rSel.totalRet)}</td></tr>
             <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:</td><td style="text-align:right;font-weight:800;color:#059669;">${fmtE(monthlySav)}/mes</td></tr>
           </table>
         </div>
@@ -6350,16 +6352,16 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       </div>
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
-        <div style="font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">COMPARATIVA MENSUAL (10 AÑOS): CUOTA VS AHORRO EN FACTURA</div>
+        <div style="font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">COMPARATIVA MENSUAL (${selYears} AÑOS): CUOTA VS AHORRO EN FACTURA</div>
         <div style="display:grid;grid-template-columns:135px 1fr 90px;align-items:center;gap:8px;font-size:11px;margin-bottom:6px;">
           <span>Ahorro mensual:</span>
           <div style="background:#e2e8f0;border-radius:99px;height:11px;overflow:hidden;"><div style="width:${savW}%;height:100%;background:#10b981;"></div></div>
           <strong style="text-align:right;color:#059669;">${fmtE(monthlySav)}/mes</strong>
         </div>
         <div style="display:grid;grid-template-columns:135px 1fr 90px;align-items:center;gap:8px;font-size:11px;">
-          <span>Cuota préstamo (10a):</span>
+          <span>Cuota préstamo (${selYears}a):</span>
           <div style="background:#e2e8f0;border-radius:99px;height:11px;overflow:hidden;"><div style="width:${pmtW}%;height:100%;background:#0284c7;"></div></div>
-          <strong style="text-align:right;color:#0284c7;">${fmtE(r10.pmt)}/mes</strong>
+          <strong style="text-align:right;color:#0284c7;">${fmtE(rSel.pmt)}/mes</strong>
         </div>
         <p style="font-size:9.5px;color:#64748b;margin:10px 0 0;line-height:1.4;">Simulación financiera orientativa y no vinculante. Las condiciones definitivas (TIN, TAE, comisiones y concesión) quedan sujetas a estudio y aprobación de la entidad financiera.</p>
       </div>
@@ -8779,6 +8781,33 @@ window.wpSetProposalYieldMode = function(mode) {
       'info',
       2800
     );
+  }
+};
+
+window.raLoanDetailYears = 10;
+window.wpSetLoanDetailYears = function(years) {
+  const y = (Number(years) === 5) ? 5 : 10;
+  window.raLoanDetailYears = y;
+  if (typeof document !== 'undefined') {
+    const b5 = document.getElementById('step5-loan-5y');
+    const b10 = document.getElementById('step5-loan-10y');
+    if (b5 && b10) {
+      const onStyle = { bg: 'rgba(16,185,129,0.2)', border: '#10B981', color: '#34D399', weight: '800' };
+      const offStyle = { bg: 'transparent', border: 'transparent', color: '#94a3b8', weight: '700' };
+      const apply = (el, on) => {
+        const s = on ? onStyle : offStyle;
+        el.style.background = s.bg;
+        el.style.borderColor = s.border;
+        el.style.color = s.color;
+        el.style.fontWeight = s.weight;
+        el.classList.toggle('active', on);
+      };
+      apply(b5, y === 5);
+      apply(b10, y === 10);
+    }
+  }
+  if (typeof showToast === 'function') {
+    showToast('DETALLE PRÉSTAMO', 'El cuadro resumen del préstamo mostrará ' + y + ' años (' + (y * 12) + ' cuotas).', 'info', 2200);
   }
 };
 
