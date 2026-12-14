@@ -1941,8 +1941,18 @@ async function raImportProjectData(projectData, options = {}) {
 // 3. Guardar en Disco (File System Access API con Fallback a Descarga)
 async function raSaveProjectToFile(saveAs = false) {
   const projectData = raExportProjectData();
-  const jsonStr = JSON.stringify(projectData, null, 2);
+  if (!projectData.metadata) projectData.metadata = {};
   const defaultFileName = (_raCurrentProjectName || 'Proyecto_Solar').replace(/[^a-zA-Z0-9_-]/g, '_') + '.raproject';
+
+  const _syncFileIdentity = (chosenFileName) => {
+    const cleanName = String(chosenFileName || defaultFileName);
+    const baseName = cleanName.replace(/\.(raproject|json)$/i, '') || 'Proyecto_Solar';
+    _raCurrentProjectName = baseName;
+    projectData.metadata.fileName = cleanName;
+    if (!projectData.metadata.name || /^proyecto[\s_-]*solar$/i.test(String(projectData.metadata.name).trim())) {
+      projectData.metadata.name = baseName;
+    }
+  };
 
   // [A1 FIX] Si no se solicita "Guardar Como" y ya poseemos un handle abierto con permiso de escritura,
   // reutilizarlo directamente sin abrir diálogo modal (Ctrl+S fluido estándar)
@@ -1954,13 +1964,15 @@ async function raSaveProjectToFile(saveAs = false) {
           perm = await _raCurrentFileHandle.requestPermission({ mode: 'readwrite' });
         }
         if (perm === 'granted') {
+          if (_raCurrentFileHandle.name) _syncFileIdentity(_raCurrentFileHandle.name);
+          const jsonStrReuse = JSON.stringify(projectData, null, 2);
           const writable = await _raCurrentFileHandle.createWritable();
-          await writable.write(jsonStr);
+          await writable.write(jsonStrReuse);
           await writable.close();
           raSaveToRecentProjects(projectData);
           if (typeof raCloseProjectsModal === 'function') raCloseProjectsModal();
           if (typeof showToast === 'function') {
-            showToast('GUARDADO', 'Proyecto actualizado en disco.', 'success', 2000);
+            showToast('GUARDADO', 'Proyecto actualizado en ' + (_raCurrentFileHandle.name || defaultFileName) + '.', 'success', 2000);
           }
           return;
         }
@@ -1974,21 +1986,28 @@ async function raSaveProjectToFile(saveAs = false) {
   // Opción A: File System Access API nativa (Ventana modal de selección de carpeta/archivo)
   if (typeof window.showSaveFilePicker === 'function') {
     try {
-      _raCurrentFileHandle = await window.showSaveFilePicker({
+      const pickedHandle = await window.showSaveFilePicker({
         suggestedName: defaultFileName,
         types: [{
           description: 'Proyecto Solar RA (*.raproject)',
           accept: { 'application/json': ['.raproject', '.json'] }
         }]
       });
+      _raCurrentFileHandle = pickedHandle;
+      if (pickedHandle && pickedHandle.name) {
+        _syncFileIdentity(pickedHandle.name);
+      } else {
+        _syncFileIdentity(defaultFileName);
+      }
+      const jsonStrPicker = JSON.stringify(projectData, null, 2);
       const writable = await _raCurrentFileHandle.createWritable();
-      await writable.write(jsonStr);
+      await writable.write(jsonStrPicker);
       await writable.close();
 
       raSaveToRecentProjects(projectData);
       if (typeof raCloseProjectsModal === 'function') raCloseProjectsModal();
       if (typeof showToast === 'function') {
-        showToast('GUARDADO CON ÉXITO', 'Proyecto guardado en la carpeta seleccionada.', 'success', 2500);
+        showToast('GUARDADO CON ÉXITO', 'Proyecto guardado como ' + projectData.metadata.fileName + '.', 'success', 2500);
       }
       return;
     } catch (ePicker) {
@@ -1999,7 +2018,9 @@ async function raSaveProjectToFile(saveAs = false) {
 
   // Opción B: Fallback mediante descarga directa (Blob)
   try {
-    const blob = new Blob([jsonStr], { type: 'application/json' });
+    _syncFileIdentity(defaultFileName);
+    const jsonStrBlob = JSON.stringify(projectData, null, 2);
+    const blob = new Blob([jsonStrBlob], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -2025,6 +2046,8 @@ function raHandleFileSelect(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
 
+  // CRÍTICO: desligar cualquier handle previo de otra carpeta para evitar sobrescrituras cruzadas
+  _raCurrentFileHandle = null;
   const fileName = file.name.replace(/\.[^/.]+$/, '');
   _raCurrentProjectName = fileName;
   raCloseProjectsModal();
@@ -2103,8 +2126,8 @@ async function raSaveToRecentProjects(projectData) {
     };
 
     const coords = _extractProjectCoords(projectData);
-    const rawFileName = (_raCurrentFileHandle && _raCurrentFileHandle.name)
-      || (projectData.metadata && projectData.metadata.fileName)
+    const rawFileName = (projectData.metadata && projectData.metadata.fileName)
+      || (_raCurrentFileHandle && _raCurrentFileHandle.name)
       || (_raCurrentProjectName && _raCurrentProjectName !== 'Proyecto_Solar' ? _raCurrentProjectName : null)
       || ((projectData.metadata && projectData.metadata.name) ? projectData.metadata.name : 'Proyecto_Solar');
     const cleanFileName = /\.raproject$/i.test(rawFileName) ? rawFileName : (rawFileName + '.raproject');
@@ -2123,8 +2146,10 @@ async function raSaveToRecentProjects(projectData) {
       data: storageData
     };
 
-    const evicted = recents.filter(r => r && r.address === fullItem.address && r.name === fullItem.name);
-    const filtered = recents.filter(r => r.address !== fullItem.address || r.name !== fullItem.name);
+    const _normFileKey = (r) => String((r && (r.fileName || r.name)) || '').trim().toLowerCase();
+    const targetFileKey = _normFileKey(fullItem);
+    const evicted = recents.filter(r => r && _normFileKey(r) === targetFileKey);
+    const filtered = recents.filter(r => !r || _normFileKey(r) !== targetFileKey);
     const useIdb = (typeof window !== 'undefined' && window.RAStorageCache && typeof window.RAStorageCache.saveProjectAsync === 'function');
 
     let idbSaved = false;
@@ -2235,6 +2260,10 @@ async function raLoadRecentProjectByIndex(idx) {
     dataToImport = await window.RAStorageCache.loadProjectAsync(entry.id);
   }
   if (dataToImport) {
+    // CRÍTICO: desligar handle de disco previo para evitar sobrescribir otro archivo al pulsar Ctrl+S
+    _raCurrentFileHandle = null;
+    const loadedBase = (entry.fileName || entry.name || 'Proyecto_Solar').replace(/\.(raproject|json)$/i, '');
+    _raCurrentProjectName = loadedBase || 'Proyecto_Solar';
     raCloseProjectsModal();
     raShowProjectLoadingHUD(projName);
     raUpdateProjectLoadingProgress(5, 'Cargando proyecto desde almacenamiento local...', projName);
@@ -2285,6 +2314,74 @@ async function raClearRecentProjects() {
   }
 }
 
+function raSyncProjectsModalStatus() {
+  const activeLbl = document.getElementById('ra-proj-active-file-label');
+  if (activeLbl) {
+    if (_raCurrentFileHandle && _raCurrentFileHandle.name) {
+      activeLbl.textContent = 'Archivo enlazado: ' + _raCurrentFileHandle.name;
+    } else if (_raCurrentProjectName && _raCurrentProjectName !== 'Proyecto_Solar') {
+      activeLbl.textContent = 'Proyecto activo: ' + _raCurrentProjectName + ' (sin enlazar a disco)';
+    } else {
+      activeLbl.textContent = 'Proyecto nuevo sin guardar en disco';
+    }
+  }
+  const sel = document.getElementById('ra-autosave-interval-sel');
+  if (sel && window.RAAutosave && typeof window.RAAutosave.getConfig === 'function') {
+    const cfg = window.RAAutosave.getConfig();
+    sel.value = cfg.enabled ? String(cfg.intervalMs) : '0';
+  }
+  const btnRestore = document.getElementById('ra-autosave-restore-btn');
+  if (btnRestore && window.RAAutosave && typeof window.RAAutosave.loadSnapshot === 'function') {
+    window.RAAutosave.loadSnapshot().then(function(snap) {
+      if (snap && snap.payload && snap.timestamp) {
+        const tStr = new Date(snap.timestamp).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        btnRestore.style.display = 'inline-flex';
+        btnRestore.textContent = '↺ Recuperar (' + tStr + ')';
+      } else {
+        btnRestore.style.display = 'none';
+      }
+    }).catch(function() {
+      btnRestore.style.display = 'none';
+    });
+  }
+}
+
+function raSetAutosaveInterval(val) {
+  if (!window.RAAutosave || typeof window.RAAutosave.setConfig !== 'function') return;
+  const ms = Number(val) || 0;
+  if (ms <= 0) {
+    window.RAAutosave.setConfig({ enabled: false });
+    if (typeof showToast === 'function') showToast('AUTOSALVADO', 'Autosalvado automático desactivado.', 'info', 2000);
+  } else {
+    window.RAAutosave.setConfig({ enabled: true, intervalMs: ms });
+    if (typeof showToast === 'function') showToast('AUTOSALVADO', 'Copia automática cada ' + Math.round(ms / 60000) + ' min.', 'success', 2000);
+  }
+}
+window.raSetAutosaveInterval = raSetAutosaveInterval;
+
+async function raRestoreAutosaveSnapshot() {
+  if (!window.RAAutosave || typeof window.RAAutosave.restoreLatest !== 'function') return;
+  _raCurrentFileHandle = null;
+  let snapName = null;
+  if (typeof window.RAAutosave.loadSnapshot === 'function') {
+    try {
+      const snap = await window.RAAutosave.loadSnapshot();
+      snapName = snap && (snap.projectName || (snap.payload && snap.payload.metadata && (snap.payload.metadata.fileName || snap.payload.metadata.name)));
+    } catch (_) {}
+  }
+  const ok = await window.RAAutosave.restoreLatest();
+  if (ok) {
+    if (snapName) {
+      _raCurrentProjectName = String(snapName).replace(/\.(raproject|json)$/i, '') || 'Proyecto_Solar';
+    }
+    raCloseProjectsModal();
+    if (typeof showToast === 'function') showToast('COPIA RECUPERADA', 'Último autosalvado restaurado correctamente.', 'success', 2800);
+  } else if (typeof showToast === 'function') {
+    showToast('SIN COPIA', 'No se encontró ninguna copia automática guardada.', 'warning', 2500);
+  }
+}
+window.raRestoreAutosaveSnapshot = raRestoreAutosaveSnapshot;
+
 // 6. Diálogos UI de Proyectos
 function raShowProjectsModal() {
   const modal = document.getElementById('ra-projects-modal');
@@ -2292,6 +2389,7 @@ function raShowProjectsModal() {
     modal.style.display = 'flex';
     try {
       raRenderRecentProjectsList();
+      raSyncProjectsModalStatus();
     } catch (eRec) {
       window.RA && window.RA.log && window.RA.log.warn('Error al renderizar proyectos recientes:', eRec);
     }
@@ -2719,6 +2817,8 @@ async function raNewProjectConfirm() {
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       if (file.name.endsWith('.raproject') || file.name.endsWith('.json')) {
+        // CRÍTICO: desligar handle previo de otra carpeta al soltar un archivo
+        _raCurrentFileHandle = null;
         const fileName = file.name.replace(/\.[^/.]+$/, '');
         _raCurrentProjectName = fileName;
         raShowProjectLoadingHUD(file.name);
