@@ -1,0 +1,324 @@
+/**
+ * js/installation-planner.js
+ * Motor de Estimación de Plazos, Cuadrillas y Recursos de Obra FV
+ * Calcula horas-hombre, días laborables por fase y cuadrilla óptima
+ * a partir de la geometría 3D y configuración eléctrica del proyecto.
+ */
+(function (global) {
+  'use strict';
+
+  const STRUCTURE_RATES = {
+    coplanar_chapa: { label: 'Coplanar Chapa / Sándwich', mhPerPanel: 0.24 },
+    coplanar_teja: { label: 'Coplanar Teja', mhPerPanel: 0.38 },
+    triangles_30: { label: 'Triángulos 30° Sur', mhPerPanel: 0.42 },
+    triangles_15_ew: { label: 'Triángulos 15° Este-Oeste', mhPerPanel: 0.42 },
+    triangles_custom: { label: 'Triángulos Inclinación Custom', mhPerPanel: 0.44 },
+    pergola: { label: 'Pérgola / Pórtico Elevado', mhPerPanel: 0.65 }
+  };
+
+  let _userOverrides = {
+    crew: null,        // null = auto-recomendada
+    roofHeightM: null, // null = auto-detectada
+    hourlyRateEur: 38  // €/h-h orientativo mano de obra
+  };
+
+  function getRecommendedCrew(panelCount) {
+    const n = Math.max(0, Number(panelCount) || 0);
+    if (n <= 16) return 2;
+    if (n <= 40) return 3;
+    if (n <= 150) return 4;
+    if (n <= 400) return 5;
+    if (n <= 800) return 6;
+    return 8;
+  }
+
+  function getHeightFactor(heightM) {
+    const h = Math.max(0, Number(heightM) || 0);
+    if (h <= 5) return 1.00;
+    if (h <= 9) return 1.10;
+    if (h <= 15) return 1.20;
+    return 1.35;
+  }
+
+  function getTiltFactor(tiltDeg) {
+    const t = Math.max(0, Number(tiltDeg) || 0);
+    if (t <= 15) return 1.00;
+    if (t <= 25) return 1.12;
+    if (t <= 35) return 1.25;
+    return 1.40;
+  }
+
+  /**
+   * Extrae automáticamente los parámetros de obra de la escena 3D activa.
+   */
+  function collectSceneInputs() {
+    let panelCount = 0;
+    if (Array.isArray(global.simulatedPanelEntities) && global.simulatedPanelEntities.length > 0) {
+      panelCount = global.simulatedPanelEntities.length;
+    } else if (global.solarSimState && Number(global.solarSimState.totalPanels) > 0) {
+      panelCount = Number(global.solarSimState.totalPanels);
+    }
+
+    let structureType = 'coplanar_chapa';
+    const structSel = (typeof document !== 'undefined') ? document.getElementById('faldon-structure-select') : null;
+    if (structSel && structSel.value && STRUCTURE_RATES[structSel.value]) {
+      structureType = structSel.value;
+    } else if (global.WP && Array.isArray(global.WP.polylines) && global.WP.polylines[0] && STRUCTURE_RATES[global.WP.polylines[0].structureType]) {
+      structureType = global.WP.polylines[0].structureType;
+    }
+
+    let tiltDeg = 15;
+    const tiltSlider = (typeof document !== 'undefined') ? document.getElementById('cfg-p2-tilt-slider') : null;
+    if (tiltSlider && isFinite(Number(tiltSlider.value))) {
+      tiltDeg = Number(tiltSlider.value);
+    } else if (global.WP && Array.isArray(global.WP.polylines) && global.WP.polylines[0] && isFinite(Number(global.WP.polylines[0].tiltDeg))) {
+      tiltDeg = Number(global.WP.polylines[0].tiltDeg);
+    }
+
+    // Estimación de altura de cubierta desde edificios 3D o fallback razonable (6 m)
+    let roofHeightM = 6;
+    if (Array.isArray(global.buildings) && global.buildings.length > 0) {
+      let maxH = 0;
+      for (let i = 0; i < global.buildings.length; i++) {
+        const b = global.buildings[i];
+        const h = Number((b && (b.height || b.extrudedHeight)) || 0);
+        if (h > maxH) maxH = h;
+      }
+      if (maxH >= 2 && maxH <= 80) roofHeightM = Math.round(maxH * 10) / 10;
+    }
+
+    const cfg = global.solarProjectConfig || {};
+    const autoSizing = cfg.autoSizing || {};
+    const inverterCount = Math.max(1, Number((autoSizing.inverters && autoSizing.inverters.count) || 1));
+    const batteryCount = Math.max(0, Number((autoSizing.batteries && autoSizing.batteries.count) || 0));
+
+    let cableMeters = Math.max(25, Math.round(panelCount * 1.4));
+    if (global.RACableEngine && typeof global.RACableEngine.getTotalLengthMeters === 'function') {
+      const m = Number(global.RACableEngine.getTotalLengthMeters());
+      if (isFinite(m) && m > 0) cableMeters = Math.round(m);
+    }
+
+    return {
+      panelCount,
+      structureType,
+      tiltDeg,
+      roofHeightM: _userOverrides.roofHeightM !== null ? _userOverrides.roofHeightM : roofHeightM,
+      inverterCount,
+      batteryCount,
+      cableMeters
+    };
+  }
+
+  /**
+   * Calcula la estimación completa de tiempos, fases, cuadrilla y logística.
+   */
+  function estimate(customInputs) {
+    const inp = Object.assign(collectSceneInputs(), customInputs || {});
+    const panelCount = Math.max(0, Number(inp.panelCount) || 0);
+    const roofHeightM = Math.max(0, Number(inp.roofHeightM) || 0);
+    const tiltDeg = Math.max(0, Number(inp.tiltDeg) || 0);
+    const structInfo = STRUCTURE_RATES[inp.structureType] || STRUCTURE_RATES.coplanar_chapa;
+    const inverterCount = Math.max(1, Number(inp.inverterCount) || 1);
+    const batteryCount = Math.max(0, Number(inp.batteryCount) || 0);
+    const cableMeters = Math.max(0, Number(inp.cableMeters) || 0);
+
+    const recommendedCrew = getRecommendedCrew(panelCount);
+    const crew = Math.max(1, Math.min(16, Number(inp.crew || _userOverrides.crew || recommendedCrew)));
+
+    if (panelCount === 0) {
+      return {
+        panelCount: 0,
+        crew,
+        recommendedCrew,
+        roofHeightM,
+        tiltDeg,
+        structureLabel: structInfo.label,
+        totalManHours: 0,
+        workingDays: 0,
+        daysRange: '0 días',
+        estimatedLaborEur: 0,
+        phases: [],
+        logistics: []
+      };
+    }
+
+    const kH = getHeightFactor(roofHeightM);
+    const kT = getTiltFactor(tiltDeg);
+
+    // 4 Fases en horas-hombre
+    const safetyMh = (roofHeightM >= 8 ? 16 : 8) + panelCount * 0.08 * kH;
+    const structureMh = panelCount * structInfo.mhPerPanel * kH * kT;
+    const modulesMh = panelCount * 0.22 * kH * kT;
+    const electricalMh = 8 + inverterCount * 6 + batteryCount * 4 + cableMeters * 0.06;
+
+    const totalManHours = Math.round(safetyMh + structureMh + modulesMh + electricalMh);
+    const hoursPerDay = crew * 8;
+    const overlapFactor = crew >= 4 ? 0.92 : 1.0;
+
+    const rawDays = (totalManHours / hoursPerDay) * overlapFactor;
+    const workingDays = Math.max(0.5, Math.round(rawDays * 2) / 2); // pasos de 0.5 días
+    const minDays = Math.max(0.5, Math.floor(workingDays * 0.9 * 2) / 2);
+    const maxDays = Math.ceil(workingDays * 1.15 * 2) / 2;
+    const daysRange = (minDays === maxDays)
+      ? (workingDays + ' días')
+      : (minDays + ' – ' + maxDays + ' días');
+
+    const roundPhaseDays = (mh) => Math.max(0.25, Math.round((mh / hoursPerDay) * 4) / 4);
+    const phases = [
+      { id: 'safety', name: 'Seguridad, izado y replanteo', manHours: Math.round(safetyMh), days: roundPhaseDays(safetyMh) },
+      { id: 'structure', name: 'Montaje de estructura', manHours: Math.round(structureMh), days: roundPhaseDays(structureMh) },
+      { id: 'modules', name: 'Colocación y cosido FV', manHours: Math.round(modulesMh), days: roundPhaseDays(modulesMh) },
+      { id: 'electrical', name: 'Cableado, inversores y puesta en marcha', manHours: Math.round(electricalMh), days: roundPhaseDays(electricalMh) }
+    ];
+
+    const logistics = [];
+    if (roofHeightM >= 8) {
+      logistics.push('Grúa / elevador de izado recomendado (' + roofHeightM + ' m)');
+      logistics.push('Línea de vida / barandilla perimetral + recurso preventivo');
+    } else if (roofHeightM >= 3) {
+      logistics.push('Protección colectiva o línea de vida temporal');
+    }
+    if (tiltDeg > 25) {
+      logistics.push('Pendiente elevada (' + Math.round(tiltDeg) + '°): arnés permanente');
+    }
+    if (crew >= 4) {
+      logistics.push('Composición sugerida: 1 jefe de equipo + ' + Math.max(1, crew - 2) + ' montadores + 1 electricista');
+    } else {
+      logistics.push('Composición sugerida: ' + Math.max(1, crew - 1) + ' montador(es) + 1 electricista');
+    }
+
+    return {
+      panelCount,
+      crew,
+      recommendedCrew,
+      roofHeightM,
+      tiltDeg: Math.round(tiltDeg),
+      structureLabel: structInfo.label,
+      totalManHours,
+      workingDays,
+      daysRange,
+      hasOverlap: crew >= 4,
+      estimatedLaborEur: Math.round(totalManHours * _userOverrides.hourlyRateEur),
+      phases,
+      logistics
+    };
+  }
+
+  function renderPanel() {
+    if (typeof document === 'undefined') return;
+    const container = document.getElementById('step5-installation-planner-body');
+    if (!container) return;
+
+    const est = estimate();
+    if (est.panelCount === 0) {
+      container.innerHTML = '<div style="font-size:10px;color:#94a3b8;text-align:center;padding:8px 0;">Genera paneles en el Paso 2 para calcular automáticamente los plazos y la cuadrilla de obra.</div>';
+      return;
+    }
+
+    const phasesHtml = est.phases.map(function (p) {
+      const pct = est.totalManHours > 0 ? Math.max(8, Math.round((p.manHours / est.totalManHours) * 100)) : 25;
+      return (
+        '<div style="display:flex;flex-direction:column;gap:2px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:9.5px;color:#cbd5e1;">' +
+            '<span>' + p.name + '</span>' +
+            '<span style="font-weight:800;color:#f8fafc;">' + p.days + ' d <span style="color:#94a3b8;font-weight:600;">(' + p.manHours + ' h-h)</span></span>' +
+          '</div>' +
+          '<div style="height:4px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;">' +
+            '<div style="width:' + pct + '%;height:100%;background:linear-gradient(90deg,#f59e0b,#10b981);border-radius:99px;"></div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    const logisticsHtml = est.logistics.map(function (item) {
+      return '<div style="font-size:9px;color:#94a3b8;">• ' + item + '</div>';
+    }).join('');
+
+    const hasManualOverride = (_userOverrides.crew !== null || _userOverrides.roofHeightM !== null);
+    const autoBtnHtml = hasManualOverride
+      ? '<button type="button" onclick="window.RAInstallationPlanner.resetOverrides()" title="Volver a valores automáticos" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:800;cursor:pointer;">Auto</button>'
+      : '';
+
+    container.innerHTML =
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
+        '<div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:6px;padding:6px 8px;">' +
+          '<div style="font-size:8.5px;color:#6ee7b7;text-transform:uppercase;font-weight:800;">Plazo Estimado</div>' +
+          '<div style="font-size:13px;font-weight:900;color:#ecfdf5;">' + est.daysRange + '</div>' +
+          '<div style="font-size:8.5px;color:#94a3b8;">' + est.totalManHours + ' h-h' + (est.hasOverlap ? ' · con solape' : '') + '</div>' +
+        '</div>' +
+        '<div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:6px 8px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:8.5px;color:#fcd34d;text-transform:uppercase;font-weight:800;">' +
+            '<span>Cuadrilla (Rec: ' + est.recommendedCrew + ')</span>' + autoBtnHtml +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;margin-top:2px;">' +
+            '<button type="button" onclick="window.RAInstallationPlanner.adjustCrew(-1)" style="width:20px;height:20px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-weight:900;cursor:pointer;">−</button>' +
+            '<span style="font-size:12px;font-weight:900;color:#fff;min-width:46px;text-align:center;">' + est.crew + ' op.</span>' +
+            '<button type="button" onclick="window.RAInstallationPlanner.adjustCrew(1)" style="width:20px;height:20px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-weight:900;cursor:pointer;">+</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;color:#cbd5e1;background:rgba(255,255,255,0.03);padding:5px 8px;border-radius:5px;margin-bottom:8px;">' +
+        '<span>' + est.panelCount + ' uds · ' + est.structureLabel + ' · ' + est.tiltDeg + '°</span>' +
+        '<label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">' +
+          '<span>Altura:</span>' +
+          '<input type="number" min="2" max="60" step="1" value="' + est.roofHeightM + '" onchange="window.RAInstallationPlanner.setRoofHeight(this.value)" style="width:42px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:9.5px;font-weight:700;text-align:right;"> m' +
+        '</label>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">' + phasesHtml + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">' + logisticsHtml + '</div>';
+  }
+
+  function adjustCrew(delta) {
+    const cur = estimate().crew;
+    _userOverrides.crew = Math.max(1, Math.min(16, cur + Number(delta || 0)));
+    renderPanel();
+  }
+
+  function setRoofHeight(val) {
+    const h = Number(val);
+    _userOverrides.roofHeightM = (isFinite(h) && h >= 1 && h <= 80) ? h : null;
+    renderPanel();
+  }
+
+  function resetOverrides() {
+    _userOverrides.crew = null;
+    _userOverrides.roofHeightM = null;
+    renderPanel();
+  }
+
+  function _attachStep5Observer() {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const step5El = document.getElementById('wp-step-5-content');
+    if (!step5El) return;
+    const obs = new MutationObserver(function () {
+      if (step5El.style && step5El.style.display !== 'none') {
+        renderPanel();
+      }
+    });
+    obs.observe(step5El, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', _attachStep5Observer);
+    } else {
+      _attachStep5Observer();
+    }
+  }
+
+  const api = {
+    estimate: estimate,
+    collectSceneInputs: collectSceneInputs,
+    renderPanel: renderPanel,
+    adjustCrew: adjustCrew,
+    setRoofHeight: setRoofHeight,
+    resetOverrides: resetOverrides
+  };
+
+  if (typeof global !== 'undefined') {
+    global.RAInstallationPlanner = api;
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
