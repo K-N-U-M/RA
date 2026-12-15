@@ -6269,10 +6269,19 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         const stCfg = (window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function')
           ? window.RAProposalStyleStudio.getActiveConfig()
           : {};
-        const finRatePct = (typeof stCfg.financingAnnualRatePct === 'number') ? stCfg.financingAnnualRatePct : 6.0;
-        const finDownEur = (typeof stCfg.financingDownPaymentEUR === 'number') ? Math.max(0, stCfg.financingDownPaymentEUR) : 0;
+        const finRatePct = (m && typeof m.tinAnualPct === 'number' && isFinite(m.tinAnualPct))
+          ? m.tinAnualPct
+          : ((typeof stCfg.financingAnnualRatePct === 'number') ? stCfg.financingAnnualRatePct : 6.0);
+        const finTaePct = (m && typeof m.taeCalculadaPct === 'number' && isFinite(m.taeCalculadaPct))
+          ? m.taeCalculadaPct
+          : finRatePct;
+        const finDownEur = (m && typeof m.entradaEur === 'number' && isFinite(m.entradaEur))
+          ? Math.max(0, m.entradaEur)
+          : ((typeof stCfg.financingDownPaymentEUR === 'number') ? Math.max(0, stCfg.financingDownPaymentEUR) : 0);
         const grossCost = Number((m && (m.capexConIva || m.capexBruto || m.totalInversion)) || 0);
-        const principal = Math.max(0, grossCost - finDownEur);
+        const principal = (m && typeof m.capitalPrincipalCredito === 'number' && m.capitalPrincipalCredito > 0)
+          ? m.capitalPrincipalCredito
+          : Math.max(0, grossCost - finDownEur);
         const monthlyRate = (finRatePct / 100) / 12;
         const annSav = Number((_isOffGrid ? _offGridAnnualValueEUR : (m && (m.noBillMode ? (m.ahorroTeoricoFullEUR || m.ahorroLuzAnio1) : m.ahorroLuzAnio1))) || 0);
         const monthlySav = annSav / 12;
@@ -6349,7 +6358,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             <tr><td style="padding:4px 0;color:#475569;">Importe total instalación (IVA inc.):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${fmtE(grossCost)}</td></tr>
             <tr><td style="padding:4px 0;color:#475569;">Entrada / Adelanto opcional:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${fmtE(finDownEur)}</td></tr>
             <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Importe a financiar:</td><td style="text-align:right;font-weight:800;color:${pal.primary};white-space:nowrap;padding-left:8px;">${fmtE(principal)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Interés anual (TIN):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${finRatePct.toFixed(2).replace('.', ',')} %</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Interés anual (TIN / TAE):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${finRatePct.toFixed(2).replace('.', ',')}% / ${finTaePct.toFixed(2).replace('.', ',')}%</td></tr>
             <tr><td style="padding:4px 0;color:#475569;">Número de pagos anuales:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">12 cuotas/año</td></tr>
             <tr><td style="padding:4px 0;color:#475569;">Fecha inicial estimada:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${startDateStr}</td></tr>
           </table>
@@ -6505,8 +6514,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
 
         ${m.finMode !== 'cash' ? (() => {
           const _fAntes = Math.round(gastoMensualSinSolar);
-          const _fAhora = Math.round(gastoMensualConSolar);
-          const _ahorroMes = _isOffGrid ? Math.round(_offGridMonthlyValueEUR) : Math.max(0, _fAntes - _fAhora);
+          const _ahorroMes = _isOffGrid ? Math.round(_offGridMonthlyValueEUR) : Math.max(0, Math.round(m.ahorroMensualLuz || 0));
+          const _fAhora = _isOffGrid ? 0 : Math.max(0, _fAntes - _ahorroMes);
           const _celMes = (!_isOffGrid && !_isGridZero && m && m.isCelActive) ? Math.max(0, Math.round(Number(m.ingresoCELAnual || m.celExtraBenefitYear1 || 0) / 12)) : 0;
           const _ahorroTotalMes = _ahorroMes + _celMes;
           const _cuotaMes = Math.round(m.cuotaMensual);

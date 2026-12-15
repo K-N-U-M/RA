@@ -1806,13 +1806,22 @@
       divGrad,
       '  <div class="sheet-body-content">',
       (function() {
-        var finRatePct = (studioCfg && typeof studioCfg.financingAnnualRatePct === 'number') ? studioCfg.financingAnnualRatePct : 6.0;
-        var finDownEur = (studioCfg && typeof studioCfg.financingDownPaymentEUR === 'number') ? Math.max(0, studioCfg.financingDownPaymentEUR) : 0;
-        var principal = Math.max(0, totalCostGrossNum - finDownEur);
+        var rawM = (raw && raw.m) ? raw.m : {};
+        var finRatePct = (typeof rawM.tinAnualPct === 'number' && isFinite(rawM.tinAnualPct))
+          ? rawM.tinAnualPct
+          : ((studioCfg && typeof studioCfg.financingAnnualRatePct === 'number') ? studioCfg.financingAnnualRatePct : 6.0);
+        var finTaePct = (typeof rawM.taeCalculadaPct === 'number' && isFinite(rawM.taeCalculadaPct))
+          ? rawM.taeCalculadaPct
+          : finRatePct;
+        var finDownEur = (typeof rawM.entradaEur === 'number' && isFinite(rawM.entradaEur))
+          ? Math.max(0, rawM.entradaEur)
+          : ((studioCfg && typeof studioCfg.financingDownPaymentEUR === 'number') ? Math.max(0, studioCfg.financingDownPaymentEUR) : 0);
+        var principal = (typeof rawM.capitalPrincipalCredito === 'number' && rawM.capitalPrincipalCredito > 0)
+          ? rawM.capitalPrincipalCredito
+          : Math.max(0, totalCostGrossNum - finDownEur);
         var monthlyRate = (finRatePct / 100) / 12;
         var annSav = (raw && raw.economics && typeof raw.economics.annualSavings === 'number') ? raw.economics.annualSavings : 0;
         var monthlySav = annSav / 12;
-        var rawM = (raw && raw.m) ? raw.m : {};
         var isOffGridD = Boolean(rawM.isOffGrid);
         var isNoBillD = Boolean(rawM.noBillMode);
         var celAnnEur = (!isOffGridD && rawM.isCelActive) ? Math.max(0, Number(rawM.ingresoCELAnual || rawM.celExtraBenefitYear1 || 0)) : 0;
@@ -1891,7 +1900,7 @@
               '    <tr><td>Importe total instalación (IVA inc.):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(totalCostGrossNum) + '</td></tr>' +
               '    <tr><td>Entrada / Adelanto opcional:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
               '    <tr><td><strong>Importe a financiar:</strong></td><td style="text-align:right;font-weight:800;color:' + pal.primary + ';white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(principal) + '</td></tr>' +
-              '    <tr><td>Interés anual (TIN):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + finRatePct.toFixed(2).replace('.', ',') + ' %</td></tr>' +
+              '    <tr><td>Interés anual (TIN / TAE):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + finRatePct.toFixed(2).replace('.', ',') + '% / ' + finTaePct.toFixed(2).replace('.', ',') + '%</td></tr>' +
               '    <tr><td>Número de pagos anuales:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">12 cuotas/año</td></tr>' +
               '    <tr><td>Fecha inicial estimada:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + startDateStr + '</td></tr>' +
               '  </table>' +
