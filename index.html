@@ -123,7 +123,7 @@ window.RA_App = window.RA_App || {};
   <!-- Lucide SVG Icons -->
   <script defer src="https://unpkg.com/lucide@1.48.0" integrity="sha384-Hh7C333mXel+qppGoFs4qAOXp7h67eur4XsQVF2bvHAM3MQ4DX4cQI7oRCzb98J4" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="js/a11y-dialogs.js?v=20261127_aaa1"></script>
-  <script defer src="js/cost-modal-ui.js?v=20261201_fin3"></script>
+  <script defer src="js/cost-modal-ui.js?v=20261215-01"></script>
 
   <script defer src="js/autosave-idb.js?v=20261214-01"></script>
   <script defer src="js/installation-planner.js?v=20261214-01"></script>
@@ -3282,7 +3282,7 @@ window.RA_App = window.RA_App || {};
 
           <div class="field-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Perfil Fiscal Cliente:</span>
-            <select id="modal-tax-profile-opt" onchange="syncModalTaxProfile(this.value); raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-profile-opt" onchange="syncModalTaxProfile(this.value); raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="particular" selected>Particular / Residencial (IRPF)</option>
               <option value="empresa">Empresa / Pyme (Sociedades)</option>
             </select>
@@ -3291,7 +3291,7 @@ window.RA_App = window.RA_App || {};
           <!-- Selector de Comunidad Autónoma para IRPF y fiscalidad -->
           <div class="field-row" id="modal-tax-region-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Comunidad Autónoma (IRPF):</span>
-            <select id="modal-tax-region-opt" onchange="raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-region-opt" onchange="raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="estatal_only" selected>General / Solo Tramo Estatal</option>
               <option value="valencia">Comunitat Valenciana (hasta 40% · máx 8.000€)</option>
               <option value="madrid">Comunidad de Madrid (Solo Estatal)</option>
@@ -3308,7 +3308,7 @@ window.RA_App = window.RA_App || {};
 
           <div class="field-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Tipo de IVA Aplicable:</span>
-            <select id="modal-tax-iva-opt" onchange="raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-iva-opt" onchange="raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="0.21" selected>21% · IVA General (Convencional / Equipos)</option>
               <option value="0.10">10% · Renovación/Reparación Vivienda (≤40% Mat.)</option>
               <option value="0.10_rehab">10% · Rehabilitación Legal / Obra Nueva Promotor</option>
@@ -3352,7 +3352,7 @@ window.RA_App = window.RA_App || {};
 
           <div class="field-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Calificación Suelo / Finca:</span>
-            <select id="modal-tax-soil-type" onchange="raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-soil-type" onchange="raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="urbano" selected>Urbano / Residencial (IBI Bonificable)</option>
               <option value="rustico">Rústico / Finca Aislada (Sin IBI urbano)</option>
             </select>
@@ -3365,7 +3365,7 @@ window.RA_App = window.RA_App || {};
 
           <div class="field-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Bonificación IBI (% / Años):</span>
-            <select id="modal-tax-ibi-opt" onchange="raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-ibi-opt" onchange="raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="0">Sin bonificación municipal</option>
               <option value="0.50_3" selected>50% durante 3 años (Estándar)</option>
               <option value="0.50_5">50% durante 5 años (Madrid/Bcn)</option>
@@ -3378,7 +3378,7 @@ window.RA_App = window.RA_App || {};
           <!-- Fila IRPF (visible en modo particular) con CEE riguroso RD-ley 19/2021 -->
           <div class="field-row" id="modal-tax-irpf-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">CEE / Deducción Estatal IRPF:</span>
-            <select id="modal-tax-irpf-opt" onchange="raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-irpf-opt" onchange="raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="0">Sin deducción IRPF (0%)</option>
               <option value="0.20">20% (CEE: Reducción 7% dem. térmica · máx 5.000€)</option>
               <option value="0.40" selected>40% (CEE: Reducción 30% energ. no renov. / Cl. A-B · máx 7.500€)</option>
@@ -3389,7 +3389,7 @@ window.RA_App = window.RA_App || {};
           <!-- Fila Impuesto sobre Sociedades (visible en modo empresa) -->
           <div class="field-row" id="modal-tax-is-row" style="margin-bottom:8px;display:none;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Libertad Amortización (IS):</span>
-            <select id="modal-tax-is-opt" onchange="raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-is-opt" onchange="raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="0.25" selected>25% Escudo Fiscal (Tipo General)</option>
               <option value="0.23">23% Escudo Fiscal (Pymes &lt; 1M€)</option>
               <option value="0.15">15% Escudo Fiscal (Nueva creación)</option>
@@ -3399,7 +3399,7 @@ window.RA_App = window.RA_App || {};
 
           <div class="field-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Bonificación ICIO:</span>
-            <select id="modal-tax-icio-opt" onchange="raSyncTaxControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-tax-icio-opt" onchange="raSyncTaxControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="0.95" selected>95% Bonificación ICIO (Máx. Ley)</option>
               <option value="0.50">50% Bonificación ICIO</option>
               <option value="0">Sin bonificación</option>
@@ -3423,12 +3423,12 @@ window.RA_App = window.RA_App || {};
           </div>
 
           <!-- Cuadro de Fórmulas y Cálculos Transparentes en Tiempo Real -->
-          <div id="modal-tax-calc-breakdown-box" style="background:#090d16;border:1px solid #334155;border-radius:6px;padding:8px 10px;font-size:9.5px;line-height:1.45;color:#94a3b8;margin-bottom:8px;font-family:monospace;">
-            <div style="font-weight:800;color:#38bdf8;margin-bottom:4px;font-family:Inter,system-ui,sans-serif;font-size:10px;display:flex;justify-content:space-between;">
+          <div id="modal-tax-calc-breakdown-box" style="background:#f1f5f9;border:1px solid #cbd5e1;border-left:3px solid #0284c7;border-radius:6px;padding:8px 10px;font-size:9.5px;line-height:1.45;color:#1e293b;margin-bottom:8px;font-family:monospace;">
+            <div style="font-weight:800;color:#0369a1;margin-bottom:4px;font-family:Inter,system-ui,sans-serif;font-size:10px;display:flex;justify-content:space-between;">
               <span>DESGLOSE Y FÓRMULAS DE CÁLCULO</span>
-              <span id="modal-tax-audit-tag" style="color:#10b981;">RD-ley 19/2021 + TRLRHL</span>
+              <span id="modal-tax-audit-tag" style="color:#059669;">RD-ley 19/2021 + TRLRHL</span>
             </div>
-            <div id="modal-tax-calc-lines">Calculando desglose...</div>
+            <div id="modal-tax-calc-lines" style="color:#1e293b;">Calculando desglose...</div>
           </div>
 
           <div class="stat-grid-2" style="margin-top:6px;gap:6px;">
@@ -3530,7 +3530,7 @@ window.RA_App = window.RA_App || {};
           <!-- Modalidad Comercial de Oferta -->
           <div class="field-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Modalidad de Pago Oferta:</span>
-            <select id="modal-fin-mode" onchange="raSyncFinancingControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--amber-400);color:#fbbf24;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;font-weight:700;">
+            <select id="modal-fin-mode" onchange="raSyncFinancingControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--amber-400);color:#fbbf24;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;font-weight:700;">
               <option value="both">Comparativa (Contado vs Financiado)</option>
               <option value="cash">Solo Pago al Contado (Llave en mano)</option>
               <option value="financed">Solo Financiación (Crédito)</option>
@@ -3549,7 +3549,7 @@ window.RA_App = window.RA_App || {};
           <!-- Plazo del Préstamo -->
           <div class="field-row" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:10.5px;color:var(--text-slate-300);">Plazo del Préstamo:</span>
-            <select id="modal-fin-plazo-meses" onchange="raSyncFinancingControls()" style="width:165px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
+            <select id="modal-fin-plazo-meses" onchange="raSyncFinancingControls()" style="width:225px;background:rgba(0,0,0,0.5);border:1px solid var(--border-subtle);color:#fff;font-size:10px;padding:4px 6px;border-radius:6px;outline:none;">
               <option value="36">3 Años (36 cuotas)</option>
               <option value="60">5 Años (60 cuotas)</option>
               <option value="84">7 Años (84 cuotas)</option>

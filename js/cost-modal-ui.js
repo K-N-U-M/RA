@@ -630,6 +630,7 @@ function syncCostModalMetrics() {
   set('modal-fin-tir', m.tirString || ((m.tir != null && isFinite(m.tir)) ? m.tir.toFixed(1) + ' %' : 'N/D'));
   set('modal-fin-lcoe', (m.lcoe != null && isFinite(m.lcoe)) ? m.lcoe.toFixed(3) + ' €/kWh' : '—');
   set('modal-fin-autarquia', m.autarquiaPct + ' %');
+  set('modal-fin-capital-financiado', Math.round(m.capitalBaseFinanciar || m.capitalPrincipalCredito || 0).toLocaleString('es-ES') + ' €');
   set('modal-fin-cuota-mensual', Math.round(m.cuotaMensual) + ' €/mes');
   set('modal-fin-ahorro-mensual', Math.round(m.ahorroMensualLuz) + ' €/mes');
   const gastoSinSolar = (window.RA && window.RA.billAuditor && window.RA.billAuditor.comparison && window.RA.billAuditor.comparison.gastoMensualActualEUR > 0) ? window.RA.billAuditor.comparison.gastoMensualActualEUR : Math.round(((m.consumoAnual || 3500) * (m.precioRedEUR || 0.18)) / 12);
