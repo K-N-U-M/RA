@@ -8854,7 +8854,11 @@ window.wpSetLoanDetailYears = function(years) {
     if (modalMeses) modalMeses.value = String(y * 12);
     const inpMeses = document.getElementById('fin-plazo-meses');
     if (inpMeses) inpMeses.value = String(y * 12);
-    if (typeof window.raSyncFinancingControls === 'function') {
+    const step5TaeEl = document.getElementById('step5-fin-rate-input');
+    const targetTae = step5TaeEl ? parseFloat(step5TaeEl.value) : NaN;
+    if (!isNaN(targetTae) && targetTae >= 0 && typeof window.raOnTaeInput === 'function') {
+      try { window.raOnTaeInput(targetTae); } catch (_) {}
+    } else if (typeof window.raSyncFinancingControls === 'function') {
       try { window.raSyncFinancingControls(); } catch (_) {}
     }
     const b5 = document.getElementById('step5-loan-5y');
