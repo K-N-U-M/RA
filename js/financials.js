@@ -4014,10 +4014,10 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   let gastoMensualConSolar = 0;
   if (window.RA && window.RA.billAuditor && window.RA.billAuditor.comparison && window.RA.billAuditor.comparison.gastoMensualActualEUR > 0) {
     gastoMensualSinSolar = window.RA.billAuditor.comparison.gastoMensualActualEUR;
-    gastoMensualConSolar = window.RA.billAuditor.comparison.gastoMensualConSolarEUR;
+    gastoMensualConSolar = Math.max(15, Math.round(gastoMensualSinSolar - (m.ahorroMensualLuz || 0)));
   } else {
     gastoMensualSinSolar = Math.round(((m.consumoAnual || 3500) * (m.precioRedEUR || 0.18)) / 12);
-    gastoMensualConSolar = Math.max(15, Math.round(gastoMensualSinSolar - m.ahorroMensualLuz));
+    gastoMensualConSolar = Math.max(15, Math.round(gastoMensualSinSolar - (m.ahorroMensualLuz || 0)));
   }
 
   // [P0] Avisar si la geometría cambió tras el último mapa de calor válido
@@ -6076,9 +6076,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         <table>
           <tr><th>Concepto Auditado</th><th>Factura Actual (Sin Solar)</th><th class="text-right" style="color:${pal.primary}">Con Proyecto Solar 3D</th></tr>
           <tr><td>Compañía y Tarifa</td><td>${_escProp(window.RA.billAuditor.currentBill.comercializadora || '')} (${_escProp(window.RA.billAuditor.currentBill.tarifaAcceso || '2.0TD')})</td><td class="text-right" style="color:${pal.primary}">Autoconsumo + Compensación de Excedentes</td></tr>
-          <tr><td>Gasto Mensual Facturado</td><td>${window.RA.billAuditor.comparison.gastoMensualActualEUR} €/mes</td><td class="text-right" style="font-weight:800;color:${pal.primary}">${window.RA.billAuditor.comparison.gastoMensualConSolarEUR} €/mes</td></tr>
-          <tr style="background:${pal.light};font-weight:800;"><td>AHORRO S/ FACTURA (auditoría)</td><td>—</td><td class="text-right" style="color:${pal.primary}">${window.RA.billAuditor.comparison.ahorroAnualEUR.toLocaleString('es-ES')} €/año (-${window.RA.billAuditor.comparison.porcentajeAhorro}%)</td></tr>
-          <tr><td>Ahorro s/ modelo energético (SSOT)</td><td>—</td><td class="text-right" style="font-weight:700;color:${pal.primary}">${Math.round(m.ahorroLuzAnio1).toLocaleString('es-ES')} €/año</td></tr>
+          <tr><td>Gasto Mensual Facturado</td><td>${Math.round(gastoMensualSinSolar)} €/mes</td><td class="text-right" style="font-weight:800;color:${pal.primary}">${Math.round(gastoMensualConSolar)} €/mes</td></tr>
+          <tr style="background:${pal.light};font-weight:800;"><td>AHORRO ANUAL EN FACTURA (Modelo 3D · SSOT)</td><td>—</td><td class="text-right" style="color:${pal.primary}">${Math.round(m.ahorroLuzAnio1).toLocaleString('es-ES')} €/año (-${Math.min(99, Math.round(((m.ahorroMensualLuz || 0) / Math.max(1, gastoMensualSinSolar)) * 100))}%)</td></tr>
         </table>
 
         <div style="background:#f1f5f9;border-left:3px solid ${pal.primary};border-radius:4px;padding:10px 14px;margin-top:14px;font-size:9.5px;color:#475569;line-height:1.5;">
