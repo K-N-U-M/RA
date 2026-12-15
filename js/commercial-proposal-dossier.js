@@ -1812,6 +1812,19 @@
         var monthlyRate = (finRatePct / 100) / 12;
         var annSav = (raw && raw.economics && typeof raw.economics.annualSavings === 'number') ? raw.economics.annualSavings : 0;
         var monthlySav = annSav / 12;
+        var rawM = (raw && raw.m) ? raw.m : {};
+        var isOffGridD = Boolean(rawM.isOffGrid);
+        var isNoBillD = Boolean(rawM.noBillMode);
+        var celAnnEur = (!isOffGridD && rawM.isCelActive) ? Math.max(0, Number(rawM.ingresoCELAnual || rawM.celExtraBenefitYear1 || 0)) : 0;
+        var celMoEur = celAnnEur / 12;
+        var totalMoSav = monthlySav + celMoEur;
+        var yieldKwhD = Math.round(Number(rawM.annualYieldKWh || 0)).toLocaleString('es-ES');
+        var pRedD = Number(rawM.precioRedEUR || 0.18).toFixed(2).replace('.', ',');
+        var savExplainD = isOffGridD
+          ? ('Valor energía autónoma: ' + yieldKwhD + ' kWh/año ÷ 12 (sin red)')
+          : (isNoBillD
+              ? ('Estimación teórica sin factura: ' + yieldKwhD + ' kWh/año × ' + pRedD + ' €/kWh ÷ 12')
+              : ('Media Año 1 en factura (autoconsumo + excedentes): ' + fmtEsCurrency(annSav) + '/año ÷ 12 (sin ayudas fiscales)'));
         var startDateStr = (function() {
           var d = new Date();
           d.setMonth(d.getMonth() + 1);
@@ -1829,7 +1842,7 @@
           }
           var totalRet = pmt * n;
           var totalInt = Math.max(0, totalRet - principal);
-          var netMo = monthlySav - pmt;
+          var netMo = totalMoSav - pmt;
           return { years: years, n: n, pmt: pmt, totalInt: totalInt, totalRet: totalRet, netMo: netMo };
         }
 
@@ -1852,9 +1865,12 @@
           '</tr>';
         }).join('');
 
-        var maxBar = Math.max(monthlySav, rowSel.pmt, 1);
-        var savPct = Math.round((monthlySav / maxBar) * 100);
+        var maxBar = Math.max(totalMoSav, rowSel.pmt, 1);
+        var savPct = Math.round((totalMoSav / maxBar) * 100);
         var pmtPct = Math.round((rowSel.pmt / maxBar) * 100);
+        var celRowDHtml = (celMoEur > 0)
+          ? ('    <tr><td style="color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:10px;color:#0284c7;font-weight:500;">(Factura: ' + fmtEsCurrency(monthlySav) + '/mes + CEL: +' + fmtEsCurrency(celMoEur) + '/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;">' + fmtEsCurrency(totalMoSav) + '/mes</td></tr>')
+          : '';
 
         return (
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;">' +
@@ -1880,7 +1896,8 @@
               '    <tr><td>Total de adelantos:</td><td style="text-align:right;font-weight:700;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
               '    <tr><td>Interés total acumulado:</td><td style="text-align:right;font-weight:700;color:#d97706;">' + fmtEsCurrency(rowSel.totalInt) + '</td></tr>' +
               '    <tr><td><strong>Retorno total (Total del préstamo):</strong></td><td style="text-align:right;font-weight:800;">' + fmtEsCurrency(rowSel.totalRet) + '</td></tr>' +
-              '    <tr><td>Ahorro mensual medio estimado:<div style="font-size:10.5px;color:#64748b;font-weight:500;">(Ahorro anual en factura: ' + fmtEsCurrency(ahorroAnual) + ' ÷ 12 meses)</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">' + fmtEsCurrency(monthlySav) + '/mes</td></tr>' +
+              '    <tr><td>Ahorro mensual medio estimado:<div style="font-size:10px;color:#64748b;font-weight:500;">(' + savExplainD + ')</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">' + fmtEsCurrency(monthlySav) + '/mes</td></tr>' +
+              celRowDHtml +
               '  </table>' +
               '</div>'
             ) +
@@ -1891,16 +1908,16 @@
               '  <div style="font-size:14.5px;font-weight:800;color:' + pal.dark + ';margin-bottom:8px;">TABLA COMPARATIVA DE FINANCIACIÓN A 1, 5 Y 10 AÑOS</div>' +
               '  <table class="table-clean" style="font-size:13.5px;">' +
               '    <thead><tr>' +
-              '      <th>Plazo</th><th style="text-align:center;">Cuotas</th><th style="text-align:right;">Cuota Mensual</th><th style="text-align:right;">Interés Total</th><th style="text-align:right;">Retorno Total (Préstamo)</th><th style="text-align:right;">Balance vs Ahorro</th>' +
+              '      <th>Plazo</th><th style="text-align:center;">Cuotas</th><th style="text-align:right;">Cuota Mensual</th><th style="text-align:right;">Interés Total</th><th style="text-align:right;">Retorno Total (Préstamo)</th><th style="text-align:right;">' + (celMoEur > 0 ? 'Balance vs Ahorro+CEL' : 'Balance vs Ahorro') + '</th>' +
               '    </tr></thead>' +
               '    <tbody>' + rowsHtml + '</tbody>' +
               '  </table>' +
               '  <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">' +
-              '    <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">Comparativa Mensual a ' + selYears + ' Años: Cuota vs Ahorro en Factura</div>' +
+              '    <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">Comparativa Mensual a ' + selYears + ' Años: Cuota vs ' + (celMoEur > 0 ? 'Ahorro + CEL' : 'Ahorro en Factura') + '</div>' +
               '    <div style="display:grid;grid-template-columns:130px 1fr 90px;align-items:center;gap:8px;font-size:12px;margin-bottom:4px;">' +
-              '      <span>Ahorro estimado:</span>' +
+              '      <span>' + (celMoEur > 0 ? 'Ahorro + CEL:' : 'Ahorro estimado:') + '</span>' +
               '      <div style="background:#e2e8f0;border-radius:99px;height:10px;overflow:hidden;"><div style="width:' + savPct + '%;height:100%;background:#10b981;"></div></div>' +
-              '      <strong style="text-align:right;color:#059669;">' + fmtEsCurrency(monthlySav) + '/mes</strong>' +
+              '      <strong style="text-align:right;color:#059669;">' + fmtEsCurrency(totalMoSav) + '/mes</strong>' +
               '    </div>' +
               '    <div style="display:grid;grid-template-columns:130px 1fr 90px;align-items:center;gap:8px;font-size:12px;">' +
               '      <span>Cuota préstamo (' + selYears + 'a):</span>' +

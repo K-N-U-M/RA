@@ -6266,7 +6266,19 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         const monthlyRate = (finRatePct / 100) / 12;
         const annSav = Number((_isOffGrid ? _offGridAnnualValueEUR : (m && (m.noBillMode ? (m.ahorroTeoricoFullEUR || m.ahorroLuzAnio1) : m.ahorroLuzAnio1))) || 0);
         const monthlySav = annSav / 12;
+        const celAnnEur = (!_isOffGrid && !_isGridZero && m && m.isCelActive) ? Math.max(0, Number(m.ingresoCELAnual || m.celExtraBenefitYear1 || 0)) : 0;
+        const celMoEur = celAnnEur / 12;
+        const totalMoSav = monthlySav + celMoEur;
         const fmtE = (v) => Number(v || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        const yieldKwhRound = Math.round(Number((m && m.annualYieldKWh) || 0)).toLocaleString('es-ES');
+        const pRedStr = Number((m && m.precioRedEUR) || 0.18).toFixed(2).replace('.', ',');
+        const savExplain = _isOffGrid
+          ? ('Valor energía autónoma: ' + yieldKwhRound + ' kWh/año ÷ 12 (sin red)')
+          : ((m && m.noBillMode)
+              ? ('Estimación teórica sin factura: ' + yieldKwhRound + ' kWh/año × ' + pRedStr + ' €/kWh ÷ 12')
+              : (_isGridZero
+                  ? ('Solo autoconsumo directo (vertido cero): ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')
+                  : ('Media Año 1 en factura (autoconsumo + excedentes): ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')));
         const dStart = new Date();
         dStart.setMonth(dStart.getMonth() + 1);
         const startDateStr = '01/' + String(dStart.getMonth() + 1).padStart(2, '0') + '/' + dStart.getFullYear();
@@ -6281,7 +6293,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           }
           const totalRet = pmt * n;
           const totalInt = Math.max(0, totalRet - principal);
-          return { years, n, pmt, totalInt, totalRet, netMo: monthlySav - pmt };
+          return { years, n, pmt, totalInt, totalRet, netMo: totalMoSav - pmt };
         }
         const r1 = calcL(1), r5 = calcL(5), r10 = calcL(10);
         const selYears = (typeof window !== 'undefined' && Number(window.raLoanDetailYears) === 5) ? 5 : 10;
@@ -6299,9 +6311,12 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             '<td style="text-align:right;font-weight:700;color:' + netCol + ';">' + sign + fmtE(r.netMo) + '/mes</td>' +
           '</tr>';
         }).join('');
-        const maxB = Math.max(monthlySav, rSel.pmt, 1);
-        const savW = Math.round((monthlySav / maxB) * 100);
+        const maxB = Math.max(totalMoSav, rSel.pmt, 1);
+        const savW = Math.round((totalMoSav / maxB) * 100);
         const pmtW = Math.round((rSel.pmt / maxB) * 100);
+        const celRowHtml = (celMoEur > 0)
+          ? `<tr><td style="padding:4px 0;color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:8.5px;color:#0284c7;font-weight:500;">(Factura: ${fmtE(monthlySav)}/mes + CEL: +${fmtE(celMoEur)}/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;">${fmtE(totalMoSav)}/mes</td></tr>`
+          : '';
 
         return `
       <div style="margin:6px 0 12px;">
@@ -6329,7 +6344,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             <tr><td style="padding:4px 0;color:#475569;">Total de adelantos:</td><td style="text-align:right;font-weight:700;">${fmtE(finDownEur)}</td></tr>
             <tr><td style="padding:4px 0;color:#475569;">Interés total:</td><td style="text-align:right;font-weight:700;color:#d97706;">${fmtE(rSel.totalInt)}</td></tr>
             <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Retorno total (Total préstamo):</td><td style="text-align:right;font-weight:800;">${fmtE(rSel.totalRet)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:<div style="font-size:9px;color:#64748b;font-weight:500;">(Ahorro anual en factura: ${fmtE(annSav)} ÷ 12 meses)</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">${fmtE(monthlySav)}/mes</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:<div style="font-size:8.5px;color:#64748b;font-weight:500;">(${savExplain})</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">${fmtE(monthlySav)}/mes</td></tr>
+            ${celRowHtml}
           </table>
         </div>
       </div>
@@ -6344,7 +6360,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
               <th style="text-align:right;padding:7px 8px;">Cuota Mensual</th>
               <th style="text-align:right;padding:7px 8px;">Interés Total</th>
               <th style="text-align:right;padding:7px 8px;">Retorno Total (Préstamo)</th>
-              <th style="text-align:right;padding:7px 8px;">Balance vs Ahorro</th>
+              <th style="text-align:right;padding:7px 8px;">${celMoEur > 0 ? 'Balance vs Ahorro+CEL' : 'Balance vs Ahorro'}</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -6352,11 +6368,11 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       </div>
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
-        <div style="font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">COMPARATIVA MENSUAL (${selYears} AÑOS): CUOTA VS AHORRO EN FACTURA</div>
+        <div style="font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">COMPARATIVA MENSUAL (${selYears} AÑOS): CUOTA VS ${celMoEur > 0 ? 'AHORRO + CEL' : 'AHORRO EN FACTURA'}</div>
         <div style="display:grid;grid-template-columns:135px 1fr 90px;align-items:center;gap:8px;font-size:11px;margin-bottom:6px;">
-          <span>Ahorro mensual:</span>
+          <span>${celMoEur > 0 ? 'Ahorro + CEL:' : 'Ahorro mensual:'}</span>
           <div style="background:#e2e8f0;border-radius:99px;height:11px;overflow:hidden;"><div style="width:${savW}%;height:100%;background:#10b981;"></div></div>
-          <strong style="text-align:right;color:#059669;">${fmtE(monthlySav)}/mes</strong>
+          <strong style="text-align:right;color:#059669;">${fmtE(totalMoSav)}/mes</strong>
         </div>
         <div style="display:grid;grid-template-columns:135px 1fr 90px;align-items:center;gap:8px;font-size:11px;">
           <span>Cuota préstamo (${selYears}a):</span>
