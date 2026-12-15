@@ -6329,7 +6329,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             <tr><td style="padding:4px 0;color:#475569;">Total de adelantos:</td><td style="text-align:right;font-weight:700;">${fmtE(finDownEur)}</td></tr>
             <tr><td style="padding:4px 0;color:#475569;">Interés total:</td><td style="text-align:right;font-weight:700;color:#d97706;">${fmtE(rSel.totalInt)}</td></tr>
             <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Retorno total (Total préstamo):</td><td style="text-align:right;font-weight:800;">${fmtE(rSel.totalRet)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:<div style="font-size:9px;color:#64748b;font-weight:500;">(Ahorro anual en factura: ${fmtE(ahorroAnio1)} ÷ 12 meses)</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">${fmtE(monthlySav)}/mes</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:<div style="font-size:9px;color:#64748b;font-weight:500;">(Ahorro anual en factura: ${fmtE(annSav)} ÷ 12 meses)</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">${fmtE(monthlySav)}/mes</td></tr>
           </table>
         </div>
       </div>
