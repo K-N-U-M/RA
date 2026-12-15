@@ -1880,7 +1880,7 @@
               '    <tr><td>Total de adelantos:</td><td style="text-align:right;font-weight:700;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
               '    <tr><td>Interés total acumulado:</td><td style="text-align:right;font-weight:700;color:#d97706;">' + fmtEsCurrency(rowSel.totalInt) + '</td></tr>' +
               '    <tr><td><strong>Retorno total (Total del préstamo):</strong></td><td style="text-align:right;font-weight:800;">' + fmtEsCurrency(rowSel.totalRet) + '</td></tr>' +
-              '    <tr><td>Ahorro mensual medio estimado:</td><td style="text-align:right;font-weight:800;color:#059669;">' + fmtEsCurrency(monthlySav) + '/mes</td></tr>' +
+              '    <tr><td>Ahorro mensual medio estimado:<div style="font-size:10.5px;color:#64748b;font-weight:500;">(Ahorro anual en factura: ' + fmtEsCurrency(ahorroAnual) + ' ÷ 12 meses)</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">' + fmtEsCurrency(monthlySav) + '/mes</td></tr>' +
               '  </table>' +
               '</div>'
             ) +
