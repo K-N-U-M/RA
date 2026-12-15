@@ -6272,13 +6272,16 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         const fmtE = (v) => Number(v || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00A0€';
         const yieldKwhRound = Math.round(Number((m && m.annualYieldKWh) || 0)).toLocaleString('es-ES');
         const pRedStr = Number((m && m.precioRedEUR) || 0.18).toFixed(2).replace('.', ',');
+        const billDeltaTxt = (typeof gastoMensualSinSolar === 'number' && gastoMensualSinSolar > 0)
+          ? ('Factura actual ~' + Math.round(gastoMensualSinSolar) + '\u00A0€/mes → Nueva ~' + Math.round(gastoMensualConSolar) + '\u00A0€/mes · ')
+          : '';
         const savExplain = _isOffGrid
           ? ('Valor energía autónoma: ' + yieldKwhRound + ' kWh/año ÷ 12 (sin red)')
           : ((m && m.noBillMode)
               ? ('Estimación teórica sin factura: ' + yieldKwhRound + ' kWh/año × ' + pRedStr + ' €/kWh ÷ 12')
               : (_isGridZero
-                  ? ('Solo autoconsumo directo (vertido cero): ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')
-                  : ('Media Año 1 en factura (autoconsumo + excedentes): ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')));
+                  ? (billDeltaTxt + 'Solo autoconsumo directo: ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')
+                  : (billDeltaTxt + 'Media Año 1: ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')));
         const dStart = new Date();
         dStart.setMonth(dStart.getMonth() + 1);
         const startDateStr = '01/' + String(dStart.getMonth() + 1).padStart(2, '0') + '/' + dStart.getFullYear();

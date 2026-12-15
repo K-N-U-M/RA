@@ -1820,11 +1820,16 @@
         var totalMoSav = monthlySav + celMoEur;
         var yieldKwhD = Math.round(Number(rawM.annualYieldKWh || 0)).toLocaleString('es-ES');
         var pRedD = Number(rawM.precioRedEUR || 0.18).toFixed(2).replace('.', ',');
+        var gSinD = (raw && typeof raw.gastoSin === 'number' && raw.gastoSin > 0) ? Math.round(raw.gastoSin) : 0;
+        var gConD = (raw && typeof raw.gastoCon === 'number') ? Math.round(raw.gastoCon) : Math.max(0, Math.round(gSinD - monthlySav));
+        var billDeltaD = (gSinD > 0)
+          ? ('Factura actual ~' + gSinD + '\u00A0€/mes → Nueva ~' + gConD + '\u00A0€/mes · ')
+          : '';
         var savExplainD = isOffGridD
           ? ('Valor energía autónoma: ' + yieldKwhD + ' kWh/año ÷ 12 (sin red)')
           : (isNoBillD
               ? ('Estimación teórica sin factura: ' + yieldKwhD + ' kWh/año × ' + pRedD + ' €/kWh ÷ 12')
-              : ('Media Año 1 en factura (autoconsumo + excedentes): ' + fmtEsCurrency(annSav) + '/año ÷ 12 (sin ayudas fiscales)'));
+              : (billDeltaD + 'Media Año 1: ' + fmtEsCurrency(annSav) + '/año ÷ 12 (sin ayudas fiscales)'));
         var startDateStr = (function() {
           var d = new Date();
           d.setMonth(d.getMonth() + 1);
