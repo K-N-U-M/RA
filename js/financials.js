@@ -6507,8 +6507,10 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           const _fAntes = Math.round(gastoMensualSinSolar);
           const _fAhora = Math.round(gastoMensualConSolar);
           const _ahorroMes = _isOffGrid ? Math.round(_offGridMonthlyValueEUR) : Math.max(0, _fAntes - _fAhora);
+          const _celMes = (!_isOffGrid && !_isGridZero && m && m.isCelActive) ? Math.max(0, Math.round(Number(m.ingresoCELAnual || m.celExtraBenefitYear1 || 0) / 12)) : 0;
+          const _ahorroTotalMes = _ahorroMes + _celMes;
           const _cuotaMes = Math.round(m.cuotaMensual);
-          const _balMes = _ahorroMes - _cuotaMes;
+          const _balMes = _ahorroTotalMes - _cuotaMes;
           const _balPos = _balMes >= 0;
           const _aniosFin = Math.round((m.mesesFin || 120) / 12);
           const _mesLibre = (m.mesesFin || 120) + 1;
@@ -6532,6 +6534,11 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             <span>${_isOffGrid ? 'Valor mensual energía generada' : `Ahorro en luz <span style="font-size:9px;color:#64748b;">(~${_fAntes} € antes − ~${_fAhora} € ahora)</span>`}:</span>
             <b style="color:#059669;white-space:nowrap;">+${_ahorroMes} €/mes</b>
           </div>
+          ${_celMes > 0 ? `
+          <div class="decision-row" style="align-items:baseline;">
+            <span>Ingreso CEL (5 km) <span style="font-size:9px;color:#64748b;">(excedentes a socios)</span>:</span>
+            <b style="color:#0284c7;white-space:nowrap;">+${_celMes} €/mes</b>
+          </div>` : ''}
           <div class="decision-row" style="align-items:baseline;">
             <span>Cuota bancaria <span style="font-size:9px;color:#64748b;">(${_aniosFin} años · TAE ${m.taeCalculadaPct}%)</span>:</span>
             <b style="color:#2563eb;white-space:nowrap;">−${_cuotaMes} €/mes</b>
@@ -6547,7 +6554,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
               <span style="font-size:15px;font-weight:900;color:${_balPos ? '#059669' : '#dc2626'};white-space:nowrap;">${_balPos ? '+' : '−'}${Math.abs(_balMes)} €/mes</span>
             </div>
             <div style="font-size:9.5px;font-weight:700;color:#475569;margin-top:2px;font-family:'JetBrains Mono',monospace;">
-              +${_ahorroMes} € (ahorro) − ${_cuotaMes} € (cuota) = <span style="color:${_balPos ? '#059669' : '#dc2626'};">${_balPos ? '+' : '−'}${Math.abs(_balMes)} €/mes</span>
+              +${_ahorroMes} € (ahorro)${_celMes > 0 ? ` + ${_celMes} € (CEL)` : ''} − ${_cuotaMes} € (cuota) = <span style="color:${_balPos ? '#059669' : '#dc2626'};">${_balPos ? '+' : '−'}${Math.abs(_balMes)} €/mes</span>
             </div>
           </div>
           <div style="font-size:9.5px;color:#475569;margin-top:6px;line-height:1.4;">
@@ -6556,8 +6563,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
                   ? `<div><b>Meses 1–${m.mesesFin || 120}:</b> La energía generada supera la cuota desde el primer mes.</div><div><b>Desde el mes ${_mesLibre}:</b> +${_ahorroMes} €/mes de valor eléctrico libre de cuota.</div>`
                   : `<div><b>Meses 1–${m.mesesFin || 120}:</b> Aportas ${Math.abs(_balMes)} €/mes netos para amortizar tu central autónoma.</div><div><b>Desde el mes ${_mesLibre}:</b> +${_ahorroMes} €/mes de valor energético sin cuotas.</div>`)
               : (_balPos
-                  ? `<div><b>Años 1–${_aniosFin}:</b> La instalación se paga sola con el ahorro de luz y ganas +${_balMes} €/mes desde el día 1.</div><div><b>Desde el mes ${_mesLibre}:</b> +${_ahorroMes} €/mes limpios en tu bolsillo (factura residual ~${_fAhora} €/mes).</div>`
-                  : `<div><b>Años 1–${_aniosFin}:</b> Aportas ${Math.abs(_balMes)} €/mes netos sobre tu factura anterior (cuota + luz residual: ~${_gastoTotalPrestamo} €/mes).</div><div><b>Desde el mes ${_mesLibre}:</b> Sin cuota; disfrutas de <b>+${_ahorroMes} €/mes limpios</b> (factura residual ~${_fAhora} €/mes).</div>`)}
+                  ? `<div><b>Años 1–${_aniosFin}:</b> La instalación se paga sola${_celMes > 0 ? ' (luz + CEL)' : ' con el ahorro de luz'} y ganas +${_balMes} €/mes desde el día 1.</div><div><b>Desde el mes ${_mesLibre}:</b> +${_ahorroTotalMes} €/mes limpios en tu bolsillo (factura residual ~${_fAhora} €/mes).</div>`
+                  : `<div><b>Años 1–${_aniosFin}:</b> Aportas ${Math.abs(_balMes)} €/mes netos sobre tu factura anterior (cuota + luz residual: ~${_gastoTotalPrestamo} €/mes).</div><div><b>Desde el mes ${_mesLibre}:</b> Sin cuota; disfrutas de <b>+${_ahorroTotalMes} €/mes limpios</b>${_celMes > 0 ? ' (ahorro luz + CEL' : ' ('}factura residual ~${_fAhora} €/mes).</div>`)}
           </div>
         </div>`;
         })() : ''}
