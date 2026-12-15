@@ -1736,7 +1736,7 @@
       '  </div>',
       '  <div id="step5-offer-binding-hint" style="font-size:8.5px;color:#57606a;margin-top:3px;line-height:1.3;">' + (curBind === 'binding' ? 'Incluye compromiso llave en mano, hitos de pago y firma de aceptación.' : 'Provisional y orientativo: sin compromiso llave en mano ni cláusulas contractuales.') + '</div>',
       '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px;padding-top:5px;border-top:1px dashed #cbd5e1;">',
-      '    <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:8.5px;font-weight:700;color:#382a21;">TIN (%):<input type="number" id="step5-fin-rate-input" min="0" max="25" step="0.1" value="' + finRate + '" style="width:52px;padding:2px 4px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;color:#0284c7;font-size:9px;font-weight:800;text-align:right;"></label>',
+      '    <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:8.5px;font-weight:700;color:#382a21;">TAE (%):<input type="number" id="step5-fin-rate-input" min="0" max="25" step="0.1" value="' + finRate + '" style="width:52px;padding:2px 4px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;color:#0284c7;font-size:9px;font-weight:800;text-align:right;"></label>',
       '    <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:8.5px;font-weight:700;color:#382a21;">Entrada (€):<input type="number" id="step5-fin-down-input" min="0" step="100" value="' + finDown + '" style="width:60px;padding:2px 4px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;color:#059669;font-size:9px;font-weight:800;text-align:right;"></label>',
       '  </div>',
       '</div>',
