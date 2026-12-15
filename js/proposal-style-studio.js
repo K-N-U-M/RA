@@ -1799,8 +1799,22 @@
           var st = loadState();
           st.activeConfig.financingAnnualRatePct = r;
           saveState();
+          var modalTae = document.getElementById('modal-fin-tae-pct');
+          if (modalTae) modalTae.value = r.toFixed(2);
+          if (typeof window.raOnTaeInput === 'function') {
+            try { window.raOnTaeInput(r); } catch (_) {}
+          }
         }
       };
+      // Sincronizar TAE inicial con el modelo financiero si aún no está alineada
+      var _initTae = parseFloat(finRateInp.value);
+      if (!isNaN(_initTae) && typeof window.raOnTaeInput === 'function') {
+        var _mTae = document.getElementById('modal-fin-tae-pct');
+        if (_mTae && !_mTae.value) {
+          _mTae.value = _initTae.toFixed(2);
+          try { window.raOnTaeInput(_initTae); } catch (_) {}
+        }
+      }
     }
     var finDownInp = wrapper.querySelector('#step5-fin-down-input');
     if (finDownInp) {
@@ -1810,6 +1824,11 @@
           var st = loadState();
           st.activeConfig.financingDownPaymentEUR = d;
           saveState();
+          var modalDown = document.getElementById('modal-fin-entrada-eur');
+          if (modalDown) modalDown.value = String(d);
+          if (typeof window.raSyncFinancingControls === 'function') {
+            try { window.raSyncFinancingControls(); } catch (_) {}
+          }
         }
       };
     }
