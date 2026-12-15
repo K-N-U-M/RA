@@ -1869,7 +1869,7 @@
         var savPct = Math.round((totalMoSav / maxBar) * 100);
         var pmtPct = Math.round((rowSel.pmt / maxBar) * 100);
         var celRowDHtml = (celMoEur > 0)
-          ? ('    <tr><td style="color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:10px;color:#0284c7;font-weight:500;">(Factura: ' + fmtEsCurrency(monthlySav) + '/mes + CEL: +' + fmtEsCurrency(celMoEur) + '/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;">' + fmtEsCurrency(totalMoSav) + '/mes</td></tr>')
+          ? ('    <tr><td style="color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:10px;color:#0284c7;font-weight:500;">(Factura: ' + fmtEsCurrency(monthlySav) + '/mes + CEL: +' + fmtEsCurrency(celMoEur) + '/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(totalMoSav) + '/mes</td></tr>')
           : '';
 
         return (
@@ -1878,12 +1878,12 @@
               '<div>' +
               '  <div style="font-size:14.5px;font-weight:800;color:' + pal.primary + ';margin-bottom:8px;border-bottom:2px solid #e2e8f0;padding-bottom:4px;">PARÁMETROS DEL PRÉSTAMO</div>' +
               '  <table class="table-clean" style="font-size:13.5px;">' +
-              '    <tr><td>Importe total instalación (IVA inc.):</td><td style="text-align:right;font-weight:700;">' + fmtEsCurrency(totalCostGrossNum) + '</td></tr>' +
-              '    <tr><td>Entrada / Adelanto opcional:</td><td style="text-align:right;font-weight:700;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
-              '    <tr><td><strong>Importe a financiar:</strong></td><td style="text-align:right;font-weight:800;color:' + pal.primary + ';">' + fmtEsCurrency(principal) + '</td></tr>' +
-              '    <tr><td>Interés anual (TIN):</td><td style="text-align:right;font-weight:700;">' + finRatePct.toFixed(2).replace('.', ',') + ' %</td></tr>' +
-              '    <tr><td>Número de pagos anuales:</td><td style="text-align:right;font-weight:700;">12 cuotas/año</td></tr>' +
-              '    <tr><td>Fecha inicial estimada:</td><td style="text-align:right;font-weight:700;">' + startDateStr + '</td></tr>' +
+              '    <tr><td>Importe total instalación (IVA inc.):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(totalCostGrossNum) + '</td></tr>' +
+              '    <tr><td>Entrada / Adelanto opcional:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
+              '    <tr><td><strong>Importe a financiar:</strong></td><td style="text-align:right;font-weight:800;color:' + pal.primary + ';white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(principal) + '</td></tr>' +
+              '    <tr><td>Interés anual (TIN):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + finRatePct.toFixed(2).replace('.', ',') + ' %</td></tr>' +
+              '    <tr><td>Número de pagos anuales:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">12 cuotas/año</td></tr>' +
+              '    <tr><td>Fecha inicial estimada:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + startDateStr + '</td></tr>' +
               '  </table>' +
               '</div>'
             ) +
@@ -1891,12 +1891,12 @@
               '<div>' +
               '  <div style="font-size:14.5px;font-weight:800;color:' + pal.primary + ';margin-bottom:8px;border-bottom:2px solid #e2e8f0;padding-bottom:4px;">RESUMEN DEL PRÉSTAMO (' + selYears + ' AÑOS)</div>' +
               '  <table class="table-clean" style="font-size:13.5px;">' +
-              '    <tr><td>Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:' + pal.primary + ';">' + fmtEsCurrency(rowSel.pmt) + '</td></tr>' +
-              '    <tr><td>Número de pagos programados:</td><td style="text-align:right;font-weight:700;">' + rowSel.n + ' meses</td></tr>' +
-              '    <tr><td>Total de adelantos:</td><td style="text-align:right;font-weight:700;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
-              '    <tr><td>Interés total acumulado:</td><td style="text-align:right;font-weight:700;color:#d97706;">' + fmtEsCurrency(rowSel.totalInt) + '</td></tr>' +
-              '    <tr><td><strong>Retorno total (Total del préstamo):</strong></td><td style="text-align:right;font-weight:800;">' + fmtEsCurrency(rowSel.totalRet) + '</td></tr>' +
-              '    <tr><td>Ahorro mensual medio estimado:<div style="font-size:10px;color:#64748b;font-weight:500;">(' + savExplainD + ')</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">' + fmtEsCurrency(monthlySav) + '/mes</td></tr>' +
+              '    <tr><td>Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:' + pal.primary + ';white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(rowSel.pmt) + '</td></tr>' +
+              '    <tr><td>Número de pagos programados:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + rowSel.n + ' meses</td></tr>' +
+              '    <tr><td>Total de adelantos:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(finDownEur) + '</td></tr>' +
+              '    <tr><td>Interés total acumulado:</td><td style="text-align:right;font-weight:700;color:#d97706;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(rowSel.totalInt) + '</td></tr>' +
+              '    <tr><td><strong>Retorno total (Total del préstamo):</strong></td><td style="text-align:right;font-weight:800;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(rowSel.totalRet) + '</td></tr>' +
+              '    <tr><td>Ahorro mensual medio estimado:<div style="font-size:10px;color:#64748b;font-weight:500;">(' + savExplainD + ')</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(monthlySav) + '/mes</td></tr>' +
               celRowDHtml +
               '  </table>' +
               '</div>'

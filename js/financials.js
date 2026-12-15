@@ -6269,7 +6269,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         const celAnnEur = (!_isOffGrid && !_isGridZero && m && m.isCelActive) ? Math.max(0, Number(m.ingresoCELAnual || m.celExtraBenefitYear1 || 0)) : 0;
         const celMoEur = celAnnEur / 12;
         const totalMoSav = monthlySav + celMoEur;
-        const fmtE = (v) => Number(v || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        const fmtE = (v) => Number(v || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00A0€';
         const yieldKwhRound = Math.round(Number((m && m.annualYieldKWh) || 0)).toLocaleString('es-ES');
         const pRedStr = Number((m && m.precioRedEUR) || 0.18).toFixed(2).replace('.', ',');
         const savExplain = _isOffGrid
@@ -6303,19 +6303,19 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           const netCol = (r.netMo >= 0) ? '#059669' : '#dc2626';
           const sign = (r.netMo >= 0) ? '+' : '';
           return '<tr style="' + hi + '">' +
-            '<td><strong>' + r.years + (r.years === 1 ? ' año' : ' años') + '</strong></td>' +
-            '<td style="text-align:center;">' + r.n + '</td>' +
-            '<td style="text-align:right;font-weight:800;color:' + pal.primary + ';">' + fmtE(r.pmt) + '/mes</td>' +
-            '<td style="text-align:right;">' + fmtE(r.totalInt) + '</td>' +
-            '<td style="text-align:right;font-weight:800;">' + fmtE(r.totalRet) + '</td>' +
-            '<td style="text-align:right;font-weight:700;color:' + netCol + ';">' + sign + fmtE(r.netMo) + '/mes</td>' +
+            '<td style="white-space:nowrap;"><strong>' + r.years + (r.years === 1 ? ' año' : ' años') + '</strong></td>' +
+            '<td style="text-align:center;white-space:nowrap;">' + r.n + '</td>' +
+            '<td style="text-align:right;font-weight:800;color:' + pal.primary + ';white-space:nowrap;">' + fmtE(r.pmt) + '/mes</td>' +
+            '<td style="text-align:right;white-space:nowrap;">' + fmtE(r.totalInt) + '</td>' +
+            '<td style="text-align:right;font-weight:800;white-space:nowrap;">' + fmtE(r.totalRet) + '</td>' +
+            '<td style="text-align:right;font-weight:700;color:' + netCol + ';white-space:nowrap;">' + sign + fmtE(r.netMo) + '/mes</td>' +
           '</tr>';
         }).join('');
         const maxB = Math.max(totalMoSav, rSel.pmt, 1);
         const savW = Math.round((totalMoSav / maxB) * 100);
         const pmtW = Math.round((rSel.pmt / maxB) * 100);
         const celRowHtml = (celMoEur > 0)
-          ? `<tr><td style="padding:4px 0;color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:8.5px;color:#0284c7;font-weight:500;">(Factura: ${fmtE(monthlySav)}/mes + CEL: +${fmtE(celMoEur)}/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;">${fmtE(totalMoSav)}/mes</td></tr>`
+          ? `<tr><td style="padding:4px 0;color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:8.5px;color:#0284c7;font-weight:500;">(Factura: ${fmtE(monthlySav)}/mes + CEL: +${fmtE(celMoEur)}/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">${fmtE(totalMoSav)}/mes</td></tr>`
           : '';
 
         return `
@@ -6328,23 +6328,23 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
           <div style="font-size:11px;font-weight:800;color:${pal.primary};border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-bottom:8px;">PARÁMETROS DEL PRÉSTAMO</div>
           <table style="width:100%;border-collapse:collapse;font-size:11px;">
-            <tr><td style="padding:4px 0;color:#475569;">Importe total instalación (IVA inc.):</td><td style="text-align:right;font-weight:700;">${fmtE(grossCost)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Entrada / Adelanto opcional:</td><td style="text-align:right;font-weight:700;">${fmtE(finDownEur)}</td></tr>
-            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Importe a financiar:</td><td style="text-align:right;font-weight:800;color:${pal.primary};">${fmtE(principal)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Interés anual (TIN):</td><td style="text-align:right;font-weight:700;">${finRatePct.toFixed(2).replace('.', ',')} %</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Número de pagos anuales:</td><td style="text-align:right;font-weight:700;">12 cuotas/año</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Fecha inicial estimada:</td><td style="text-align:right;font-weight:700;">${startDateStr}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Importe total instalación (IVA inc.):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${fmtE(grossCost)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Entrada / Adelanto opcional:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${fmtE(finDownEur)}</td></tr>
+            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Importe a financiar:</td><td style="text-align:right;font-weight:800;color:${pal.primary};white-space:nowrap;padding-left:8px;">${fmtE(principal)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Interés anual (TIN):</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${finRatePct.toFixed(2).replace('.', ',')} %</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Número de pagos anuales:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">12 cuotas/año</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Fecha inicial estimada:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${startDateStr}</td></tr>
           </table>
         </div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
           <div style="font-size:11px;font-weight:800;color:${pal.primary};border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-bottom:8px;">RESUMEN DEL PRÉSTAMO (${selYears} AÑOS)</div>
           <table style="width:100%;border-collapse:collapse;font-size:11px;">
-            <tr><td style="padding:4px 0;color:#475569;">Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:${pal.primary};">${fmtE(rSel.pmt)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Número de pagos programados:</td><td style="text-align:right;font-weight:700;">${rSel.n} meses</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Total de adelantos:</td><td style="text-align:right;font-weight:700;">${fmtE(finDownEur)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Interés total:</td><td style="text-align:right;font-weight:700;color:#d97706;">${fmtE(rSel.totalInt)}</td></tr>
-            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Retorno total (Total préstamo):</td><td style="text-align:right;font-weight:800;">${fmtE(rSel.totalRet)}</td></tr>
-            <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:<div style="font-size:8.5px;color:#64748b;font-weight:500;">(${savExplain})</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;">${fmtE(monthlySav)}/mes</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Pago programado mensual:</td><td style="text-align:right;font-weight:800;color:${pal.primary};white-space:nowrap;padding-left:8px;">${fmtE(rSel.pmt)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Número de pagos programados:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${rSel.n} meses</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Total de adelantos:</td><td style="text-align:right;font-weight:700;white-space:nowrap;padding-left:8px;">${fmtE(finDownEur)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Interés total:</td><td style="text-align:right;font-weight:700;color:#d97706;white-space:nowrap;padding-left:8px;">${fmtE(rSel.totalInt)}</td></tr>
+            <tr><td style="padding:4px 0;font-weight:700;color:#0f172a;">Retorno total (Total préstamo):</td><td style="text-align:right;font-weight:800;white-space:nowrap;padding-left:8px;">${fmtE(rSel.totalRet)}</td></tr>
+            <tr><td style="padding:4px 0;color:#475569;">Ahorro mensual estimado:<div style="font-size:8.5px;color:#64748b;font-weight:500;">(${savExplain})</div></td><td style="text-align:right;font-weight:800;color:#059669;vertical-align:top;white-space:nowrap;padding-left:8px;">${fmtE(monthlySav)}/mes</td></tr>
             ${celRowHtml}
           </table>
         </div>
