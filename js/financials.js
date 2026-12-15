@@ -3854,7 +3854,7 @@ if (typeof window !== 'undefined') {
         '</div>' +
 
         '<!-- EXPLICACIÓN CLARA: TECHO DE FACTURA VS LIQUIDACIÓN EN CEL (5 KM) -->' +
-        '<div class="tech-card cel-card" style="border: 1px solid #bae6fd; border-left: 3.5px solid #0284c7; border-radius: 8px; padding: 11px 14px; background: #f8fafc; margin-top: 14px;">' +
+        '<div class="tech-card" style="border: 1px solid #bae6fd; border-left: 3.5px solid #0284c7; border-radius: 8px; padding: 10px 14px; background: #f8fafc; margin-top: 12px; min-height: 0; text-align: left;">' +
           '<div style="font-size: 10px; font-weight: 900; color: #0369a1; margin-bottom: 4px;">¿Y SI MI FACTURA YA ESTÁ AL MÍNIMO? ASÍ ROMPE LA CEL ESE TOPE</div>' +
           '<div style="font-size: 8.8px; color: #334155; line-height: 1.45;">' +
             '<div>• <b>Tu factura tiene un suelo obligatorio:</b> En autoconsumo tradicional, los excedentes solo pueden bajar a 0 € tu consumo de energía; la potencia contratada, el alquiler del contador y los impuestos mínimos siempre se pagan.</div>' +
@@ -3864,7 +3864,7 @@ if (typeof window !== 'undefined') {
         '</div>' +
 
         '<!-- SELLO DE HOMOLOGACIÓN CEL-READY -->' +
-        '<div class="tech-card cel-card" style="border: 1.5px solid #10b981; border-radius: 8px; padding: 14px 16px; background: linear-gradient(135deg, #f0fdf4, #ffffff); display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 2px 6px rgba(16,185,129,0.06); margin-top: 14px; position: relative;">' +
+        '<div class="tech-card" style="border: 1.5px solid #10b981; border-radius: 8px; padding: 11px 14px; background: linear-gradient(135deg, #f0fdf4, #ffffff); display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 2px 6px rgba(16,185,129,0.06); margin-top: 10px; position: relative; min-height: 0; text-align: left;">' +
           '<div style="display: flex; align-items: center; gap: 10px;">' +
             '<span style="display:inline-flex;color:#059669;">' + _mSvg('shield', 24, '#059669') + '</span>' +
             '<div>' +
