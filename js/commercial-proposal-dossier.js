@@ -1879,7 +1879,7 @@
         var savPct = Math.round((totalMoSav / maxBar) * 100);
         var pmtPct = Math.round((rowSel.pmt / maxBar) * 100);
         var celRowDHtml = (celMoEur > 0)
-          ? ('    <tr><td style="color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:10px;color:#0284c7;font-weight:500;">(Factura: ' + fmtEsCurrency(monthlySav) + '/mes + CEL: ' + fmtEsCurrency(celAnnEur) + '/año ÷ 12 = +' + fmtEsCurrency(celMoEur) + '/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(totalMoSav) + '/mes</td></tr>')
+          ? ('    <tr><td style="color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:10px;color:#0284c7;font-weight:500;">(Factura: ' + fmtEsCurrency(monthlySav) + '/mes + CEL: ' + fmtEsCurrency(celAnnEur) + '/año ÷ 12 = +' + fmtEsCurrency(celMoEur) + '/mes · Excedentes cedidos en radio 5 km, sin tope de tu factura)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">' + fmtEsCurrency(totalMoSav) + '/mes</td></tr>')
           : '';
 
         return (

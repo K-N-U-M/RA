@@ -3853,8 +3853,18 @@ if (typeof window !== 'undefined') {
           '</div>' +
         '</div>' +
 
+        '<!-- EXPLICACIÓN CLARA: TECHO DE FACTURA VS LIQUIDACIÓN EN CEL (5 KM) -->' +
+        '<div class="tech-card cel-card" style="border: 1px solid #bae6fd; border-left: 3.5px solid #0284c7; border-radius: 8px; padding: 11px 14px; background: #f8fafc; margin-top: 14px;">' +
+          '<div style="font-size: 10px; font-weight: 900; color: #0369a1; margin-bottom: 4px;">¿Y SI MI FACTURA YA ESTÁ AL MÍNIMO? ASÍ ROMPE LA CEL ESE TOPE</div>' +
+          '<div style="font-size: 8.8px; color: #334155; line-height: 1.45;">' +
+            '<div>• <b>Tu factura tiene un suelo obligatorio:</b> En autoconsumo tradicional, los excedentes solo pueden bajar a 0 € tu consumo de energía; la potencia contratada, el alquiler del contador y los impuestos mínimos siempre se pagan.</div>' +
+            '<div>• <b>La CEL supera ese límite (radio 5 km):</b> La energía que te sobra no intenta descontarse de tu recibo ya reducido, sino que se reparte entre otros socios (viviendas, comercios o naves hasta <b>5 km</b>) que sí están consumiendo a esa hora, y la comunidad te la liquida económicamente.</div>' +
+            '<div>• <b>Límite real de rentabilidad:</b> Mientras haya demanda en la CEL durante las horas de sol, cada kWh sobrante sigue generando retorno; solo deja de interesar aportar más si la comunidad ya cubre el 100% de su consumo solar al mediodía.</div>' +
+          '</div>' +
+        '</div>' +
+
         '<!-- SELLO DE HOMOLOGACIÓN CEL-READY -->' +
-        '<div class="tech-card cel-card" style="border: 1.5px solid #10b981; border-radius: 8px; padding: 16px 18px; background: linear-gradient(135deg, #f0fdf4, #ffffff); display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 2px 6px rgba(16,185,129,0.06); margin-top: 24px; position: relative;">' +
+        '<div class="tech-card cel-card" style="border: 1.5px solid #10b981; border-radius: 8px; padding: 14px 16px; background: linear-gradient(135deg, #f0fdf4, #ffffff); display: flex; align-items: center; justify-content: space-between; gap: 14px; box-shadow: 0 2px 6px rgba(16,185,129,0.06); margin-top: 14px; position: relative;">' +
           '<div style="display: flex; align-items: center; gap: 10px;">' +
             '<span style="display:inline-flex;color:#059669;">' + _mSvg('shield', 24, '#059669') + '</span>' +
             '<div>' +
@@ -6323,7 +6333,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         const savW = Math.round((totalMoSav / maxB) * 100);
         const pmtW = Math.round((rSel.pmt / maxB) * 100);
         const celRowHtml = (celMoEur > 0)
-          ? `<tr><td style="padding:4px 0;color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:8.5px;color:#0284c7;font-weight:500;">(Factura: ${fmtE(monthlySav)}/mes + CEL: ${fmtE(celAnnEur)}/año ÷ 12 = +${fmtE(celMoEur)}/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">${fmtE(totalMoSav)}/mes</td></tr>`
+          ? `<tr><td style="padding:4px 0;color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:8.5px;color:#0284c7;font-weight:500;">(Factura: ${fmtE(monthlySav)}/mes + CEL: ${fmtE(celAnnEur)}/año ÷ 12 = +${fmtE(celMoEur)}/mes · Excedentes cedidos en radio 5 km, sin tope de tu factura)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">${fmtE(totalMoSav)}/mes</td></tr>`
           : '';
 
         return `
