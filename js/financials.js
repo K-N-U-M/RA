@@ -6323,7 +6323,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         const savW = Math.round((totalMoSav / maxB) * 100);
         const pmtW = Math.round((rSel.pmt / maxB) * 100);
         const celRowHtml = (celMoEur > 0)
-          ? `<tr><td style="padding:4px 0;color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:8.5px;color:#0284c7;font-weight:500;">(Factura: ${fmtE(monthlySav)}/mes + CEL: +${fmtE(celMoEur)}/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">${fmtE(totalMoSav)}/mes</td></tr>`
+          ? `<tr><td style="padding:4px 0;color:#0369a1;font-weight:700;">Ahorro mensual total (Factura + CEL):<div style="font-size:8.5px;color:#0284c7;font-weight:500;">(Factura: ${fmtE(monthlySav)}/mes + CEL: ${fmtE(celAnnEur)}/año ÷ 12 = +${fmtE(celMoEur)}/mes)</div></td><td style="text-align:right;font-weight:800;color:#0369a1;vertical-align:top;white-space:nowrap;padding-left:8px;">${fmtE(totalMoSav)}/mes</td></tr>`
           : '';
 
         return `
