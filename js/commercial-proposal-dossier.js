@@ -1826,11 +1826,15 @@
           ? ('Factura actual ~' + gSinD + '\u00A0€/mes → Nueva ~' + gConD + '\u00A0€/mes · ')
           : '';
         var autoPctD = Math.round(Number(rawM.autarquiaPct || rawM.pctAutoconsumo || 0));
+        var yieldKwhNumD = Math.max(0, Number(rawM.annualYieldKWh || 0));
+        var pRedNumD = Math.max(0, Number(rawM.precioRedEUR || 0.18));
+        var autoEurD = Math.min(Math.round(annSav), Math.round(yieldKwhNumD * (autoPctD / 100) * pRedNumD));
+        var excEurD = Math.max(0, Math.round(annSav) - autoEurD);
         var savExplainD = isOffGridD
-          ? ('Valor energía autónoma Año 1: ' + yieldKwhD + ' kWh/año generados ÷ 12 (sin red)')
+          ? ('Valor energía autónoma Año 1: ' + yieldKwhD + ' kWh/año ÷ 12 = ' + fmtEsCurrency(monthlySav) + '/mes')
           : (isNoBillD
-              ? ('Estimación teórica Año 1 sin factura: ' + yieldKwhD + ' kWh/año × ' + pRedD + ' €/kWh ÷ 12')
-              : (billDeltaD + 'Media Año 1: autoconsumo directo (' + autoPctD + '% del consumo a tarifa) + excedentes compensados = ' + fmtEsCurrency(annSav) + '/año ÷ 12 (sin ayudas fiscales)'));
+              ? ('Estimación Año 1 sin factura: ' + yieldKwhD + ' kWh/año × ' + pRedD + ' €/kWh = ' + fmtEsCurrency(annSav) + '/año ÷ 12 = ' + fmtEsCurrency(monthlySav) + '/mes')
+              : (billDeltaD + 'Media Año 1: Autoconsumo (' + autoEurD.toLocaleString('es-ES') + '\u00A0€) + Excedentes (' + excEurD.toLocaleString('es-ES') + '\u00A0€) = ' + fmtEsCurrency(annSav) + '/año ÷ 12 = ' + fmtEsCurrency(monthlySav) + '/mes'));
         var startDateStr = (function() {
           var d = new Date();
           d.setMonth(d.getMonth() + 1);

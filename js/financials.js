@@ -6276,13 +6276,17 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           ? ('Factura actual ~' + Math.round(gastoMensualSinSolar) + '\u00A0€/mes → Nueva ~' + Math.round(gastoMensualConSolar) + '\u00A0€/mes · ')
           : '';
         const autoPctStr = Math.round(Number((m && (m.autarquiaPct || m.pctAutoconsumo)) || 0));
+        const yieldKwhNum = Math.max(0, Number((m && m.annualYieldKWh) || 0));
+        const pRedNum = Math.max(0, Number((m && m.precioRedEUR) || 0.18));
+        const autoEurEst = Math.min(Math.round(annSav), Math.round(yieldKwhNum * (autoPctStr / 100) * pRedNum));
+        const excEurEst = Math.max(0, Math.round(annSav) - autoEurEst);
         const savExplain = _isOffGrid
-          ? ('Valor energía autónoma Año 1: ' + yieldKwhRound + ' kWh/año generados ÷ 12 (sin red)')
+          ? ('Valor energía autónoma Año 1: ' + yieldKwhRound + ' kWh/año ÷ 12 = ' + fmtE(monthlySav) + '/mes')
           : ((m && m.noBillMode)
-              ? ('Estimación teórica Año 1 sin factura: ' + yieldKwhRound + ' kWh/año × ' + pRedStr + ' €/kWh ÷ 12')
+              ? ('Estimación Año 1 sin factura: ' + yieldKwhRound + ' kWh/año × ' + pRedStr + ' €/kWh = ' + fmtE(annSav) + '/año ÷ 12 = ' + fmtE(monthlySav) + '/mes')
               : (_isGridZero
-                  ? (billDeltaTxt + 'Media Año 1: solo autoconsumo directo (' + autoPctStr + '% del consumo, vertido cero) = ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')
-                  : (billDeltaTxt + 'Media Año 1: autoconsumo directo (' + autoPctStr + '% del consumo a tarifa) + excedentes compensados = ' + fmtE(annSav) + '/año ÷ 12 (sin ayudas fiscales)')));
+                  ? (billDeltaTxt + 'Media Año 1: solo autoconsumo (' + fmtE(annSav) + '/año) ÷ 12 = ' + fmtE(monthlySav) + '/mes')
+                  : (billDeltaTxt + 'Media Año 1: Autoconsumo (' + autoEurEst.toLocaleString('es-ES') + '\u00A0€) + Excedentes (' + excEurEst.toLocaleString('es-ES') + '\u00A0€) = ' + fmtE(annSav) + '/año ÷ 12 = ' + fmtE(monthlySav) + '/mes')));
         const dStart = new Date();
         dStart.setMonth(dStart.getMonth() + 1);
         const startDateStr = '01/' + String(dStart.getMonth() + 1).padStart(2, '0') + '/' + dStart.getFullYear();
