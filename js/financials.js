@@ -6383,6 +6383,11 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           <div style="background:#e2e8f0;border-radius:99px;height:11px;overflow:hidden;"><div style="width:${pmtW}%;height:100%;background:#0284c7;"></div></div>
           <strong style="text-align:right;color:#0284c7;">${fmtE(rSel.pmt)}/mes</strong>
         </div>
+        <div style="margin-top:10px;padding:8px 10px;background:#ffffff;border:1px solid #e2e8f0;border-left:3px solid #10b981;border-radius:6px;font-size:10px;color:#334155;line-height:1.45;">
+          <div style="font-weight:800;color:#0f172a;margin-bottom:3px;">¿Cómo hemos calculado tu ahorro?</div>
+          <div>• <b>Tu perfil de consumo:</b> ${(_hasBillAudit ? 'Hemos usado los datos reales de tu factura eléctrica para saber cuánta luz gastas de día y de noche.' : (m && m.customerProfile === 'empresa' ? 'Al no haber factura subida, hemos aplicado un perfil horario típico de empresa/nave (mayor consumo en horario laboral de día).' : 'Al no haber factura subida, hemos aplicado un perfil horario estándar de vivienda (consumo repartido entre día, tardes y noches).'))}</div>
+          <div>• <b>Baterías:</b> ${(m && Number(m.batCap || 0) > 0 ? ('Tu diseño incluye <b>' + Number(m.batCap).toFixed(1).replace('.', ',') + ' kWh de batería</b>, que guardan el sol que sobra al mediodía para que lo gastes por la noche sin comprarlo a la red.') : 'Este diseño no lleva baterías: aprovechas directamente la energía en las horas de sol y el sobrante se compensa en tu factura.')}</div>
+        </div>
         <p style="font-size:9.5px;color:#64748b;margin:10px 0 0;line-height:1.4;">Simulación financiera orientativa y no vinculante. Las condiciones definitivas (TIN, TAE, comisiones y concesión) quedan sujetas a estudio y aprobación de la entidad financiera.</p>
       </div>
         `;

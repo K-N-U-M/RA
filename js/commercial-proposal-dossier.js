@@ -1931,6 +1931,11 @@
               '      <strong style="text-align:right;color:#0284c7;">' + fmtEsCurrency(rowSel.pmt) + '/mes</strong>' +
               '    </div>' +
               '  </div>' +
+              '  <div style="margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-left:3px solid #10b981;border-radius:6px;font-size:11.5px;color:#334155;line-height:1.45;">' +
+              '    <div style="font-weight:800;color:#0f172a;margin-bottom:2px;">¿Cómo hemos calculado tu ahorro?</div>' +
+              '    <div>• <strong>Tu perfil de consumo:</strong> ' + (!isNoBillD ? 'Hemos usado los datos de tu factura eléctrica para saber cuánta luz gastas de día y de noche.' : (rawM.customerProfile === 'empresa' ? 'Al no haber factura subida, hemos aplicado un perfil horario típico de empresa/nave (mayor consumo en horario laboral de día).' : 'Al no haber factura subida, hemos aplicado un perfil horario estándar de vivienda (consumo repartido entre día, tardes y noches).')) + '</div>' +
+              '    <div>• <strong>Baterías:</strong> ' + (Number(rawM.batCap || 0) > 0 ? ('Tu diseño incluye <strong>' + Number(rawM.batCap).toFixed(1).replace('.', ',') + ' kWh de batería</strong>, que guardan el sol que sobra al mediodía para que lo gastes por la noche sin comprarlo a la red.') : 'Este diseño no lleva baterías: aprovechas directamente la energía en las horas de sol y el sobrante se compensa en tu factura.') + '</div>' +
+              '  </div>' +
               '  <p style="font-size:11.5px;color:#64748b;margin:8px 0 0 0;line-height:1.4;">Simulación financiera meramente orientativa y no vinculante (sistema de amortización francés, cuotas constantes). Las condiciones finales de TIN, TAE, comisiones y aprobación dependerán de la entidad financiera elegida.</p>' +
               '</div>'
             ) +
