@@ -1825,11 +1825,12 @@
         var billDeltaD = (gSinD > 0)
           ? ('Factura actual ~' + gSinD + '\u00A0€/mes → Nueva ~' + gConD + '\u00A0€/mes · ')
           : '';
+        var autoPctD = Math.round(Number(rawM.autarquiaPct || rawM.pctAutoconsumo || 0));
         var savExplainD = isOffGridD
-          ? ('Valor energía autónoma: ' + yieldKwhD + ' kWh/año ÷ 12 (sin red)')
+          ? ('Valor energía autónoma Año 1: ' + yieldKwhD + ' kWh/año generados ÷ 12 (sin red)')
           : (isNoBillD
-              ? ('Estimación teórica sin factura: ' + yieldKwhD + ' kWh/año × ' + pRedD + ' €/kWh ÷ 12')
-              : (billDeltaD + 'Media Año 1: ' + fmtEsCurrency(annSav) + '/año ÷ 12 (sin ayudas fiscales)'));
+              ? ('Estimación teórica Año 1 sin factura: ' + yieldKwhD + ' kWh/año × ' + pRedD + ' €/kWh ÷ 12')
+              : (billDeltaD + 'Media Año 1: autoconsumo directo (' + autoPctD + '% del consumo a tarifa) + excedentes compensados = ' + fmtEsCurrency(annSav) + '/año ÷ 12 (sin ayudas fiscales)'));
         var startDateStr = (function() {
           var d = new Date();
           d.setMonth(d.getMonth() + 1);
