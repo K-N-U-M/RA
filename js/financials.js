@@ -8689,6 +8689,7 @@ function wpToggleNoBillMode(enabled) {
   }
   if (typeof calculateFinancialModel === 'function') calculateFinancialModel();
   if (typeof updateFinancialUI === 'function') updateFinancialUI();
+  if (typeof window !== 'undefined' && typeof window.wpSyncGridSupplyUI === 'function') window.wpSyncGridSupplyUI();
   if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
     window.showToast(
       isOn ? 'MODO SIN FACTURA ACTIVO' : 'MODO CON CONSUMO ACTIVO',
