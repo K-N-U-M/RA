@@ -7392,10 +7392,13 @@ const DEFAULT_EQUIPMENT_CATALOG = {
     { id: 'bat_enphase_5p', brand: 'Enphase', model: 'IQ Battery 5P (5 kWh AC)', kwh: 5.0, type: 'LFP AC Integrada', coupling: 'ac', vBatClass: 'AC', vAcNom: 230, vBatNom: 230, vBatMin: 207, vBatMax: 253, price: 3100 }
   ],
   microinverters: [
-    { id: 'mlpe_enphase_iq8', brand: 'Enphase', model: 'IQ8HC Microinversor (1 módulo)', kw: 0.384, type: 'Microinversor 1-en-1', vDcMax: 60, vMpptMin: 29.5, vMpptMax: 45, vStart: 22, vAcNom: 230, price: 125 },
-    { id: 'mlpe_hoymiles_800', brand: 'Hoymiles', model: 'HMS-800-2T (2 módulos)', kw: 0.800, type: 'Microinversor 2-en-1', vDcMax: 65, vMpptMin: 16, vMpptMax: 60, vStart: 22, vAcNom: 230, price: 175 },
-    { id: 'mlpe_solaredge_s500', brand: 'SolarEdge', model: 'Optimizador DC S500B', kw: 0.500, type: 'Optimizador DC', vDcMax: 125, vMpptMin: 12.5, vMpptMax: 105, vStart: 12.5, vOutNom: 400, price: 65 },
-    { id: 'mlpe_generic_95', brand: 'Genérico MLPE', model: 'Microinversor / Optimizador Estándar', kw: 0.450, type: 'MLPE 1-en-1', vDcMax: 60, vMpptMin: 18, vMpptMax: 55, vStart: 22, vAcNom: 230, price: 95 }
+    { id: 'mlpe_enphase_iq8', brand: 'Enphase', model: 'IQ8HC Microinversor (1 módulo)', kw: 0.384, type: 'Microinversor 1-en-1', vDcMax: 60, vMpptMin: 29.5, vMpptMax: 45, vStart: 22, iDcMax: 14, vAcNom: 230, compatibilityMode: 'universal', compatibleBrands: [], price: 125 },
+    { id: 'mlpe_hoymiles_800', brand: 'Hoymiles', model: 'HMS-800-2T (2 módulos)', kw: 0.800, type: 'Microinversor 2-en-1', vDcMax: 65, vMpptMin: 16, vMpptMax: 60, vStart: 22, iDcMax: 14, vAcNom: 230, compatibilityMode: 'universal', compatibleBrands: [], price: 175 },
+    { id: 'mlpe_tigo_ts4', brand: 'Tigo Energy', model: 'Optimizador DC TS4-A-O (700W)', kw: 0.700, type: 'Optimizador DC', vDcMax: 80, vMpptMin: 16, vMpptMax: 80, vStart: 16, iDcMax: 15, compatibilityMode: 'universal', compatibleBrands: [], price: 55 },
+    { id: 'mlpe_huawei_450p2', brand: 'Huawei', model: 'Optimizador DC SUN2000-450W-P2', kw: 0.450, type: 'Optimizador DC', vDcMax: 80, vMpptMin: 8, vMpptMax: 80, vStart: 8, iDcMax: 14.5, compatibilityMode: 'proprietary', compatibleBrands: ['Huawei'], price: 58 },
+    { id: 'mlpe_huawei_600p', brand: 'Huawei', model: 'Optimizador DC SUN2000-600W-P', kw: 0.600, type: 'Optimizador DC', vDcMax: 80, vMpptMin: 10, vMpptMax: 80, vStart: 10, iDcMax: 14.5, compatibilityMode: 'proprietary', compatibleBrands: ['Huawei'], price: 68 },
+    { id: 'mlpe_solaredge_s500', brand: 'SolarEdge', model: 'Optimizador DC S500B', kw: 0.500, type: 'Optimizador DC', vDcMax: 125, vMpptMin: 12.5, vMpptMax: 105, vStart: 12.5, iDcMax: 15, vOutNom: 400, compatibilityMode: 'proprietary', compatibleBrands: ['SolarEdge'], price: 65 },
+    { id: 'mlpe_generic_95', brand: 'Genérico MLPE', model: 'Microinversor / Optimizador Estándar', kw: 0.450, type: 'MLPE 1-en-1', vDcMax: 60, vMpptMin: 18, vMpptMax: 55, vStart: 22, iDcMax: 14, vAcNom: 230, compatibilityMode: 'universal', compatibleBrands: [], price: 95 }
   ],
   electricalPanels: [
     { id: 'panel_dc_1mppt', brand: 'Schneider / Dehn', model: 'Cuadro DC 1-MPPT (1000V SPD II + Secc. 25A)', type: 'Protección DC', price: 165, mppt: 1, vMax: 1000 },
@@ -7474,9 +7477,17 @@ function loadEquipmentCatalog() {
         if (def1500) electricalPanels.push(Object.assign({}, def1500));
       }
 
+      // Garantizar existencia de optimizadores de referencia (Tigo universal + Huawei propietario) en catálogos previos
+      ['mlpe_tigo_ts4', 'mlpe_huawei_450p2', 'mlpe_huawei_600p'].forEach(optId => {
+        if (!microinverters.some(m => m && m.id === optId)) {
+          const defOpt = DEFAULT_EQUIPMENT_CATALOG.microinverters.find(m => m.id === optId);
+          if (defOpt) microinverters.push(Object.assign({}, defOpt));
+        }
+      });
+
       _hydrateVoltageFieldsFromDefault(modules, DEFAULT_EQUIPMENT_CATALOG.modules, ['vMaxSystem']);
       _hydrateVoltageFieldsFromDefault(batteries, DEFAULT_EQUIPMENT_CATALOG.batteries, ['coupling', 'vBatClass', 'vAcNom', 'vBatNom', 'vBatMin', 'vBatMax']);
-      _hydrateVoltageFieldsFromDefault(microinverters, DEFAULT_EQUIPMENT_CATALOG.microinverters, ['vDcMax', 'vMpptMin', 'vMpptMax', 'vStart', 'vAcNom', 'vOutNom']);
+      _hydrateVoltageFieldsFromDefault(microinverters, DEFAULT_EQUIPMENT_CATALOG.microinverters, ['vDcMax', 'vMpptMin', 'vMpptMax', 'vStart', 'vAcNom', 'vOutNom', 'iDcMax', 'compatibilityMode', 'compatibleBrands']);
       _hydrateVoltageFieldsFromDefault(electricalPanels, DEFAULT_EQUIPMENT_CATALOG.electricalPanels, ['vMax', 'vAcNom']);
       _hydrateVoltageFieldsFromDefault(cables, DEFAULT_EQUIPMENT_CATALOG.cables, ['vMaxDc', 'vMaxAc', 'phases']);
 
@@ -8318,11 +8329,25 @@ function addNewEquipmentFromForm() {
     const vMpptMin = Math.max(parseFloat(document.getElementById('new-mi-vmpptmin') ? document.getElementById('new-mi-vmpptmin').value : 18) || 18, 10);
     const vMpptMax = Math.max(parseFloat(document.getElementById('new-mi-vmpptmax') ? document.getElementById('new-mi-vmpptmax').value : 55) || 55, vMpptMin);
     const vStart = Math.max(parseFloat(document.getElementById('new-mi-vstart') ? document.getElementById('new-mi-vstart').value : 22) || 22, 10);
+    const iDcMaxRaw = document.getElementById('new-mi-idcmax') ? parseFloat(document.getElementById('new-mi-idcmax').value) : NaN;
+    const iDcMax = Number.isFinite(iDcMaxRaw) && iDcMaxRaw > 0 ? iDcMaxRaw : undefined;
+    const compatibilityMode = (document.getElementById('new-mi-compat-mode') ? document.getElementById('new-mi-compat-mode').value : '').trim();
+    const compatBrandsRaw = (document.getElementById('new-mi-compat-brands') ? document.getElementById('new-mi-compat-brands').value : '').trim();
+    const compatibleBrands = compatBrandsRaw
+      ? compatBrandsRaw.split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+      : [];
 
-    equipmentCatalog.microinverters.push({ id, brand, model, kw, type: miType, vDcMax, vMpptMin, vMpptMax, vStart, vAcNom: 230, price });
+    const newMlpe = { id, brand, model, kw, type: miType, vDcMax, vMpptMin, vMpptMax, vStart, vAcNom: 230, price };
+    if (iDcMax !== undefined) newMlpe.iDcMax = iDcMax;
+    if (compatibilityMode) newMlpe.compatibilityMode = compatibilityMode;
+    if (compatibleBrands.length > 0) newMlpe.compatibleBrands = compatibleBrands;
+
+    equipmentCatalog.microinverters.push(newMlpe);
     saveEquipmentCatalog();
+    if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
+    if (typeof step3UpdateHardwareSelection === 'function') step3UpdateHardwareSelection();
     switchCatalogTab('microinverters');
-    showStatus('NUEVO MICROINVERSOR AÑADIDO', 2500);
+    showStatus('NUEVO EQUIPO MLPE / OPTIMIZADOR AÑADIDO', 2500);
   } else if (type === 'wind_turbine') {
     const kw = Math.max(parseFloat(document.getElementById('new-wt-kw') ? document.getElementById('new-wt-kw').value : 10) || 10, 0.5);
     const diam = Math.max(parseFloat(document.getElementById('new-wt-diameter') ? document.getElementById('new-wt-diameter').value : 5) || 5, 0.5);

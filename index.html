@@ -36,7 +36,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/ui-viewport-controls.js?v=20261202_pw1"></script>
   <script defer src="js/error-handler.js"></script>
 <script defer src="js/sanitizer.js?v=20261127_aaa1"></script>
-  <script defer src="js/project-config.js?v=20261216-01"></script>
+  <script defer src="js/project-config.js?v=20261216-04"></script>
   <script defer src="js/polygon-shadow-math.js?v=20261202_shd3"></script>
   <script defer src="js/building-footprint-cad.js?v=20261130_cad8"></script>
   <script defer src="js/cable-routing-ui.js?v=20261127_aaa1"></script>
@@ -93,7 +93,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261210_aud1"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261211-02"></script>
+  <script defer src="js/working-plane.js?v=20261216-04"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -133,7 +133,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/mobile-ux.js?v=20261129_mob3"></script>
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
-  <script defer src="js/app-main.js?v=20261210_ter1"></script>
+  <script defer src="js/app-main.js?v=20261216-04"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261210_cat3">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
@@ -2096,6 +2096,7 @@ window.RA_App = window.RA_App || {};
                 </div>
                 <select id="step3-sel-optimizer" class="field-input" onchange="step3UpdateHardwareSelection()" style="width:100%;font-size:10px;font-weight:700;"></select>
                 <div id="step3-optimizer-live-summary" style="margin-top:4px;font-size:10px;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;"></div>
+                <div id="step3-optimizer-compat-alert" style="display:none;margin-top:6px;"></div>
               </div>
 
               <!-- Selector de Microinversor (para topología Microinversores) -->
@@ -2898,7 +2899,16 @@ window.RA_App = window.RA_App || {};
             <div class="doc-field"><label for="new-mi-vmpptmin">Ventana MPPT Mín (V):</label><input aria-label="Ventana MPPT Mín (V)" type="number" id="new-mi-vmpptmin" value="18" step="1"></div>
             <div class="doc-field"><label for="new-mi-vmpptmax">Ventana MPPT Máx (V):</label><input aria-label="Ventana MPPT Máx (V)" type="number" id="new-mi-vmpptmax" value="55" step="1"></div>
             <div class="doc-field"><label for="new-mi-vstart">Tensión Arranque Vstart (V):</label><input aria-label="Tensión Arranque Vstart (V)" type="number" id="new-mi-vstart" value="22" step="1"></div>
-            <div class="doc-field"><label for="new-mi-type">Tipo / Configuración:</label><input aria-label="Tipo / Configuración" type="text" id="new-mi-type" value="Microinversor 1-en-1"></div>
+            <div class="doc-field"><label for="new-mi-idcmax">Corriente Máx. Entrada DC (A):</label><input aria-label="Corriente Máx. Entrada DC (A)" type="number" id="new-mi-idcmax" value="15" step="0.5"></div>
+            <div class="doc-field"><label for="new-mi-type">Tipo / Configuración:</label><input aria-label="Tipo / Configuración" type="text" id="new-mi-type" value="Microinversor 1-en-1" placeholder="Ej. Optimizador DC, Microinversor 1-en-1..."></div>
+            <div class="doc-field"><label for="new-mi-compat-mode">Compatibilidad con Inversor:</label>
+              <select aria-label="Compatibilidad con Inversor" id="new-mi-compat-mode">
+                <option value="">Sin especificar (avisar)</option>
+                <option value="universal" selected>Universal (cualquier inversor string)</option>
+                <option value="proprietary">Propietario (solo marcas indicadas)</option>
+              </select>
+            </div>
+            <div class="doc-field" style="grid-column:1 / -1;"><label for="new-mi-compat-brands">Marcas de Inversor Compatibles (si propietario, separadas por coma):</label><input aria-label="Marcas de Inversor Compatibles" type="text" id="new-mi-compat-brands" placeholder="Ej. Huawei, SolarEdge"></div>
           </div>
 
           <!-- Campos específicos Aerogenerador -->
@@ -3054,7 +3064,16 @@ window.RA_App = window.RA_App || {};
             <div class="doc-field"><label for="edit-mi-vmpptmin">Ventana MPPT Mín (V):</label><input aria-label="Ventana MPPT Mín (V)" type="number" id="edit-mi-vmpptmin" step="1"></div>
             <div class="doc-field"><label for="edit-mi-vmpptmax">Ventana MPPT Máx (V):</label><input aria-label="Ventana MPPT Máx (V)" type="number" id="edit-mi-vmpptmax" step="1"></div>
             <div class="doc-field"><label for="edit-mi-vstart">Tensión Arranque Vstart (V):</label><input aria-label="Tensión Arranque Vstart (V)" type="number" id="edit-mi-vstart" step="1"></div>
-            <div class="doc-field"><label for="edit-mi-type">Tipo / Configuración:</label><input aria-label="Tipo / Configuración" type="text" id="edit-mi-type" placeholder="Ej. Microinversor 2-en-1, 1-en-1..."></div>
+            <div class="doc-field"><label for="edit-mi-idcmax">Corriente Máx. Entrada DC (A):</label><input aria-label="Corriente Máx. Entrada DC (A)" type="number" id="edit-mi-idcmax" step="0.5" placeholder="Ej. 15"></div>
+            <div class="doc-field"><label for="edit-mi-type">Tipo / Configuración:</label><input aria-label="Tipo / Configuración" type="text" id="edit-mi-type" placeholder="Ej. Optimizador DC, Microinversor 2-en-1..."></div>
+            <div class="doc-field"><label for="edit-mi-compat-mode">Compatibilidad con Inversor:</label>
+              <select aria-label="Compatibilidad con Inversor" id="edit-mi-compat-mode">
+                <option value="">Sin especificar (avisar)</option>
+                <option value="universal">Universal (cualquier inversor string)</option>
+                <option value="proprietary">Propietario (solo marcas indicadas)</option>
+              </select>
+            </div>
+            <div class="doc-field" style="grid-column:1 / -1;"><label for="edit-mi-compat-brands">Marcas de Inversor Compatibles (si propietario, separadas por coma):</label><input aria-label="Marcas de Inversor Compatibles" type="text" id="edit-mi-compat-brands" placeholder="Ej. Huawei, SolarEdge"></div>
           </div>
 
           <!-- Campos específicos Aerogenerador -->

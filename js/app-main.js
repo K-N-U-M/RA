@@ -6823,6 +6823,9 @@ function openEditEquipmentModal(category, id) {
     const vminIn = document.getElementById('edit-mi-vmpptmin');
     const vmaxIn = document.getElementById('edit-mi-vmpptmax');
     const vstartIn = document.getElementById('edit-mi-vstart');
+    const idcIn = document.getElementById('edit-mi-idcmax');
+    const compatModeIn = document.getElementById('edit-mi-compat-mode');
+    const compatBrandsIn = document.getElementById('edit-mi-compat-brands');
 
     if (kwIn) kwIn.value = item.kw || 0.45;
     if (typeIn) typeIn.value = item.type || 'Microinversor 1-en-1';
@@ -6830,6 +6833,13 @@ function openEditEquipmentModal(category, id) {
     if (vminIn) vminIn.value = item.vMpptMin || 18;
     if (vmaxIn) vmaxIn.value = item.vMpptMax || 55;
     if (vstartIn) vstartIn.value = item.vStart || 22;
+    if (idcIn) idcIn.value = (item.iDcMax !== undefined && item.iDcMax !== null) ? item.iDcMax : '';
+    if (compatModeIn) compatModeIn.value = item.compatibilityMode || '';
+    if (compatBrandsIn) {
+      compatBrandsIn.value = Array.isArray(item.compatibleBrands)
+        ? item.compatibleBrands.join(', ')
+        : (item.compatibleBrands || '');
+    }
   }
 
   switchCatalogTab('edit');
@@ -7063,6 +7073,25 @@ function saveEditedEquipment() {
     if (vminEl) item.vMpptMin = Math.max(10, parseFloat(vminEl.value) || item.vMpptMin || 18);
     if (vmaxEl) item.vMpptMax = Math.max(item.vMpptMin, parseFloat(vmaxEl.value) || item.vMpptMax || 55);
     if (vstartEl) item.vStart = Math.max(10, parseFloat(vstartEl.value) || item.vStart || 22);
+    const idcEl = document.getElementById('edit-mi-idcmax');
+    if (idcEl) {
+      const parsedIdc = parseFloat(idcEl.value);
+      if (Number.isFinite(parsedIdc) && parsedIdc > 0) item.iDcMax = parsedIdc;
+      else delete item.iDcMax;
+    }
+    const compatModeEl = document.getElementById('edit-mi-compat-mode');
+    if (compatModeEl) {
+      const modeVal = (compatModeEl.value || '').trim();
+      if (modeVal) item.compatibilityMode = modeVal;
+      else delete item.compatibilityMode;
+    }
+    const compatBrandsEl = document.getElementById('edit-mi-compat-brands');
+    if (compatBrandsEl) {
+      const rawBrands = (compatBrandsEl.value || '').trim();
+      item.compatibleBrands = rawBrands
+        ? rawBrands.split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+        : [];
+    }
   }
 
   saveEquipmentCatalog();
