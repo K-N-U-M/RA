@@ -9206,7 +9206,31 @@ const _hoverC2D = (typeof Cesium !== 'undefined' && Cesium.Cartesian2) ? new Ces
 let _isHoverRafPending = false;
 let _pendingHoverMousePos = null;
 
+let _hoverCleanupBound = false;
+function _bindHoverTooltipCleanup() {
+  if (_hoverCleanupBound || typeof document === 'undefined') return;
+  _hoverCleanupBound = true;
+  const hideTooltip = () => {
+    const tt = document.getElementById('ra-panel-hover-tooltip');
+    if (tt && tt.style.display !== 'none') tt.style.display = 'none';
+  };
+  document.addEventListener('mousemove', (e) => {
+    if (typeof viewer !== 'undefined' && viewer && viewer.scene && viewer.scene.canvas && e.target !== viewer.scene.canvas) {
+      hideTooltip();
+    }
+  }, { passive: true });
+  document.addEventListener('mousedown', (e) => {
+    if (typeof viewer !== 'undefined' && viewer && viewer.scene && viewer.scene.canvas && e.target !== viewer.scene.canvas) {
+      hideTooltip();
+    }
+  }, { passive: true });
+  if (typeof viewer !== 'undefined' && viewer && viewer.scene && viewer.scene.canvas) {
+    viewer.scene.canvas.addEventListener('mouseleave', hideTooltip, { passive: true });
+  }
+}
+
 function handleHeatmapPanelHover(mousePos) {
+  _bindHoverTooltipCleanup();
   if (window._isCameraMoving || window._isPointerButtonsDown) return;
   _pendingHoverMousePos = mousePos;
   if (!_isHoverRafPending) {
