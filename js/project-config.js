@@ -527,6 +527,7 @@ function wpSyncGridSupplyUI(totalKwp) {
     // Cruce con factura auditada: avisar si la factura es monofásica (2.0TD) y el diseño es trifásico (400 V)
     const upg = (typeof window.wpDetectSingleToThreePhaseUpgrade === 'function') ? window.wpDetectSingleToThreePhaseUpgrade() : null;
     if (upg && upg.needed) {
+      const topRowHtml = '<div style="display:flex;align-items:center;gap:6px;">' + noticeEl.innerHTML + '</div>';
       noticeEl.style.display = 'flex';
       noticeEl.style.flexDirection = 'column';
       noticeEl.style.alignItems = 'stretch';
@@ -534,10 +535,13 @@ function wpSyncGridSupplyUI(totalKwp) {
       noticeEl.style.background = 'rgba(245, 158, 11, 0.14)';
       noticeEl.style.border = '1px solid rgba(245, 158, 11, 0.45)';
       noticeEl.style.color = '#FCD34D';
-      noticeEl.innerHTML +=
+      noticeEl.innerHTML = topRowHtml +
         '<div style="margin-top:2px;padding-top:5px;border-top:1px dashed rgba(245,158,11,0.35);font-size:9.5px;color:#FDE68A;line-height:1.35;">' +
-          '<strong>⚠️ Cambio de monofásica a trifásica requerido:</strong> La factura auditada es <b>' + upg.billTariff + '</b> (' + upg.potP1 + ' kW monofásica), pero esta instalación funciona en <b>trifásica (400 V)</b>. Conlleva adecuación de derivación/CGMP, nuevo CIE y trámite con distribuidora.' +
-          '<div style="margin-top:4px;"><button type="button" onclick="if(typeof wpOpenPricingReviewModal===\'function\') wpOpenPricingReviewModal();" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(245,158,11,0.55);background:rgba(15,23,42,0.65);color:#FBBF24;">⚡ Incluir partida en presupuesto</button></div>' +
+          '<strong>⚠️ Posible cambio a trifásica requerido:</strong> La factura auditada es <b>' + upg.billTariff + '</b> (' + upg.potP1 + ' kW), pero esta instalación funciona en <b>trifásica (400 V)</b>. Si el suministro actual es monofásico, conlleva adecuación de derivación/CGMP, nuevo CIE y trámite con distribuidora.' +
+          '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;">' +
+            '<button type="button" onclick="if(typeof wpOpenPricingReviewModal===\'function\') wpOpenPricingReviewModal();" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(245,158,11,0.55);background:rgba(15,23,42,0.65);color:#FBBF24;">⚡ Incluir partida en presupuesto</button>' +
+            '<button type="button" onclick="if(window.solarProjectConfig){window.solarProjectConfig.billAlreadyThreePhase=true;} if(typeof wpSyncGridSupplyUI===\'function\') wpSyncGridSupplyUI();" style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.45);color:#CBD5E1;">✓ Ya es trifásica</button>' +
+          '</div>' +
         '</div>';
     } else {
       noticeEl.style.flexDirection = 'row';
@@ -551,6 +555,12 @@ function wpDetectSingleToThreePhaseUpgrade() {
   const bill = ba && ba.currentBill ? ba.currentBill : null;
   const comp = ba && ba.comparison ? ba.comparison : null;
   if (!cfg || !bill) return { needed: false };
+  if (cfg.noBillMode || cfg.billAlreadyThreePhase) return { needed: false };
+
+  const modVal = (typeof document !== 'undefined' && document.getElementById('doc-modalidad'))
+    ? document.getElementById('doc-modalidad').value
+    : (cfg.installationModality || '');
+  if (modVal === 'aislada' || modVal === 'off_grid') return { needed: false };
 
   const isDesignThreePhase = (cfg.gridSupply === 'three_phase');
   if (!isDesignThreePhase) return { needed: false };
@@ -627,6 +637,21 @@ function wpSetGridSupply(supply, manual = true) {
 
   cfg.gridSupply = supply;
   if (manual) cfg.userManuallySelectedGridSupply = true;
+
+  // Si el usuario vuelve a monofásica, desactivar automáticamente la partida de cambio a trifásica si estaba marcada
+  if (supply === 'single_phase' && typeof window.RAPricing !== 'undefined' && typeof window.RAPricing.getCommercialConfig === 'function') {
+    const _comm = window.RAPricing.getCommercialConfig();
+    if (_comm && Array.isArray(_comm.addons)) {
+      const _pAddon = _comm.addons.find(a => a && a.id === 'phase_upgrade_3f' && a.enabled);
+      if (_pAddon) {
+        _pAddon.enabled = false;
+        window.RAPricing._sessionCommercialConfig = _comm;
+        if (typeof window.RAPricing.saveCommercialConfig === 'function') {
+          window.RAPricing.saveCommercialConfig(_comm);
+        }
+      }
+    }
+  }
 
   if (needsInverterReset) {
     cfg.userManuallySelectedInverter = false;

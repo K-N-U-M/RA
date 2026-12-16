@@ -2285,6 +2285,9 @@ Normas estrictas:
     if (typeof window.wpUpdateCommercialPathsUI === 'function') {
       window.wpUpdateCommercialPathsUI();
     }
+    if (window.solarProjectConfig) {
+      window.solarProjectConfig.billAlreadyThreePhase = false;
+    }
     if (typeof window.wpSyncGridSupplyUI === 'function') {
       window.wpSyncGridSupplyUI();
     }
