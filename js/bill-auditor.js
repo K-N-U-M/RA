@@ -476,7 +476,8 @@ Normas estrictas:
         : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'];
       let lastError = null;
 
-      for (const model of models) {
+      for (let mIdx = 0; mIdx < Math.min(models.length, 3); mIdx++) {
+        const model = models[mIdx];
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
           const reqOpts = {
@@ -493,7 +494,9 @@ Normas estrictas:
           if (!resp.ok) {
             const errData = await resp.json().catch(() => ({}));
             const errMsg = (errData.error && errData.error.message) ? errData.error.message : `HTTP ${resp.status}`;
-            throw new Error(errMsg);
+            const err = new Error(resp.status === 429 ? ('Cuota temporal de Gemini agotada (429): ' + errMsg) : errMsg);
+            err.status = resp.status;
+            throw err;
           }
 
           const resData = await resp.json();
@@ -511,6 +514,9 @@ Normas estrictas:
           return this.normalizeAIData(parsed);
         } catch (e) {
           lastError = e;
+          if (e && e.status === 429 && mIdx < 2) {
+            await new Promise((r) => setTimeout(r, 2500));
+          }
           continue;
         }
       }
