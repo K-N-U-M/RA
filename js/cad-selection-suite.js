@@ -744,8 +744,20 @@
       if (global.WP && (global.WP.mode === 'draw-poly' || global.WP.mode === 'draw-building' || global.WP.mode === 'place-obs')) return;
       if (global.universalGizmoState && global.universalGizmoState.active) return;
 
-      const hitGizmo = (typeof global.checkUniversalGizmoHit === 'function') ? global.checkUniversalGizmoHit(e.clientX, e.clientY) : null;
+      const canvasRect = (global.viewer && global.viewer.scene && global.viewer.scene.canvas)
+        ? global.viewer.scene.canvas.getBoundingClientRect()
+        : (e.target && typeof e.target.getBoundingClientRect === 'function' ? e.target.getBoundingClientRect() : { left: 0, top: 0 });
+      const localX = e.clientX - canvasRect.left;
+      const localY = e.clientY - canvasRect.top;
+
+      const hitGizmo = (typeof global.checkUniversalGizmoHit === 'function') ? global.checkUniversalGizmoHit(localX, localY) : null;
       if (hitGizmo) return;
+
+      // Si pulsamos Shift sobre un obstáculo -> permitir Shift+arrastrar para duplicar en vez de Marquee
+      if (e.shiftKey && typeof global.pickObstacleUnderCursor === 'function') {
+        const hitObs = global.pickObstacleUnderCursor({ x: localX, y: localY });
+        if (hitObs) return;
+      }
 
       // Si pulsamos Shift sobre el canvas sin arrastrar gizmo -> iniciar Marquee sin choque con órbita Cesium
       const shouldStartMarquee = e.shiftKey;

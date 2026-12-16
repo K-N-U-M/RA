@@ -521,6 +521,13 @@ function getUniversalSelectedTarget() {
           ),
           new Cesium.Cartesian3()
         );
+        if (obs.elevation) {
+          baseCenter = Cesium.Cartesian3.add(
+            baseCenter,
+            Cesium.Cartesian3.multiplyByScalar(normal, obs.elevation, new Cesium.Cartesian3()),
+            new Cesium.Cartesian3()
+          );
+        }
       } else if (obs.cartesian) {
         baseCenter = (obs.cartesian instanceof Cesium.Cartesian3) ? obs.cartesian : new Cesium.Cartesian3(obs.cartesian.x, obs.cartesian.y, obs.cartesian.z);
         normal = Cesium.Cartesian3.normalize(baseCenter, new Cesium.Cartesian3());
@@ -537,9 +544,11 @@ function getUniversalSelectedTarget() {
           ? getObstacleOrientationAxes
           : ((typeof window !== 'undefined' && typeof window.getObstacleOrientationAxes === 'function') ? window.getObstacleOrientationAxes : null);
         const vertAxes = getAxesFn ? getAxesFn(baseCenter, uVec, isVertical) : null;
-        const effNormal = (isVertical && vertAxes) ? vertAxes.upVec : normal;
-        const effUVec = (isVertical && vertAxes) ? vertAxes.uHoriz : uVec;
-        const effVVec = (isVertical && vertAxes) ? vertAxes.vHoriz : vVec;
+        const hasRoofWp = !!(wp && wp.origin && wp.normal && wp.uVec && wp.vVec);
+        // Ejes de traslación U/V sobre el plano de cubierta si existe, para que el desplazamiento siga fielmente los ejes del gizmo sin saltar al soltar
+        const effNormal = hasRoofWp ? normal : ((isVertical && vertAxes) ? vertAxes.upVec : normal);
+        const effUVec = hasRoofWp ? uVec : ((isVertical && vertAxes) ? vertAxes.uHoriz : uVec);
+        const effVVec = hasRoofWp ? vVec : ((isVertical && vertAxes) ? vertAxes.vHoriz : vVec);
 
         const topCenter = Cesium.Cartesian3.add(
           baseCenter,
@@ -552,7 +561,7 @@ function getUniversalSelectedTarget() {
           uVec: effUVec,
           vVec: effVVec,
           plane: { origin: baseCenter, normal: effNormal },
-          roofWp: (wp && wp.origin && wp.normal && wp.uVec && wp.vVec) ? wp : null
+          roofWp: hasRoofWp ? wp : null
         };
         return {
           type: 'obstacle',
@@ -1810,13 +1819,39 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
       if (effWp && effWp.origin && effWp.uVec && effWp.vVec) {
         const uNorm = Cesium.Cartesian3.normalize(effWp.uVec, new Cesium.Cartesian3());
         const vNorm = Cesium.Cartesian3.normalize(effWp.vVec, new Cesium.Cartesian3());
+        const nNorm = effWp.normal ? Cesium.Cartesian3.normalize(effWp.normal, new Cesium.Cartesian3()) : normal;
         const rel = Cesium.Cartesian3.subtract(baseCenter, effWp.origin, new Cesium.Cartesian3());
         obs.u = Cesium.Cartesian3.dot(rel, uNorm);
         obs.v = Cesium.Cartesian3.dot(rel, vNorm);
         if (universalGizmoState.mode === 'z-axis') {
-          const elev = Cesium.Cartesian3.dot(rel, normal);
+          const elev = Cesium.Cartesian3.dot(rel, nNorm);
           obs.elevation = Math.max(0, elev);
         }
+        // Reconstruir baseCenter en el plano + elevación para paridad 1:1 entre drag vivo y LEFT_UP
+        let syncedBase = Cesium.Cartesian3.add(
+          effWp.origin,
+          Cesium.Cartesian3.add(
+            Cesium.Cartesian3.multiplyByScalar(uNorm, obs.u, new Cesium.Cartesian3()),
+            Cesium.Cartesian3.multiplyByScalar(vNorm, obs.v, new Cesium.Cartesian3()),
+            new Cesium.Cartesian3()
+          ),
+          new Cesium.Cartesian3()
+        );
+        if (obs.elevation) {
+          syncedBase = Cesium.Cartesian3.add(
+            syncedBase,
+            Cesium.Cartesian3.multiplyByScalar(nNorm, obs.elevation, new Cesium.Cartesian3()),
+            new Cesium.Cartesian3()
+          );
+        }
+        baseCenter = syncedBase;
+        obs.cartesian = Cesium.Cartesian3.clone(baseCenter);
+        try { obs.carto = Cesium.Cartographic.fromCartesian(baseCenter); } catch (eC2) {}
+        target.pos = Cesium.Cartesian3.add(
+          baseCenter,
+          Cesium.Cartesian3.multiplyByScalar(normal, hOffset, new Cesium.Cartesian3()),
+          new Cesium.Cartesian3()
+        );
       }
 
       const fnUpdate = (typeof updateObstacleLiveModelMatrix === 'function')

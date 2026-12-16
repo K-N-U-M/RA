@@ -190,9 +190,21 @@
           universalGizmoState.wp = uTarget.wp;
         }
         if (universalGizmoState.screen) {
-          universalGizmoState.startUVec = universalGizmoState.screen.uVec ? Cesium.Cartesian3.clone(universalGizmoState.screen.uVec) : null;
-          universalGizmoState.startVVec = universalGizmoState.screen.vVec ? Cesium.Cartesian3.clone(universalGizmoState.screen.vVec) : null;
-          universalGizmoState.startZVec = universalGizmoState.screen.zVec ? Cesium.Cartesian3.clone(universalGizmoState.screen.zVec) : null;
+          const sc0 = universalGizmoState.screen;
+          universalGizmoState.startUVec = sc0.uVec ? Cesium.Cartesian3.clone(sc0.uVec) : null;
+          universalGizmoState.startVVec = sc0.vVec ? Cesium.Cartesian3.clone(sc0.vVec) : null;
+          universalGizmoState.startZVec = sc0.zVec ? Cesium.Cartesian3.clone(sc0.zVec) : null;
+          universalGizmoState.startScreen = {
+            ox: sc0.ox,
+            oy: sc0.oy,
+            pU: sc0.pU ? { x: sc0.pU.x, y: sc0.pU.y } : null,
+            pV: sc0.pV ? { x: sc0.pV.x, y: sc0.pV.y } : null,
+            pZ: sc0.pZ ? { x: sc0.pZ.x, y: sc0.pZ.y } : null,
+            armLen: sc0.armLen,
+            armLenU: sc0.armLenU,
+            armLenV: sc0.armLenV,
+            armLenZ: sc0.armLenZ
+          };
         }
 
         if (scene && scene.screenSpaceCameraController) {
@@ -216,6 +228,35 @@
         const dy = down.position.y - universalGizmoState.screen.oy;
         universalGizmoState.startAngleRad = Math.atan2(-dy, dx);
         return;
+      }
+    }
+
+    // 🌟 PRIORIDAD #1B: SHIFT + ARRASTRAR DIRECTO SOBRE EL CUERPO DE UN OBSTÁCULO (duplicación rápida)
+    const _isShiftDownDirect = !!(window._raShiftKeyDown || (typeof window.event !== 'undefined' && window.event && window.event.shiftKey));
+    if (_isShiftDownDirect && typeof pickObstacleUnderCursor === 'function') {
+      const directObs = pickObstacleUnderCursor(down.position);
+      if (directObs) {
+        if (typeof selectObstacle === 'function') selectObstacle(directObs.id);
+        const obsTarget = (typeof getUniversalSelectedTarget === 'function') ? getUniversalSelectedTarget() : null;
+        if (obsTarget && obsTarget.type === 'obstacle' && obsTarget.pos) {
+          universalGizmoState.pendingShiftClone = directObs;
+          universalGizmoState.active = true;
+          universalGizmoState.wasDragging = false;
+          universalGizmoState.mode = 'center-drag';
+          universalGizmoState.targetType = 'obstacle';
+          universalGizmoState.startMouse = { x: down.position.x, y: down.position.y };
+          universalGizmoState.startPos = Cesium.Cartesian3.clone(obsTarget.pos);
+          universalGizmoState.wp = obsTarget.wp || null;
+          universalGizmoState.startScreen = null;
+          if (scene && scene.screenSpaceCameraController) {
+            scene.screenSpaceCameraController.enableRotate = false;
+            scene.screenSpaceCameraController.enableTranslate = false;
+            scene.screenSpaceCameraController.enableTilt = false;
+            scene.screenSpaceCameraController.enableLook = false;
+            scene.screenSpaceCameraController.enableZoom = false;
+          }
+          return;
+        }
       }
     }
 
@@ -1310,27 +1351,29 @@
             if (!newPos) {
               newPos = (typeof get3DElectricalClickPosition === 'function' ? get3DElectricalClickPosition(movement.endPosition) : null) || get3DPosition(movement.endPosition);
             }
-          } else if (s) {
+          } else if (universalGizmoState.startScreen || s) {
+            const scRef = universalGizmoState.startScreen || s;
             const mouseDx = movement.endPosition.x - universalGizmoState.startMouse.x;
             const mouseDy = movement.endPosition.y - universalGizmoState.startMouse.y;
+            const refArm = scRef.armLen || armLen;
 
-            if (universalGizmoState.mode === 'u-axis' && s.pU) {
-              const duX = s.pU.x - s.ox, duY = s.pU.y - s.oy;
+            if (universalGizmoState.mode === 'u-axis' && scRef.pU) {
+              const duX = scRef.pU.x - scRef.ox, duY = scRef.pU.y - scRef.oy;
               const lenU2 = duX * duX + duY * duY;
               const proj = (mouseDx * duX + mouseDy * duY) / (lenU2 || 1);
-              const effArm = s.armLenU || armLen;
+              const effArm = scRef.armLenU || refArm;
               newPos = Cesium.Cartesian3.add(universalGizmoState.startPos, Cesium.Cartesian3.multiplyByScalar(uVec, proj * effArm, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-            } else if (universalGizmoState.mode === 'v-axis' && s.pV) {
-              const dvX = s.pV.x - s.ox, dvY = s.pV.y - s.oy;
+            } else if (universalGizmoState.mode === 'v-axis' && scRef.pV) {
+              const dvX = scRef.pV.x - scRef.ox, dvY = scRef.pV.y - scRef.oy;
               const lenV2 = dvX * dvX + dvY * dvY;
               const proj = (mouseDx * dvX + mouseDy * dvY) / (lenV2 || 1);
-              const effArm = s.armLenV || armLen;
+              const effArm = scRef.armLenV || refArm;
               newPos = Cesium.Cartesian3.add(universalGizmoState.startPos, Cesium.Cartesian3.multiplyByScalar(vVec, proj * effArm, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-            } else if (universalGizmoState.mode === 'z-axis' && s.pZ) {
-              const dzX = s.pZ.x - s.ox, dzY = s.pZ.y - s.oy;
+            } else if (universalGizmoState.mode === 'z-axis' && scRef.pZ) {
+              const dzX = scRef.pZ.x - scRef.ox, dzY = scRef.pZ.y - scRef.oy;
               const lenZ2 = dzX * dzX + dzY * dzY;
               const proj = (mouseDx * dzX + mouseDy * dzY) / (lenZ2 || 1);
-              const effArm = s.armLenZ || armLen;
+              const effArm = scRef.armLenZ || refArm;
               newPos = Cesium.Cartesian3.add(universalGizmoState.startPos, Cesium.Cartesian3.multiplyByScalar(zVec, proj * effArm, new Cesium.Cartesian3()), new Cesium.Cartesian3());
             }
           }
