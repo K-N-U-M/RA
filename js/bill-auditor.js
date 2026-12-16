@@ -816,7 +816,31 @@ Normas estrictas:
     const days = Math.max(parseInt(bill && bill.diasFactura, 10) || 30, 1);
     const factorAnual = 365.0 / days;
     const periodKwh = Math.max(0, parseFloat(bill && bill.consumosKWh && bill.consumosKWh.total) || 0);
-    const extrapolatedKWh = periodKwh > 0 ? Math.round(periodKwh * factorAnual) : 0;
+
+    // Factor estacional según perfil de usuario (residencial vs comercial/oficina vs industrial) y mes de la factura
+    const rawProfile = ((typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.loadProfile) || 'residencial').toLowerCase();
+    const profileKey = rawProfile.includes('indust') ? 'industrial' : ((rawProfile.includes('comerc') || rawProfile.includes('ofic')) ? 'comercial' : 'residencial');
+    const seasonalTable = {
+      residencial: [1.14, 1.08, 0.96, 0.88, 0.86, 0.96, 1.12, 1.14, 0.96, 0.88, 0.98, 1.14],
+      comercial:   [1.04, 1.02, 0.98, 0.95, 0.96, 1.04, 1.08, 0.88, 1.00, 0.98, 1.02, 1.05],
+      industrial:  [1.02, 1.02, 1.03, 1.01, 1.02, 1.03, 1.02, 0.75, 1.02, 1.03, 1.03, 1.02]
+    };
+    const monthNamesShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const profileLabels = { residencial: 'Residencial', comercial: 'Comercial', industrial: 'Industrial' };
+    let monthIdx = new Date().getMonth();
+    const dateStr = (bill && (bill.periodoFin || bill.fechaEmision || bill.periodoInicio)) || '';
+    const isoMatch = String(dateStr).match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+    const esMatch = String(dateStr).match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+    if (isoMatch) {
+      const m = parseInt(isoMatch[2], 10);
+      if (m >= 1 && m <= 12) monthIdx = m - 1;
+    } else if (esMatch) {
+      const m = parseInt(esMatch[2], 10);
+      if (m >= 1 && m <= 12) monthIdx = m - 1;
+    }
+    const seasonalFactor = (seasonalTable[profileKey] && seasonalTable[profileKey][monthIdx]) || 1.0;
+    const extrapolatedLinearKWh = periodKwh > 0 ? Math.round(periodKwh * factorAnual) : 0;
+    const extrapolatedKWh = periodKwh > 0 ? Math.round((periodKwh * factorAnual) / seasonalFactor) : 0;
 
     const rawHist = (bill && Array.isArray(bill.historicoMensualKWh))
       ? bill.historicoMensualKWh.map(v => parseFloat(v)).filter(v => Number.isFinite(v) && v >= 0)
@@ -871,8 +895,10 @@ Normas estrictas:
       formulaText = 'Media anualizada de ' + chartMonthsCount + ' barras: ' + Math.round(chartRawSum).toLocaleString('es-ES') + ' kWh ÷ ' + chartMonthsCount + ' × 12 = ' + chartAnnualKWh.toLocaleString('es-ES') + ' kWh/año.';
     } else if (mode === 'extrapolated' && extrapolatedKWh > 0) {
       annualKWh = extrapolatedKWh;
-      badgeLabel = 'Extrapolado (' + days + 'd)';
-      formulaText = 'Regla de tres del periodo actual: ' + Math.round(periodKwh).toLocaleString('es-ES') + ' kWh ÷ ' + days + ' días × 365 = ' + extrapolatedKWh.toLocaleString('es-ES') + ' kWh/año.';
+      badgeLabel = 'Extrapolado (' + days + 'd · ' + profileLabels[profileKey] + ')';
+      formulaText = 'Ajuste estacional (' + profileLabels[profileKey] + ' · ' + monthNamesShort[monthIdx] + '): ' +
+        Math.round(periodKwh).toLocaleString('es-ES') + ' kWh ÷ ' + days + ' días × 365 ÷ ' +
+        seasonalFactor.toFixed(2).replace('.', ',') + ' = ' + extrapolatedKWh.toLocaleString('es-ES') + ' kWh/año.';
     }
 
     return {
