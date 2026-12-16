@@ -471,9 +471,11 @@ Normas estrictas:
         }
       };
 
-      const models = (window.RA && window.RA.AI && typeof window.RA.AI.discoverModels === 'function')
+      const rawModels = (window.RA && window.RA.AI && typeof window.RA.AI.discoverModels === 'function')
         ? await window.RA.AI.discoverModels(apiKey)
-        : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'];
+        : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.0-flash'];
+      const filteredModels = (Array.isArray(rawModels) ? rawModels : []).filter((m) => !/omni|exp|pro/i.test(String(m)));
+      const models = filteredModels.length > 0 ? filteredModels : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.0-flash'];
       let lastError = null;
 
       for (let mIdx = 0; mIdx < Math.min(models.length, 3); mIdx++) {
