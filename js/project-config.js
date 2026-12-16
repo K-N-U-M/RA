@@ -1821,8 +1821,9 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
   }
   const isFullMLPE = (cfg && cfg.optimizerCoverage === 'full');
   const finalOptimizersCount = (topo === 'optimizer') ? (isFullMLPE ? count : activeOptimizersCount) : 0;
-  const optSpec = (catalog && Array.isArray(catalog.microinverters) && cfg && cfg.selectedOptimizerId)
-    ? catalog.microinverters.find(m => m && m.id === cfg.selectedOptimizerId)
+  const _optCat = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : null;
+  const optSpec = (_optCat && Array.isArray(_optCat.microinverters) && cfg && cfg.selectedOptimizerId)
+    ? _optCat.microinverters.find(m => m && m.id === cfg.selectedOptimizerId)
     : null;
   const optUnitPrice = (optSpec && optSpec.price > 0) ? optSpec.price : 65;
 

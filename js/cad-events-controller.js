@@ -1456,6 +1456,7 @@
       const _prevGizmoMode = universalGizmoState.mode;
       const _gizmoWasDragging = !!universalGizmoState.wasDragging;
       universalGizmoState.active = false;
+      universalGizmoState.pendingShiftClone = null;
       universalGizmoState.mode = null;
       if (scene && scene.screenSpaceCameraController) {
         scene.screenSpaceCameraController.enableRotate = true;
@@ -2009,6 +2010,9 @@
       }, type, Cesium.KeyboardEventModifier.SHIFT);
     }
   });
+  if (typeof window !== 'undefined') {
+    window.addEventListener('blur', function() { window._raShiftKeyDown = false; });
+  }
 
   function projectPointOnSegment2D(px, py, x1, y1, x2, y2) {
     const dx = x2 - x1, dy = y2 - y1;
