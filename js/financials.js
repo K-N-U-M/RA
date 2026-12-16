@@ -1599,7 +1599,8 @@ function wpOpenPricingReviewModal(onConfirm) {
               '<div style="font-size:10px;font-weight:900;color:#57606a;text-transform:uppercase;letter-spacing:0.5px;">' +
                 'Partidas de Coste Directo (Instalación Llave en Mano)' +
               '</div>' +
-              '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" id="btn-add-manual-line-item" style="padding:3px 8px;background:rgba(5,150,105,0.12);border:1px solid rgba(5,150,105,0.45);border-radius:5px;color:#059669;font-size:9.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="Añadir una partida manual personalizada al presupuesto">+ Añadir partida</button>' +
                 '<button type="button" id="btn-ai-survey-pricing" style="padding:3px 8px;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.35);border-radius:5px;color:#7c3aed;font-size:9.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px;" title="Consultar a Google Gemini los precios actuales de mercado en España para estos equipos">' + _mSvg('sparkles', 12, '#7c3aed') + ' Sondeo Precios (IA Gemini)</button>' +
                 '<button type="button" id="btn-reset-pricing-to-design" style="padding:3px 8px;background:rgba(232, 162, 4,0.1);border:1px solid rgba(232, 162, 4,0.35);border-radius:5px;color:#e8a204;font-size:9.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="Recalcular todas las partidas automáticamente a partir del diseño 3D y equipos seleccionados">' + _mSvg('refresh', 12, '#e8a204') + ' Recalcular según diseño</button>' +
               '</div>' +
@@ -1742,6 +1743,7 @@ function wpOpenPricingReviewModal(onConfirm) {
                 '</div>' +
               '</div>' +
             '</div>' +
+            '<div id="pricing-custom-manual-rows" style="display:flex;flex-direction:column;"></div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0 2px 0;border-top:1px solid #dfe3e8;font-size:10.5px;">' +
               '<div style="flex:1;min-width:0;font-weight:800;color:#382a21;text-transform:uppercase;letter-spacing:0.4px;">Subtotal Partidas Base</div>' +
               '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
@@ -2368,6 +2370,131 @@ function wpOpenPricingReviewModal(onConfirm) {
       : (_mSvg('save', 14, '#ffffff') + ' APLICAR PRECIOS &amp; MARGEN');
   }
 
+  if (!Array.isArray(workingCommCfg.customAddons)) workingCommCfg.customAddons = [];
+
+  function renderCustomManualRows() {
+    var box = document.getElementById('pricing-custom-manual-rows');
+    if (!box) return;
+    var list = Array.isArray(workingCommCfg.customAddons) ? workingCommCfg.customAddons : [];
+    if (list.length === 0) {
+      box.innerHTML = '';
+      return;
+    }
+    var mgPctNow = parseFloat(mgInput ? mgInput.value : 20) || 0;
+    box.innerHTML = '';
+    list.forEach(function(item, idx) {
+      if (!item) return;
+      if (item.directCost == null) {
+        item.directCost = Math.round((Number(item.unitPrice) || 0) / (1 + mgPctNow / 100));
+      }
+      var row = document.createElement('div');
+      row.className = 'pricing-custom-manual-row';
+      row.setAttribute('data-custom-idx', String(idx));
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px dashed #cbd5e1;gap:8px;';
+
+      var left = document.createElement('div');
+      left.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:6px;';
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Eliminar esta partida manual';
+      delBtn.style.cssText = 'width:20px;height:20px;flex-shrink:0;border-radius:4px;border:1px solid rgba(220,38,38,0.35);background:rgba(220,38,38,0.08);color:#dc2626;font-size:10px;font-weight:900;cursor:pointer;padding:0;line-height:1;';
+      delBtn.onclick = function() {
+        workingCommCfg.customAddons.splice(idx, 1);
+        renderCustomManualRows();
+        recalculateLive();
+      };
+
+      var nameInp = document.createElement('input');
+      nameInp.type = 'text';
+      nameInp.value = item.name || '';
+      nameInp.placeholder = 'Descripción de la partida manual (ej. Refuerzo cubierta, zanja...)';
+      nameInp.style.cssText = 'flex:1;min-width:120px;padding:4px 7px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#382a21;font-size:10.5px;font-weight:700;outline:none;';
+      nameInp.oninput = function() {
+        item.name = nameInp.value;
+        syncSessionCommercialConfig();
+      };
+
+      var catSel = document.createElement('select');
+      catSel.title = 'Tipo fiscal para cálculo de IVA reducido 10% (tope 40% materiales)';
+      catSel.style.cssText = 'padding:4px 5px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#475569;font-size:9.5px;font-weight:700;outline:none;flex-shrink:0;';
+      catSel.innerHTML = '<option value="service">Servicio / MO</option><option value="material">Material</option>';
+      catSel.value = (item.category === 'material') ? 'material' : 'service';
+      catSel.onchange = function() {
+        item.category = catSel.value;
+        item.isService = (catSel.value === 'service');
+        recalculateLive();
+      };
+
+      left.appendChild(delBtn);
+      left.appendChild(nameInp);
+      left.appendChild(catSel);
+
+      var right = document.createElement('div');
+      right.style.cssText = 'display:flex;align-items:center;gap:12px;flex-shrink:0;';
+
+      var costWrap = document.createElement('div');
+      costWrap.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:4px;width:185px;';
+      var costInp = document.createElement('input');
+      costInp.type = 'number';
+      costInp.min = '0';
+      costInp.max = '500000';
+      costInp.step = '10';
+      costInp.value = String(Number(item.directCost) || 0);
+      costInp.style.cssText = 'width:90px;padding:4px 6px;background:#ffffff;border:1px solid #dfe3e8;border-radius:6px;color:#382a21;font-size:11px;font-weight:700;text-align:right;';
+      costInp.oninput = function() {
+        item.directCost = Math.max(0, parseFloat(costInp.value) || 0);
+        recalculateLive();
+      };
+      var eurLbl = document.createElement('span');
+      eurLbl.textContent = '€';
+      eurLbl.style.cssText = 'font-size:10px;color:#57606a;';
+      costWrap.appendChild(costInp);
+      costWrap.appendChild(eurLbl);
+
+      var pvpWrap = document.createElement('div');
+      pvpWrap.style.cssText = 'width:105px;text-align:right;';
+      var pvpSpan = document.createElement('span');
+      pvpSpan.className = 'pricing-custom-pvp';
+      pvpSpan.style.cssText = 'font-size:11.5px;font-weight:900;color:#059669;';
+      pvpSpan.textContent = Math.round((Number(item.directCost) || 0) * (1 + mgPctNow / 100)).toLocaleString('es-ES') + ' €';
+      pvpWrap.appendChild(pvpSpan);
+
+      right.appendChild(costWrap);
+      right.appendChild(pvpWrap);
+
+      row.appendChild(left);
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  var btnAddManual = document.getElementById('btn-add-manual-line-item');
+  if (btnAddManual) {
+    btnAddManual.onclick = function() {
+      if (!Array.isArray(workingCommCfg.customAddons)) workingCommCfg.customAddons = [];
+      workingCommCfg.customAddons.push({
+        id: 'custom_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        enabled: true,
+        category: 'service',
+        isService: true,
+        name: 'Partida adicional personalizada',
+        qty: 1,
+        directCost: 250,
+        unitPrice: 250
+      });
+      renderCustomManualRows();
+      recalculateLive();
+      var rowsBox = document.getElementById('pricing-custom-manual-rows');
+      if (rowsBox) {
+        var lastTextInp = rowsBox.querySelector('.pricing-custom-manual-row:last-child input[type="text"]');
+        if (lastTextInp) { lastTextInp.focus(); lastTextInp.select(); }
+      }
+    };
+  }
+  renderCustomManualRows();
+
   function recalculateLive() {
     syncSessionCommercialConfig();
 
@@ -2506,16 +2633,37 @@ function wpOpenPricingReviewModal(onConfirm) {
     _setPvpTxt('pricing-row-mo-pvp', pvpMo);
     _setPvpTxt('pricing-row-leg-pvp', pvpLeg);
     _setPvpTxt('pricing-row-wind-pvp', pvpWind);
-    _setPvpTxt('pricing-col-cost-total', directCost);
-    _setPvpTxt('pricing-col-pvp-total', baseEquipPvpTotal);
+    // Sincronizar partidas manuales personalizadas (Coste Directo + Margen -> PVP)
+    var customDirectTotal = 0;
+    var customPvpTotal = 0;
+    var customRowsDom = document.querySelectorAll('#pricing-custom-manual-rows .pricing-custom-manual-row');
+    (workingCommCfg.customAddons || []).forEach(function(ca, cIdx) {
+      if (!ca) return;
+      ca.enabled = true;
+      ca.qty = Number(ca.qty) || 1;
+      var cDir = Math.max(0, Number(ca.directCost != null ? ca.directCost : ca.unitPrice) || 0);
+      var cPvp = Math.round(cDir * (1 + mgPct / 100));
+      ca.directCost = cDir;
+      ca.unitPrice = cPvp;
+      customDirectTotal += cDir * ca.qty;
+      customPvpTotal += cPvp * ca.qty;
+      if (customRowsDom[cIdx]) {
+        var pSp = customRowsDom[cIdx].querySelector('.pricing-custom-pvp');
+        if (pSp) pSp.textContent = (cPvp * ca.qty).toLocaleString('es-ES') + ' €';
+      }
+    });
 
-    // Sumar Add-ons activos
+    _setPvpTxt('pricing-col-cost-total', directCost + customDirectTotal);
+    _setPvpTxt('pricing-col-pvp-total', baseEquipPvpTotal + customPvpTotal);
+
+    // Sumar Add-ons activos (catálogo + partidas manuales personalizadas)
     var addonsCost = 0;
     (workingCommCfg.addons || []).forEach(function(a) {
       if (a && a.enabled) {
         addonsCost += (Number(a.qty) || 1) * (Number(a.unitPrice) || 0);
       }
     });
+    addonsCost += customPvpTotal;
 
     var subtotalPreDiscount = directCost + marginEur + addonsCost;
 
