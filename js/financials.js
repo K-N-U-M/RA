@@ -2727,45 +2727,54 @@ function wpOpenPricingReviewModal(onConfirm) {
           '  "resumen": "Breve explicacion de 2 lineas sobre la tendencia de precios en Espana."\n' +
           '}';
 
-        // 1. Descubrir modelos activos admitidos por la API Key del usuario o usar fallback ordenado
-        var modelsToTry = [];
+        // 1. Usar exactamente el mismo motor de descubrimiento y filtrado Gemini Flash que la auditoría de facturas
+        var rawModels = [];
         try {
-          if (!window.RAEquipmentAIImporter && window.RALazyLoader && typeof window.RALazyLoader.loadEquipmentAIImporter === 'function') {
-            await window.RALazyLoader.loadEquipmentAIImporter();
-          }
-          if (window.RAEquipmentAIImporter && typeof window.RAEquipmentAIImporter.discoverAvailableModels === 'function') {
-            modelsToTry = await window.RAEquipmentAIImporter.discoverAvailableModels(apiKey);
+          if (window.RA && window.RA.AI && typeof window.RA.AI.discoverModels === 'function') {
+            rawModels = await window.RA.AI.discoverModels(apiKey);
           }
         } catch(eDisc) {}
-
-        if (!modelsToTry || modelsToTry.length === 0) {
-          modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.0-flash-exp'];
-        }
+        var filteredModels = (Array.isArray(rawModels) ? rawModels : []).filter(function(m) {
+          return !/omni|exp|pro/i.test(String(m));
+        });
+        var modelsToTry = filteredModels.length > 0
+          ? filteredModels
+          : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
         var jsonResult = null;
         var lastHttpError = null;
         var lastRawText = '';
+        var maxTries = Math.min(modelsToTry.length, 3);
 
-        for (var mi = 0; mi < modelsToTry.length; mi++) {
+        for (var mi = 0; mi < maxTries; mi++) {
           var modelName = modelsToTry[mi];
           var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent';
-          
-          var resp = await _aiFetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.2,
-                maxOutputTokens: 900,
-                responseMimeType: 'application/json'
-              }
-            })
-          }, 30000, apiKey);
+
+          var resp;
+          try {
+            resp = await _aiFetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                generationConfig: {
+                  temperature: 0.2,
+                  maxOutputTokens: 900,
+                  responseMimeType: 'application/json'
+                }
+              })
+            }, 45000, apiKey);
+          } catch (eNet) {
+            lastHttpError = (eNet && eNet.message) ? eNet.message : 'Error de red';
+            continue;
+          }
 
           if (!resp.ok) {
             var errData = await resp.json().catch(function() { return {}; });
             lastHttpError = (errData && errData.error && errData.error.message) ? errData.error.message : ('HTTP ' + resp.status + ' (' + modelName + ')');
+            if ((resp.status === 429 || resp.status === 503) && mi < maxTries - 1) {
+              await new Promise(function(r) { setTimeout(r, 2500); });
+            }
             continue;
           }
 
