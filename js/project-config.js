@@ -1611,6 +1611,14 @@ function wpComputeAutoSizing(forcedCount) {
       }
     }
 
+    if (Array.isArray(targetPanels) && targetPanels.length > 0 && _pfAutoBreak && _pfAutoBreak.isHybridMixed) {
+      const microRoofSet = new Set(_pfAutoBreak.byRoof.filter(r => r.effectiveTopo === 'microinverter').map(r => r.roofIndex));
+      targetPanels = targetPanels.filter(p => {
+        const pIdx = (typeof p.polyIdx === 'number') ? p.polyIdx : p.roofIndex;
+        return !microRoofSet.has(pIdx);
+      });
+    }
+
     if (Array.isArray(targetPanels) && targetPanels.length > 0) {
       const stringsMap = new Map();
       targetPanels.forEach(p => {
@@ -3460,16 +3468,23 @@ function wpRenderStep4RoofScopeUI() {
         });
       }
 
-      // Solo si el usuario ha configurado explícitamente cobertura total 100% (ej. SolarEdge)
-      const isFullRoofMLPE = (poly && poly.optimizerCoverage === 'full') || (window.solarProjectConfig && window.solarProjectConfig.optimizerCoverage === 'full');
+      // Respetar prioridad de cobertura del faldón sobre la global (Selectivo en faldón prevalece sobre 100% global)
+      const effRoofCov = (poly && poly.optimizerCoverage) ? poly.optimizerCoverage : ((window.solarProjectConfig && window.solarProjectConfig.optimizerCoverage) || 'selective');
+      const isFullRoofMLPE = (effRoofCov === 'full');
       if (topo === 'optimizer' && isFullRoofMLPE && nPanels > 0) {
         faldonOptCount = nPanels;
       }
 
+      const _pfAll = (typeof window.wpGetPerFaldonElectronicsBreakdown === 'function') ? window.wpGetPerFaldonElectronicsBreakdown() : null;
+      const _pfRoof = (_pfAll && Array.isArray(_pfAll.byRoof)) ? _pfAll.byRoof.find(x => x.roofIndex === idx) : null;
+      const _optModelLabel = (_pfRoof && _pfRoof.optimizerSpec)
+        ? (((_pfRoof.optimizerSpec.brand || '') + ' ' + (_pfRoof.optimizerSpec.model || '')).trim())
+        : 'Optimizadores DC';
+
       let optimizerDetailBadge = '';
       if (topo === 'optimizer') {
         if (faldonOptCount > 0) {
-          topoBadge = '⚙️ Inversor + MLPE';
+          topoBadge = '⚙️ ' + _optModelLabel;
           topoColor = '#F59E0B';
           const isSelective = faldonOptCount < nPanels;
           const optPercent = nPanels > 0 ? Math.round((faldonOptCount / nPanels) * 100) : 0;
@@ -3478,11 +3493,11 @@ function wpRenderStep4RoofScopeUI() {
             : `MPPT ${idx + 1} · Cobertura Total MLPE (${faldonOptCount} optimizadores)`;
           
           optimizerDetailBadge = `
-            <div style="margin-top:4px;padding:3px 6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;">
-              <span style="color:#FBBF24;font-weight:700;display:flex;align-items:center;gap:3px;">
-                <i data-lucide="settings" class="icon-sm"></i> ${faldonOptCount} Optimizadores selectivos
+            <div style="margin-top:4px;padding:3px 6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;gap:6px;">
+              <span style="color:#FBBF24;font-weight:700;display:flex;align-items:center;gap:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <i data-lucide="settings" class="icon-sm"></i> ${faldonOptCount}× ${_optModelLabel}
               </span>
-              <span style="color:#CBD5E1;background:rgba(0,0,0,0.4);padding:1px 4px;border-radius:3px;">
+              <span style="color:#CBD5E1;background:rgba(0,0,0,0.4);padding:1px 4px;border-radius:3px;flex-shrink:0;">
                 ${isSelective ? `${faldonOptCount} en sombra · ${nPanels - faldonOptCount} string limpio` : '100% faldón protegido'}
               </span>
             </div>

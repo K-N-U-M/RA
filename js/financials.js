@@ -5755,26 +5755,42 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             </div>
           </div>
 
-          <!-- 2. Inversor / Microinversores (según Topología SSOT) -->
-          <div class="tech-card">
+          <!-- 2. Inversor / Microinversores (según Topología SSOT y overrides por faldón) -->
+          ${(() => {
+            const _pfInvB = (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+              ? window.wpGetPerFaldonElectronicsBreakdown()
+              : null;
+            const _allRoofsMicro = !!(_pfInvB && _pfInvB.hasOverrides && _pfInvB.stringPanelsCount === 0 && _pfInvB.totalMicrosCount > 0);
+            const _showAsMicro = (_eqp.topology === 'microinverter') || _allRoofsMicro;
+            const _microCardTitle = _allRoofsMicro
+              ? (_pfInvB.microsByModel.length > 1 ? ('Microinversores Multi-Modelo (' + _pfInvB.microsByModel.length + ' tipos)') : (_pfInvB.microsByModel[0] ? _pfInvB.microsByModel[0].fullName : 'Microinversores AC'))
+              : (_eqp.microName || _eqp.invName);
+            const _microCardSub = _allRoofsMicro
+              ? _pfInvB.microsByModel.map(mi => mi.count + '× ' + mi.fullName + ' (' + mi.roofs.join(', ') + ')').join(' · ')
+              : 'Conversión descentralizada AC a nivel de panel · MPPT individual';
+            const _microCardBadge = _allRoofsMicro
+              ? (_pfInvB.totalMicrosCount + ' uds · ' + _pfInvB.totalMicroAcKw.toFixed(1) + ' kW AC')
+              : (_eqp.microCount + ' uds · ' + _eqp.totalMicroKw.toFixed(1) + ' kW AC');
+            return `<div class="tech-card">
             <div class="tech-icon-box">
               ${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render('inverter', pal.primary, 52) : '')}
             </div>
             <div class="tech-info">
-              <div class="tech-label">${_eqp.topology === 'microinverter' ? 'SISTEMA DE MICROINVERSORES' : 'INVERSOR DE RED'}</div>
-              <div class="tech-name" title="${_eqp.topology === 'microinverter' ? (_eqp.microName || _eqp.invName) : _eqp.invName}">${_eqp.topology === 'microinverter' ? (_eqp.microName || _eqp.invName) : _eqp.invName}</div>
-              <div class="tech-sub">${_eqp.topology === 'microinverter'
-                ? 'Conversión descentralizada AC a nivel de panel · MPPT individual'
-                : (_eqp.invCount > 1 
+              <div class="tech-label">${_showAsMicro ? 'SISTEMA DE MICROINVERSORES' : 'INVERSOR DE RED'}</div>
+              <div class="tech-name" title="${_escProp(_showAsMicro ? _microCardTitle : _eqp.invName)}">${_escProp(_showAsMicro ? _microCardTitle : _eqp.invName)}</div>
+              <div class="tech-sub">${_showAsMicro
+                ? _escProp(_microCardSub)
+                : (_eqp.invCount > 1
                     ? (_eqp.invCount + '× ' + _eqp.invKw + ' kW (' + _eqp.totalAcKw.toFixed(1) + ' kW AC total) · ' + _eqp.totalMPPTs + ' MPPT · Conversión de Alta Eficiencia')
                     : 'Conversión DC/AC de Alta Eficiencia + Smart Meter')}</div>
             </div>
             <div class="tech-badge">
-              ${_eqp.topology === 'microinverter'
-                ? (_eqp.microCount + ' uds · ' + _eqp.totalMicroKw.toFixed(1) + ' kW AC')
+              ${_showAsMicro
+                ? _microCardBadge
                 : (_eqp.invCount + ' ud' + (_eqp.invCount > 1 ? 's' : '') + ' · ' + _eqp.totalAcKw.toFixed(1) + ' kW AC')}
             </div>
-          </div>
+          </div>`;
+          })()}
 
           <!-- 3. Almacenamiento -->
           <div class="tech-card">
