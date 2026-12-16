@@ -2253,6 +2253,12 @@ Normas estrictas:
     // Volcar datos reales del titular/cliente y consumos mensuales a documentación y configuración SSOT
     _syncBillClientToDocFields(bill, true);
     _syncMonthlyConsumptionSSOT(bill, comp);
+    if (typeof window.wpPopulateStep3BillFromSSOT === 'function') {
+      window.wpPopulateStep3BillFromSSOT();
+    }
+    if (typeof window.wpUpdateCommercialPathsUI === 'function') {
+      window.wpUpdateCommercialPathsUI();
+    }
 
     if (typeof window.renderSolarBarChart === 'function' && Array.isArray(window.lastMonthlyYields)) {
       window.renderSolarBarChart(window.lastMonthlyYields);
