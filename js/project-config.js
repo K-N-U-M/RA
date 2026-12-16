@@ -1667,11 +1667,16 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
     const panelsPerInv = Math.ceil(count / Math.max(1, invCount));
     const totalMppts = (inv.mppt || 2) * invCount;
     let warningHtml = '';
-    const maxTotalInput = (maxKwInput || 6.5) * invCount;
+    const softMaxTotalInput = (maxKwInput || 6.5) * invCount;
+    const unitHardMaxKw = Number(inv.maxDcKw || inv.pDcMaxKw || inv.maxPvKw || ((inv.kw || 5.0) * 1.50));
+    const hardMaxTotalInput = Math.max(softMaxTotalInput, unitHardMaxKw * invCount);
     const currentRatioPct = (totalKwp / (invCount * (inv.kw || 5.0))) * 100;
-    if (totalKwp > maxTotalInput) {
-      warningHtml = '<br><span style="color:var(--rose-400);font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> PELIGRO REBT/IEC: Sobrecarga DC/AC (' + totalKwp.toFixed(2) + ' kWp &gt; ' + maxTotalInput.toFixed(2) + ' kW máx). ¡Añada inversores!</span>';
+    if (totalKwp > hardMaxTotalInput) {
+      warningHtml = '<br><span style="color:var(--rose-400);font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> PELIGRO REBT/IEC: Sobrecarga DC/AC (' + totalKwp.toFixed(2) + ' kWp &gt; ' + hardMaxTotalInput.toFixed(2) + ' kW máx). ¡Añada inversores!</span>';
       if (inputInv) { inputInv.style.borderColor = 'var(--rose-500)'; inputInv.style.color = 'var(--rose-400)'; }
+    } else if (totalKwp > softMaxTotalInput) {
+      warningHtml = '<br><span style="color:#F59E0B;font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="info" class="icon-sm"></i> Ratio DC/AC al ' + currentRatioPct.toFixed(0) + '%: posible recorte puntual en pico, sin riesgo (límite ficha: ' + hardMaxTotalInput.toFixed(1) + ' kWp).</span>';
+      if (inputInv) { inputInv.style.borderColor = '#F59E0B'; inputInv.style.color = '#FBBF24'; }
     } else if (currentRatioPct < 75.0 && invCount > 1) {
       warningHtml = '<br><span style="color:#F59E0B;font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> INVERSOR SOBREDIMENSIONADO: Ratio DC/AC (' + currentRatioPct.toFixed(1) + '% &lt; 75%). Reduzca unidades o elija inversores de menor potencia unitaria (ej. 5 kW).</span>';
       if (inputInv) { inputInv.style.borderColor = '#F59E0B'; inputInv.style.color = '#FBBF24'; }
