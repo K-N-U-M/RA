@@ -2387,13 +2387,25 @@ function wpOpenPricingReviewModal(onConfirm) {
       if (item.directCost == null) {
         item.directCost = Math.round((Number(item.unitPrice) || 0) / (1 + mgPctNow / 100));
       }
+      var isRowEnabled = (item.enabled !== false);
       var row = document.createElement('div');
       row.className = 'pricing-custom-manual-row';
       row.setAttribute('data-custom-idx', String(idx));
-      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px dashed #cbd5e1;gap:8px;';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px dashed #cbd5e1;gap:8px;' + (isRowEnabled ? '' : 'opacity:0.5;');
 
       var left = document.createElement('div');
       left.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:6px;';
+
+      var chkEnable = document.createElement('input');
+      chkEnable.type = 'checkbox';
+      chkEnable.checked = isRowEnabled;
+      chkEnable.title = 'Incluir o excluir esta partida del presupuesto';
+      chkEnable.style.cssText = 'width:14px;height:14px;flex-shrink:0;accent-color:#10b981;cursor:pointer;margin:0;';
+      chkEnable.onchange = function() {
+        item.enabled = !!chkEnable.checked;
+        row.style.opacity = item.enabled ? '1' : '0.5';
+        recalculateLive();
+      };
 
       var delBtn = document.createElement('button');
       delBtn.type = 'button';
@@ -2427,6 +2439,7 @@ function wpOpenPricingReviewModal(onConfirm) {
         recalculateLive();
       };
 
+      left.appendChild(chkEnable);
       left.appendChild(delBtn);
       left.appendChild(nameInp);
       left.appendChild(catSel);
@@ -2639,32 +2652,36 @@ function wpOpenPricingReviewModal(onConfirm) {
     var customRowsDom = document.querySelectorAll('#pricing-custom-manual-rows .pricing-custom-manual-row');
     (workingCommCfg.customAddons || []).forEach(function(ca, cIdx) {
       if (!ca) return;
-      ca.enabled = true;
+      var isCaEnabled = (ca.enabled !== false);
+      ca.enabled = isCaEnabled;
       ca.qty = Number(ca.qty) || 1;
       var cDir = Math.max(0, Number(ca.directCost != null ? ca.directCost : ca.unitPrice) || 0);
       var cPvp = Math.round(cDir * (1 + mgPct / 100));
       ca.directCost = cDir;
       ca.unitPrice = cPvp;
-      customDirectTotal += cDir * ca.qty;
-      customPvpTotal += cPvp * ca.qty;
+      if (isCaEnabled) {
+        customDirectTotal += cDir * ca.qty;
+        customPvpTotal += cPvp * ca.qty;
+      }
       if (customRowsDom[cIdx]) {
         var pSp = customRowsDom[cIdx].querySelector('.pricing-custom-pvp');
-        if (pSp) pSp.textContent = (cPvp * ca.qty).toLocaleString('es-ES') + ' €';
+        if (pSp) pSp.textContent = (isCaEnabled ? (cPvp * ca.qty) : 0).toLocaleString('es-ES') + ' €';
       }
     });
 
+    var customMarginTotal = customPvpTotal - customDirectTotal;
     _setPvpTxt('pricing-col-cost-total', directCost + customDirectTotal);
     _setPvpTxt('pricing-col-pvp-total', baseEquipPvpTotal + customPvpTotal);
     syncSessionCommercialConfig();
 
-    // Sumar Add-ons activos (catálogo + partidas manuales personalizadas)
-    var addonsCost = 0;
+    // Sumar Add-ons de catálogo activos
+    var catalogAddonsCost = 0;
     (workingCommCfg.addons || []).forEach(function(a) {
       if (a && a.enabled) {
-        addonsCost += (Number(a.qty) || 1) * (Number(a.unitPrice) || 0);
+        catalogAddonsCost += (Number(a.qty) || 1) * (Number(a.unitPrice) || 0);
       }
     });
-    addonsCost += customPvpTotal;
+    var addonsCost = catalogAddonsCost + customPvpTotal;
 
     var subtotalPreDiscount = directCost + marginEur + addonsCost;
 
@@ -2733,13 +2750,13 @@ function wpOpenPricingReviewModal(onConfirm) {
     var tTachadoEl = document.getElementById('pricing-preview-total-tachado');
     var tEl = document.getElementById('pricing-preview-total');
 
-    if (dEl) dEl.textContent = Math.round(directCost).toLocaleString('es-ES') + ' €';
-    if (mEl) mEl.textContent = '+' + Math.round(marginEur).toLocaleString('es-ES') + ' € (' + mgPct + '%)';
+    if (dEl) dEl.textContent = Math.round(directCost + customDirectTotal).toLocaleString('es-ES') + ' €';
+    if (mEl) mEl.textContent = '+' + Math.round(marginEur + customMarginTotal).toLocaleString('es-ES') + ' € (' + mgPct + '%)';
 
     if (aRow && aEl) {
-      if (addonsCost > 0) {
+      if (catalogAddonsCost > 0) {
         aRow.style.display = 'flex';
-        aEl.textContent = '+' + Math.round(addonsCost).toLocaleString('es-ES') + ' €';
+        aEl.textContent = '+' + Math.round(catalogAddonsCost).toLocaleString('es-ES') + ' €';
       } else {
         aRow.style.display = 'none';
       }

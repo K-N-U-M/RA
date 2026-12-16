@@ -1743,11 +1743,12 @@ function generatePresupuesto(skipPricingModal, opt) {
   const allAddons = commCfg ? (commCfg.addons || []).concat(commCfg.customAddons || []) : [];
   const activeAddons = allAddons.filter(a => a && a.enabled);
   if (activeAddons.length > 0) {
+    const _escExtName = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     caps.push({
       titulo: 'CAP. EXT — EQUIPAMIENTO Y SERVICIOS ADICIONALES (EXTRAS)',
       items: activeAddons.map((ad, idx) => ({
         ref: 'EXT.' + (idx + 1),
-        desc: ad.name,
+        desc: _escExtName(ad.name),
         ud: 'ud',
         q: Number(ad.qty) || 1,
         pu: Number(ad.unitPrice) || 0
