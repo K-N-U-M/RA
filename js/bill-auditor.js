@@ -391,8 +391,8 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido con la siguiente estructura exact
   "distribuidora": "Nombre de la distribuidora (i-DE, E-Distribución, UFD, E-Redes, etc.) o null",
   "comercializadora": "Nombre comercial de la comercializadora (Iberdrola, Endesa, Naturgy, TotalEnergies, Repsol, Octopus, Curenergía, etc.)",
   "tarifaAcceso": "2.0TD",
-  "titularNombre": null,
-  "titularNIF": null,
+  "titularNombre": "Nombre completo o razón social del titular si figura en la factura",
+  "titularNIF": "NIF/CIF del titular si figura en la factura",
   "direccionSuministro": null,
   "codigoPostal": "Código postal de 5 dígitos o null (solo para radiación solar de zona)",
   "municipio": "Municipio/localidad o null",
@@ -674,8 +674,12 @@ Normas estrictas:
         annualSourceMode: initialSourceMode,
         diagnosticoIA: d.diagnosticoIA || null,
         titular: {
-          nombre: d.titularNombre ? String(d.titularNombre).trim() : null,
-          nif: d.titularNIF ? String(d.titularNIF).replace(/\s+/g, '').toUpperCase() : null,
+          nombre: (d.titularNombre || (d.titular && d.titular.nombre) || d.nombreTitular || d.cliente)
+            ? String(d.titularNombre || (d.titular && d.titular.nombre) || d.nombreTitular || d.cliente).trim()
+            : null,
+          nif: (d.titularNIF || (d.titular && d.titular.nif))
+            ? String(d.titularNIF || (d.titular && d.titular.nif)).replace(/\s+/g, '').toUpperCase()
+            : null,
           direccion: d.direccionSuministro ? String(d.direccionSuministro).trim() : null,
           cp: d.codigoPostal ? String(d.codigoPostal).trim() : null,
           municipio: d.municipio ? String(d.municipio).trim() : null,
