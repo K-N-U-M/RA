@@ -2339,6 +2339,14 @@ function step4UpdateObjective() {
     roofPanelsCache.sig = "";
     roofPanelsCache.data = null;
   }
+  if (typeof WP !== 'undefined' && WP && Array.isArray(WP.polylines)) {
+    WP.polylines.forEach(pl => {
+      if (pl) {
+        pl._calcSig = null;
+        pl._geometryDirty = true;
+      }
+    });
+  }
   if (typeof wpFastRenderSimulatedPanels === 'function') {
     wpFastRenderSimulatedPanels();
   } else if (typeof step5RegenerateLayout === 'function') {
