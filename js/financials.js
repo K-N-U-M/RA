@@ -1185,6 +1185,7 @@ var RAPricing = {
       { id: 'smart_meter',    enabled: false, category: 'material', name: 'Vatímetro Inteligente (Smart Meter) + Toroidales de Medida', qty: 1, unitPrice: 220 },
       { id: 'crane_lift',     enabled: false, category: 'service',  name: 'Medios de Elevación / Camión Pluma con Cesta a Cubierta',  qty: 1, unitPrice: 480 },
       { id: 'extended_ac',    enabled: false, category: 'material', name: 'Tirada Extra de Acometida AC (>15m) en Tubo Libre Halógenos', qty: 1, unitPrice: 350 },
+      { id: 'phase_upgrade_3f', enabled: false, category: 'service', name: 'Adecuación de Suministro Monofásico a Trifásico (400 V): Derivación, CGMP y CIE', qty: 1, unitPrice: 1150 },
       { id: 'bat_protection', enabled: false, category: 'material', name: 'Armario Rack + Cuadro Seccionamiento y Fusibles DC Batería', qty: 1, unitPrice: 280 },
       { id: 'roof_sealing',   enabled: false, category: 'material', name: 'Kit Sellado Estanco Cubierta, Taco Químico y Juntas EPDM', qty: 1, unitPrice: 160 },
       { id: 'municipal_tax',  enabled: false, category: 'service',  name: 'Suplemento Tasas Municipales / ICIO Extraordinario (ajuste ordenanza)',  qty: 1, unitPrice: 450 },
@@ -2276,15 +2277,19 @@ function wpOpenPricingReviewModal(onConfirm) {
       var chip = document.createElement('button');
       chip.type = 'button';
       chip.setAttribute('data-addon-id', addon.id || idx);
+      var _phaseUpgNeeded = (addon.id === 'phase_upgrade_3f' && typeof window.wpDetectSingleToThreePhaseUpgrade === 'function' && window.wpDetectSingleToThreePhaseUpgrade().needed);
       chip.style.cssText = 'padding:4px 8px;border-radius:6px;font-size:9.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all 0.15s ease;' +
         (isAct
           ? 'background:rgba(56,189,248,0.22);border:1px solid #38BDF8;color:#E0F2FE;box-shadow:0 0 8px rgba(56,189,248,0.25);'
-          : 'background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;');
+          : (_phaseUpgNeeded
+            ? 'background:rgba(245,158,11,0.18);border:1px solid #F59E0B;color:#FDE68A;box-shadow:0 0 8px rgba(245,158,11,0.22);'
+            : 'background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;'));
 
       var shortName = addon.name;
       if (addon.id === 'smart_meter') shortName = _mSvg('chart', 11, 'currentColor') + ' Smart Meter (+220€)';
       else if (addon.id === 'crane_lift') shortName = _mSvg('wrench', 11, 'currentColor') + ' Camión Pluma (+480€)';
       else if (addon.id === 'extended_ac') shortName = _mSvg('plug', 11, 'currentColor') + ' Acometida AC >15m (+350€)';
+      else if (addon.id === 'phase_upgrade_3f') shortName = _mSvg('bolt', 11, 'currentColor') + ' Cambio a Trifásica 400V (+' + Math.round(price) + '€)' + (_phaseUpgNeeded && !isAct ? ' · Recomendado' : '');
       else if (addon.id === 'bat_protection') shortName = _mSvg('shield', 11, 'currentColor') + ' Rack & Protec. DC (+280€)';
       else if (addon.id === 'roof_sealing') shortName = _mSvg('flask', 11, 'currentColor') + ' Sellado Químico (+160€)';
       else if (addon.id === 'municipal_tax') shortName = _mSvg('landmark', 11, 'currentColor') + ' Suplemento ICIO / Tasas (+450€)';
@@ -6093,6 +6098,20 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           <strong style="color:#0f172a;">Metodología de cálculo contrastada:</strong>
           La fila de auditoría computa el impacto real sobre la factura mensual del cliente incluyendo el término fijo de potencia contratada, alquiler de contador e impuestos específicos (Impuesto Eléctrico e IVA). El modelo energético cuantifica la valorización directa de los kWh autogenerados y consumidos. Ambas magnitudes demuestran una reducción drástica del coste energético neto desde el primer mes de puesta en marcha.
         </div>
+        ${(function() {
+          var upg = (typeof window.wpDetectSingleToThreePhaseUpgrade === 'function') ? window.wpDetectSingleToThreePhaseUpgrade() : null;
+          if (!upg || !upg.needed) return '';
+          var comm = (typeof RAPricing !== 'undefined' && typeof RAPricing.getCommercialConfig === 'function') ? RAPricing.getCommercialConfig() : null;
+          var hasPhaseAddon = !!(comm && Array.isArray(comm.addons) && comm.addons.some(function(a) { return a && a.id === 'phase_upgrade_3f' && a.enabled; }));
+          var statusText = hasPhaseAddon
+            ? 'La adecuación eléctrica interior (derivación individual, cuadro general y nuevo CIE trifásico) <strong>está incluida como partida específica</strong> en esta propuesta.'
+            : 'La adecuación eléctrica interior (derivación individual, cuadro general y nuevo CIE trifásico) <strong>no está incluida</strong> en el importe base y se presupuestará aparte salvo confirmación expresa.';
+          return '<div style="background:#fffbeb;border:1px solid #f59e0b;border-left:4px solid #d97706;border-radius:4px;padding:10px 14px;margin-top:10px;font-size:9.5px;color:#78350f;line-height:1.5;">' +
+            '<strong style="color:#92400e;">⚡ Nota técnica — Cambio de suministro monofásico (' + _escProp(upg.billTariff) + ') a trifásico (400 V):</strong> ' +
+            'La factura auditada corresponde a un suministro monofásico (' + upg.potP1 + ' kW), mientras que la instalación solar diseñada opera en trifásica (400 V). ' + statusText + ' ' +
+            'Las tasas reguladas de la compañía distribuidora (derechos de extensión, acceso, enganche y verificación, así como el eventual cambio a tarifa 3.0TD si se superan los 15 kW contratados) corren a cargo del titular del suministro.' +
+          '</div>';
+        })()}
       </div>
 
       <!-- PIE DE HOJA AUDITORÍA FACTURA -->

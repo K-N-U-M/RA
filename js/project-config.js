@@ -523,8 +523,50 @@ function wpSyncGridSupplyUI(totalKwp) {
       noticeEl.style.color = '#34D399';
       noticeEl.innerHTML = '<span style="font-size:12px;">⚡</span> <span><strong>Trifásica (400 V):</strong> Activa para ' + kwp.toFixed(1) + ' kWp / ' + currentAcKw.toFixed(1) + ' kW AC (desequilibrio entre fases ≤ 5 kW).</span>';
     }
+
+    // Cruce con factura auditada: avisar si la factura es monofásica (2.0TD) y el diseño es trifásico (400 V)
+    const upg = (typeof window.wpDetectSingleToThreePhaseUpgrade === 'function') ? window.wpDetectSingleToThreePhaseUpgrade() : null;
+    if (upg && upg.needed) {
+      noticeEl.style.display = 'flex';
+      noticeEl.style.flexDirection = 'column';
+      noticeEl.style.alignItems = 'stretch';
+      noticeEl.style.gap = '5px';
+      noticeEl.style.background = 'rgba(245, 158, 11, 0.14)';
+      noticeEl.style.border = '1px solid rgba(245, 158, 11, 0.45)';
+      noticeEl.style.color = '#FCD34D';
+      noticeEl.innerHTML +=
+        '<div style="margin-top:2px;padding-top:5px;border-top:1px dashed rgba(245,158,11,0.35);font-size:9.5px;color:#FDE68A;line-height:1.35;">' +
+          '<strong>⚠️ Cambio de monofásica a trifásica requerido:</strong> La factura auditada es <b>' + upg.billTariff + '</b> (' + upg.potP1 + ' kW monofásica), pero esta instalación funciona en <b>trifásica (400 V)</b>. Conlleva adecuación de derivación/CGMP, nuevo CIE y trámite con distribuidora.' +
+          '<div style="margin-top:4px;"><button type="button" onclick="if(typeof wpOpenPricingReviewModal===\'function\') wpOpenPricingReviewModal();" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(245,158,11,0.55);background:rgba(15,23,42,0.65);color:#FBBF24;">⚡ Incluir partida en presupuesto</button></div>' +
+        '</div>';
+    } else {
+      noticeEl.style.flexDirection = 'row';
+    }
   }
 }
+
+function wpDetectSingleToThreePhaseUpgrade() {
+  const cfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : null;
+  const ba = (typeof window !== 'undefined' && window.RA && window.RA.billAuditor) ? window.RA.billAuditor : null;
+  const bill = ba && ba.currentBill ? ba.currentBill : null;
+  const comp = ba && ba.comparison ? ba.comparison : null;
+  if (!cfg || !bill) return { needed: false };
+
+  const isDesignThreePhase = (cfg.gridSupply === 'three_phase');
+  if (!isDesignThreePhase) return { needed: false };
+
+  const tariff = String(bill.tarifaAcceso || '2.0TD').trim().toUpperCase();
+  const potP1 = Number(bill.potenciaP1 || (comp && comp.potenciaContratadaP1) || 4.6) || 4.6;
+  const isBillSinglePhase = tariff.startsWith('2.0') && potP1 <= 15;
+  if (!isBillSinglePhase) return { needed: false };
+
+  return {
+    needed: true,
+    billTariff: tariff,
+    potP1: Number(potP1.toFixed(2))
+  };
+}
+window.wpDetectSingleToThreePhaseUpgrade = wpDetectSingleToThreePhaseUpgrade;
 window.wpSyncGridSupplyUI = wpSyncGridSupplyUI;
 
 function wpSetGridSupply(supply, manual = true) {

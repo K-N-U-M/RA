@@ -2285,6 +2285,9 @@ Normas estrictas:
     if (typeof window.wpUpdateCommercialPathsUI === 'function') {
       window.wpUpdateCommercialPathsUI();
     }
+    if (typeof window.wpSyncGridSupplyUI === 'function') {
+      window.wpSyncGridSupplyUI();
+    }
 
     if (typeof window.renderSolarBarChart === 'function' && Array.isArray(window.lastMonthlyYields)) {
       window.renderSolarBarChart(window.lastMonthlyYields);
