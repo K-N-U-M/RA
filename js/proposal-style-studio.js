@@ -876,6 +876,156 @@
     return true;
   }
 
+  function exportActiveStyleProfile(options) {
+    var st = loadState();
+    var includeLogo = Boolean(options && options.includeLogo);
+    var activePreset = BUILTIN_PRESETS[st.activePresetId] || (st.customPresets && st.customPresets[st.activePresetId]) || null;
+    var rawName = (options && options.name) || (activePreset && activePreset.name) || 'Perfil Estilo RA';
+    var cleanName = String(rawName).replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'Perfil Estilo RA';
+
+    var payload = {
+      format: 'ra-style-profile',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      name: cleanName,
+      config: cloneObj(st.activeConfig)
+    };
+
+    if (includeLogo) {
+      try {
+        var logo = localStorage.getItem('ra_company_logo');
+        if (!logo) {
+          var sb = JSON.parse(localStorage.getItem('ra_company_branding') || '{}');
+          if (sb && sb.logoDataUrl) logo = sb.logoDataUrl;
+        }
+        if (logo && typeof logo === 'string' && logo.indexOf('data:image/') === 0) {
+          payload.logoDataUrl = logo;
+        }
+      } catch (eLogo) {}
+    }
+
+    var slug = cleanName.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'estilo-ra';
+    var dateTag = new Date().toISOString().slice(0, 10);
+    var fileName = slug + '_' + dateTag + '.rastyle';
+
+    try {
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function() {
+        try { document.body.removeChild(a); } catch (_) {}
+        try { URL.revokeObjectURL(url); } catch (_) {}
+      }, 200);
+      if (global.showToast) {
+        global.showToast(
+          'ESTILO EXPORTADO',
+          'Guardado como ' + fileName + (payload.logoDataUrl ? ' (con logotipo)' : ''),
+          'success',
+          2800
+        );
+      }
+      return { ok: true, fileName: fileName, includedLogo: Boolean(payload.logoDataUrl) };
+    } catch (eExp) {
+      if (global.showToast) global.showToast('ERROR AL EXPORTAR', 'No se pudo generar el fichero de estilo.', 'error', 3000);
+      return { ok: false, error: eExp && eExp.message };
+    }
+  }
+
+  function importStyleProfileFromText(rawText, fallbackName) {
+    var parsed = null;
+    try {
+      parsed = JSON.parse(String(rawText || ''));
+    } catch (eParse) {
+      return { ok: false, error: 'El fichero no contiene un JSON válido.' };
+    }
+    if (!parsed || typeof parsed !== 'object' || !parsed.config || typeof parsed.config !== 'object') {
+      return { ok: false, error: 'Formato no reconocido. Selecciona un archivo .rastyle exportado desde RA.' };
+    }
+    if (parsed.format && parsed.format !== 'ra-style-profile') {
+      return { ok: false, error: 'El archivo no corresponde a un perfil de estilo de RA.' };
+    }
+
+    var st = loadState();
+    var mergedCfg = mergeConfigWithDefaults(cloneObj(parsed.config));
+    var baseName = String(parsed.name || fallbackName || 'Estilo Importado')
+      .replace(/\.rastyle$/i, '').replace(/\.json$/i, '')
+      .replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'Estilo Importado';
+
+    st.activeConfig = mergedCfg;
+    var presetId = 'custom_' + Date.now();
+    st.customPresets = st.customPresets || {};
+    st.customPresets[presetId] = {
+      id: presetId,
+      name: '⭐ ' + baseName,
+      builtin: false,
+      config: cloneObj(mergedCfg)
+    };
+    st.activePresetId = presetId;
+    saveState();
+
+    var includedLogo = false;
+    if (typeof parsed.logoDataUrl === 'string' && parsed.logoDataUrl.indexOf('data:image/') === 0) {
+      try {
+        localStorage.setItem('ra_company_logo', parsed.logoDataUrl);
+        var sb = JSON.parse(localStorage.getItem('ra_company_branding') || '{}');
+        sb.logoDataUrl = parsed.logoDataUrl;
+        localStorage.setItem('ra_company_branding', JSON.stringify(sb));
+        if (global.companyBranding && typeof global.companyBranding === 'object') {
+          global.companyBranding.logoDataUrl = parsed.logoDataUrl;
+        }
+        includedLogo = true;
+      } catch (eLogoImp) {}
+    }
+
+    if (typeof syncStep5PresetDropdown === 'function') {
+      try { syncStep5PresetDropdown(); } catch (_) {}
+    }
+
+    return { ok: true, id: presetId, name: baseName, includedLogo: includedLogo };
+  }
+
+  function triggerImportStyleProfileFile(onImported) {
+    if (typeof document === 'undefined') return;
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.rastyle,.json,application/json';
+    inp.style.display = 'none';
+    inp.onchange = function(ev) {
+      var file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(rEv) {
+        var res = importStyleProfileFromText(rEv.target ? rEv.target.result : '', file.name);
+        if (res.ok) {
+          if (global.showToast) {
+            global.showToast(
+              'ESTILO IMPORTADO',
+              'Perfil "' + res.name + '" cargado y aplicado' + (res.includedLogo ? ' (con logotipo)' : ''),
+              'success',
+              3000
+            );
+          }
+          if (typeof onImported === 'function') onImported(res);
+        } else {
+          if (global.showToast) global.showToast('ERROR AL IMPORTAR ESTILO', res.error || 'Archivo no válido.', 'error', 3500);
+        }
+      };
+      reader.onerror = function() {
+        if (global.showToast) global.showToast('ERROR DE LECTURA', 'No se pudo leer el archivo seleccionado.', 'error', 3000);
+      };
+      reader.readAsText(file, 'utf-8');
+      setTimeout(function() { try { document.body.removeChild(inp); } catch (_) {} }, 500);
+    };
+    document.body.appendChild(inp);
+    inp.click();
+  }
+
   // ── 5. GENERADOR DE TOKENS DE ESTILO Y HOJA CSS INYECTABLE ─────────────────
   function hexToRgb(hex) {
     var c = String(hex || '#059669').replace('#', '').trim();
@@ -1746,6 +1896,10 @@
       '  <button type="button" id="step5-btn-open-style-studio" class="doc-mini-btn" style="padding:6px 6px;font-size:9.5px;font-weight:800;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.4);color:#c27d03;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:5px;cursor:pointer;" title="Configurar estilos, densidad, tipografía, orden de secciones y desglose para presupuestos Horizontal y Vertical">',
       '    ' + _sSvg('palette', 12, '#38BDF8') + ' <span id="step5-style-studio-badge">Maquetación</span>',
       '  </button>',
+      '</div>',
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px;">',
+      '  <button type="button" id="step5-btn-export-style" class="doc-mini-btn" style="padding:4px 6px;font-size:9px;font-weight:700;background:#ffffff;border:1px solid #cbd5e1;color:#382a21;border-radius:5px;cursor:pointer;" title="Guardar el perfil de estilo actual en un archivo .rastyle para reutilizarlo en otros proyectos">⬇ Guardar estilo (.rastyle)</button>',
+      '  <button type="button" id="step5-btn-import-style" class="doc-mini-btn" style="padding:4px 6px;font-size:9px;font-weight:700;background:#ffffff;border:1px solid #cbd5e1;color:#0284c7;border-radius:5px;cursor:pointer;" title="Cargar un perfil de estilo .rastyle desde disco">⬆ Cargar estilo (.rastyle)</button>',
       '</div>'
     ].join('');
 
@@ -1871,6 +2025,14 @@
     if (btn) {
       btn.onclick = function() { openModal(); };
     }
+    var btnExpQuick = wrapper.querySelector('#step5-btn-export-style');
+    if (btnExpQuick) {
+      btnExpQuick.onclick = function() { exportActiveStyleProfile({ includeLogo: true }); };
+    }
+    var btnImpQuick = wrapper.querySelector('#step5-btn-import-style');
+    if (btnImpQuick) {
+      btnImpQuick.onclick = function() { triggerImportStyleProfileFile(); };
+    }
   }
 
   // ── 10. MODAL DE INTERFAZ DE USUARIO ("ESTUDIO MAESTRO DE MAQUETACIÓN") ────
@@ -1901,15 +2063,20 @@
       return '<option value="' + _escStudio(p.id) + '" ' + (p.id === st.activePresetId ? 'selected' : '') + '>' + _escStudio(p.name) + '</option>';
     }).join('');
     return [
-      '    <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:260px;">',
+      '    <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:240px;">',
       '      <span style="font-size:11px;font-weight:800;color:#c27d03;text-transform:uppercase;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">' + _sSvg('bolt', 13, '#38bdf8') + ' Perfil Activo:</span>',
       '      <select id="pss-preset-select" style="flex:1;padding:7px 10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#382a21;font-size:12px;font-weight:700;outline:none;">',
                presetOptions,
       '      </select>',
       '    </div>',
-      '    <div style="display:flex;align-items:center;gap:6px;">',
-      '      <button type="button" id="pss-btn-save-preset" style="padding:6px 11px;background:rgba(16,185,129,0.15);border:1px solid #10b981;color:#059669;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">+ Guardar como Perfil</button>',
-      (isCustomPreset ? '<button type="button" id="pss-btn-del-preset" style="padding:6px 10px;background:rgba(239,68,68,0.15);border:1px solid #ef4444;color:#dc2626;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">' + _sSvg('trash', 12, '#f87171') + ' Eliminar</button>' : ''),
+      '    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">',
+      '      <button type="button" id="pss-btn-save-preset" style="padding:6px 10px;background:rgba(16,185,129,0.15);border:1px solid #10b981;color:#059669;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;">+ Guardar Perfil</button>',
+      (isCustomPreset ? '<button type="button" id="pss-btn-del-preset" style="padding:6px 9px;background:rgba(239,68,68,0.15);border:1px solid #ef4444;color:#dc2626;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">' + _sSvg('trash', 12, '#f87171') + ' Eliminar</button>' : ''),
+      '      <label style="display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#475569;cursor:pointer;padding:0 4px;" title="Incluir el logotipo corporativo dentro del archivo .rastyle">',
+      '        <input type="checkbox" id="pss-export-include-logo" checked style="accent-color:#0284c7;cursor:pointer;margin:0;"> Incluir logo',
+      '      </label>',
+      '      <button type="button" id="pss-btn-export-style" style="padding:6px 10px;background:rgba(2,132,199,0.12);border:1px solid #0284c7;color:#0369a1;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;" title="Descargar este perfil de estilo en un fichero .rastyle">⬇ Exportar (.rastyle)</button>',
+      '      <button type="button" id="pss-btn-import-style" style="padding:6px 10px;background:#ffffff;border:1px solid #94a3b8;color:#334155;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;" title="Cargar un fichero .rastyle y aplicarlo al proyecto">⬆ Importar</button>',
       '    </div>'
     ].join('\n');
   }
@@ -3211,6 +3378,27 @@
       };
     }
 
+    // Exportar perfil activo a fichero independiente (.rastyle)
+    var btnExportStyle = modal.querySelector('#pss-btn-export-style');
+    if (btnExportStyle) {
+      btnExportStyle.onclick = function() {
+        collectCurrentTabInputsToState();
+        saveState();
+        var incLogoChk = modal.querySelector('#pss-export-include-logo');
+        exportActiveStyleProfile({ includeLogo: !incLogoChk || incLogoChk.checked });
+      };
+    }
+
+    // Importar perfil de estilo desde fichero independiente (.rastyle)
+    var btnImportStyle = modal.querySelector('#pss-btn-import-style');
+    if (btnImportStyle) {
+      btnImportStyle.onclick = function() {
+        triggerImportStyleProfileFile(function() {
+          refreshModal(modal, onApplyCallback);
+        });
+      };
+    }
+
     // Cambio de pestañas
     modal.querySelectorAll('.pss-tab-btn').forEach(function(btn) {
       btn.onclick = function() {
@@ -3579,6 +3767,9 @@
     getAllPresets: getAllPresets,
     selectPreset: selectPreset,
     saveCustomPreset: saveCustomPreset,
+    exportActiveStyleProfile: exportActiveStyleProfile,
+    importStyleProfileFromText: importStyleProfileFromText,
+    triggerImportStyleProfileFile: triggerImportStyleProfileFile,
     deleteCustomPreset: deleteCustomPreset,
     getResolvedPalette: getResolvedPalette,
     getFontStack: getFontStack,
