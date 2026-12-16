@@ -1578,10 +1578,16 @@ function wpComputeAutoSizing(forcedCount) {
   if (count > 0) cfg.lastEstimatedPanels = count;
 
   // 1. Inversores String Requeridos (unificado con matchInvertersFromCatalog: maxOverload || 1.35):
+  const _pfAutoBreak = (typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+    ? window.wpGetPerFaldonElectronicsBreakdown()
+    : null;
+  const effectiveStringKwp = (_pfAutoBreak && _pfAutoBreak.isHybridMixed && _pfAutoBreak.stringKwp > 0)
+    ? _pfAutoBreak.stringKwp
+    : totalKwp;
   const invNomKw = inv.kw || 5.0;
   const maxOverloadRatio = inv.maxOverload || 1.35;
   const maxKwInput = invNomKw * maxOverloadRatio;
-  const autoInvertersByPower = Math.max(1, Math.ceil(totalKwp / maxKwInput));
+  const autoInvertersByPower = Math.max(1, Math.ceil(effectiveStringKwp / maxKwInput));
 
   // 1b. Verificación de Canales MPPT Físicos, Simetría de Longitud (ΔN = 0) e Incompatibilidad de Orientación (IEC 62548 / REBT)
   let autoInvertersByMppt = 1;
@@ -2946,9 +2952,7 @@ function wpGetPerFaldonElectronicsBreakdown() {
   const modList = (catalog && Array.isArray(catalog.modules)) ? catalog.modules : [];
   const globalModSpec = modList.find(m => m.id === cfg.selectedModuleId) || modList[0] || { wp: 450, voc: 41.5, isc: 13.8 };
 
-  const polylines = (typeof WP !== 'undefined' && Array.isArray(WP.polylines))
-    ? WP.polylines.filter(p => p && p.points && p.points.length >= 3)
-    : [];
+  const rawPolylines = (typeof WP !== 'undefined' && Array.isArray(WP.polylines)) ? WP.polylines : [];
 
   const byRoof = [];
   const optMap = new Map();
@@ -2964,12 +2968,15 @@ function wpGetPerFaldonElectronicsBreakdown() {
   let totalMicrosCost = 0;
   let totalMicroAcKw = 0;
 
-  polylines.forEach((poly, idx) => {
+  let displayNum = 0;
+  rawPolylines.forEach((poly, idx) => {
+    if (!poly || !poly.points || poly.points.length < 3) return;
+    displayNum++;
     if (poly.assignedTopology || poly.optimizerId || poly.microinverterId || poly.optimizerCoverage) {
       hasOverrides = true;
     }
-    const roofLabel = 'F' + (idx + 1);
-    const roofName = poly.name || ('Faldón ' + (idx + 1));
+    const roofLabel = 'F' + displayNum;
+    const roofName = poly.name || ('Faldón ' + displayNum);
     const modSpec = (poly.moduleId && modList.find(m => m.id === poly.moduleId)) || globalModSpec;
     const modWp = Number(modSpec && modSpec.wp) || 450;
 

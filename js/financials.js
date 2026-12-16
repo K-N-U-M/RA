@@ -933,6 +933,16 @@ var RAPricing = {
         mlpePrice = Math.round(tree.electrical.optimizers.totalCostEur);
       }
     }
+    // Alineación SSOT para Arquitectura Híbrida / Electrónica personalizada por faldón
+    if (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function') {
+      var _pfCost = window.wpGetPerFaldonElectronicsBreakdown();
+      if (_pfCost && (_pfCost.hasOverrides || _pfCost.isHybridMixed) && _pfCost.byRoof && _pfCost.byRoof.length > 0) {
+        if (_pfCost.stringPanelsCount === 0) {
+          invOnlyPrice = 0;
+        }
+        mlpePrice = Math.round(_pfCost.totalMlpeCost || 0);
+      }
+    }
     var invPrice = invOnlyPrice + mlpePrice;
 
     // 4. Batería de Acumulación (con soporte Multi-Batería desde BOM)
