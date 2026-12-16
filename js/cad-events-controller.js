@@ -74,7 +74,7 @@
     }
 
     // 🌟 PRIORIDAD #1: CAPTURA UNIVERSAL DEL GIZMO 3D (Vértices, Cuadros Eléctricos, Obstáculos, Edificios, Paneles)
-    const uTarget = (typeof getUniversalSelectedTarget === 'function') ? getUniversalSelectedTarget() : null;
+    let uTarget = (typeof getUniversalSelectedTarget === 'function') ? getUniversalSelectedTarget() : null;
     if (uTarget && universalGizmoState.screen) {
       const hitUGizmo = checkUniversalGizmoHit(down.position.x, down.position.y);
       if (hitUGizmo) {
@@ -83,11 +83,25 @@
           renderTriad2D();
           return;
         }
+        const isShiftCloneDrag = !!(
+          uTarget.type === 'obstacle' &&
+          uTarget.rawObj &&
+          !String(hitUGizmo).startsWith('rotate') &&
+          (window._raShiftKeyDown || (typeof window.event !== 'undefined' && window.event && window.event.shiftKey))
+        );
+        let didCloneObstacle = false;
+        if (isShiftCloneDrag && typeof window.duplicateObstacle === 'function') {
+          const clonedObs = window.duplicateObstacle(uTarget.rawObj);
+          if (clonedObs) {
+            didCloneObstacle = true;
+            uTarget = (typeof getUniversalSelectedTarget === 'function') ? getUniversalSelectedTarget() : uTarget;
+          }
+        }
         universalGizmoState.active = true;
         universalGizmoState.wasDragging = false;
         universalGizmoState.mode = hitUGizmo;
         universalGizmoState.targetType = uTarget.type;
-        if (window.RAundo && typeof window.RAundo.beginDrag === 'function') window.RAundo.beginDrag(uTarget.type);
+        if (!didCloneObstacle && window.RAundo && typeof window.RAundo.beginDrag === 'function') window.RAundo.beginDrag(uTarget.type);
         universalGizmoState.startMouse = { x: down.position.x, y: down.position.y };
         universalGizmoState.startPos = Cesium.Cartesian3.clone(uTarget.pos);
         // [ROT-3D] Capturar el valor del EJE cuyo anillo se agarra (antes siempre el yaw

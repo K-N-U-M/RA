@@ -1398,6 +1398,56 @@ function obsPlaceAt(screenPos) {
   return true;
 }
 
+function duplicateObstacle(sourceObs) {
+  if (!sourceObs) return null;
+  const def = OBSTACLE_DEFS[sourceObs.type] || OBSTACLE_DEFS.custom;
+  const baseName = String(sourceObs.name || def.name || 'Obstáculo').replace(/\s*#\d+\s*$/, '').trim() || (def.name || 'Obstáculo');
+
+  if (global.RAundo && typeof global.RAundo.snapObstacles === 'function') {
+    global.RAundo.snapObstacles('Duplicar ' + baseName);
+  }
+
+  const clone = {
+    id: "obs_" + Date.now() + "-" + (global._obsIdSeq = (global._obsIdSeq || 0) + 1),
+    name: baseName + " #" + (obstacles.length + 1),
+    type: sourceObs.type || 'custom',
+    planeIdx: sourceObs.planeIdx !== undefined ? sourceObs.planeIdx : (typeof WP !== "undefined" ? WP.activePlaneIdx : -1),
+    polyIdx: sourceObs.polyIdx !== undefined ? sourceObs.polyIdx : (typeof WP !== "undefined" ? WP.selectedPolyIdx : -1),
+    cartesian: sourceObs.cartesian ? Cesium.Cartesian3.clone(sourceObs.cartesian) : null,
+    u: typeof sourceObs.u === 'number' ? sourceObs.u : 0,
+    v: typeof sourceObs.v === 'number' ? sourceObs.v : 0,
+    w: sourceObs.w || def.w,
+    l: sourceObs.l || def.l,
+    h: sourceObs.h || def.h,
+    rot: sourceObs.rot || 0,
+    rotU: sourceObs.rotU || 0,
+    rotV: sourceObs.rotV || 0,
+    alignment: sourceObs.alignment || def.alignment || 'vertical'
+  };
+
+  // Preservar propiedades adicionales serializables (e.g. zOffset, turbina eólica, color personalizado)
+  const extraKeys = ['zOffset', 'customColor', 'turbineId', 'turbineSpec', 'hubHeight', 'rotorDiameter', 'bladeCount', 'shape', 'radius'];
+  extraKeys.forEach(k => {
+    if (sourceObs[k] !== undefined) {
+      clone[k] = (sourceObs[k] && typeof sourceObs[k] === 'object')
+        ? JSON.parse(JSON.stringify(sourceObs[k]))
+        : sourceObs[k];
+    }
+  });
+
+  obstacles.push(clone);
+  _setSelectedObstacleId(clone.id);
+  recalculateLayoutAndObstacles();
+  selectObstacle(clone.id);
+  if (typeof ProjectHierarchy !== 'undefined' && ProjectHierarchy && typeof ProjectHierarchy.notify === 'function') {
+    ProjectHierarchy.notify('obstacle_placed', { obstacle: clone });
+  }
+  if (typeof showStatus === 'function') {
+    showStatus("⧉ " + clone.name.toUpperCase() + " DUPLICADO", 2200);
+  }
+  return clone;
+}
+
 function recalculateLayoutAndObstacles(targetPolyIdx) {
   updateObstaclePlacementUI();
   setElemText('obstacles-count-badge', `${obstacles.length} OBSTÁCULO${obstacles.length === 1 ? '' : 'S'}`);
@@ -1681,6 +1731,7 @@ function wpSnapObstacleToRoof(obsId) {
     obsClearGhost: obsClearGhost,
     obsRenderGhost: obsRenderGhost,
     obsPlaceAt: obsPlaceAt,
+    duplicateObstacle: duplicateObstacle,
     setSelectedObstacleAlignment: setSelectedObstacleAlignment,
     getObstacleOrientationAxes: getObstacleOrientationAxes,
     recalculateLayoutAndObstacles: recalculateLayoutAndObstacles,
@@ -1703,6 +1754,7 @@ function wpSnapObstacleToRoof(obsId) {
   global.obsClearGhost = obsClearGhost;
   global.obsRenderGhost = obsRenderGhost;
   global.obsPlaceAt = obsPlaceAt;
+  global.duplicateObstacle = duplicateObstacle;
   global.setSelectedObstacleAlignment = setSelectedObstacleAlignment;
   global.getObstacleOrientationAxes = getObstacleOrientationAxes;
   global.recalculateLayoutAndObstacles = recalculateLayoutAndObstacles;
