@@ -1398,8 +1398,9 @@ function obsPlaceAt(screenPos) {
   return true;
 }
 
-function duplicateObstacle(sourceObs) {
+function duplicateObstacle(sourceObs, options) {
   if (!sourceObs) return null;
+  const deferLayout = Boolean(options && options.deferLayout);
   const def = OBSTACLE_DEFS[sourceObs.type] || OBSTACLE_DEFS.custom;
   const baseName = String(sourceObs.name || def.name || 'Obstáculo').replace(/\s*#\d+\s*$/, '').trim() || (def.name || 'Obstáculo');
 
@@ -1437,7 +1438,13 @@ function duplicateObstacle(sourceObs) {
 
   obstacles.push(clone);
   _setSelectedObstacleId(clone.id);
-  recalculateLayoutAndObstacles();
+  if (deferLayout) {
+    updateObstaclePlacementUI();
+    setElemText('obstacles-count-badge', `${obstacles.length} OBSTÁCULO${obstacles.length === 1 ? '' : 'S'}`);
+    render3DObstaclesInCesium();
+  } else {
+    recalculateLayoutAndObstacles();
+  }
   selectObstacle(clone.id);
   if (typeof ProjectHierarchy !== 'undefined' && ProjectHierarchy && typeof ProjectHierarchy.notify === 'function') {
     ProjectHierarchy.notify('obstacle_placed', { obstacle: clone });

@@ -89,19 +89,12 @@
           !String(hitUGizmo).startsWith('rotate') &&
           (window._raShiftKeyDown || (typeof window.event !== 'undefined' && window.event && window.event.shiftKey))
         );
-        let didCloneObstacle = false;
-        if (isShiftCloneDrag && typeof window.duplicateObstacle === 'function') {
-          const clonedObs = window.duplicateObstacle(uTarget.rawObj);
-          if (clonedObs) {
-            didCloneObstacle = true;
-            uTarget = (typeof getUniversalSelectedTarget === 'function') ? getUniversalSelectedTarget() : uTarget;
-          }
-        }
+        universalGizmoState.pendingShiftClone = isShiftCloneDrag ? uTarget.rawObj : null;
         universalGizmoState.active = true;
         universalGizmoState.wasDragging = false;
         universalGizmoState.mode = hitUGizmo;
         universalGizmoState.targetType = uTarget.type;
-        if (!didCloneObstacle && window.RAundo && typeof window.RAundo.beginDrag === 'function') window.RAundo.beginDrag(uTarget.type);
+        if (!isShiftCloneDrag && window.RAundo && typeof window.RAundo.beginDrag === 'function') window.RAundo.beginDrag(uTarget.type);
         universalGizmoState.startMouse = { x: down.position.x, y: down.position.y };
         universalGizmoState.startPos = Cesium.Cartesian3.clone(uTarget.pos);
         // [ROT-3D] Capturar el valor del EJE cuyo anillo se agarra (antes siempre el yaw
@@ -1208,7 +1201,14 @@
     if (universalGizmoState.active && universalGizmoState.mode) {
       if (universalGizmoState.startMouse) {
         const _dMouse = Math.hypot(movement.endPosition.x - universalGizmoState.startMouse.x, movement.endPosition.y - universalGizmoState.startMouse.y);
-        if (_dMouse > 3) universalGizmoState.wasDragging = true;
+        if (_dMouse > 3) {
+          universalGizmoState.wasDragging = true;
+          if (universalGizmoState.pendingShiftClone && typeof window.duplicateObstacle === 'function') {
+            const _srcClone = universalGizmoState.pendingShiftClone;
+            universalGizmoState.pendingShiftClone = null;
+            window.duplicateObstacle(_srcClone, { deferLayout: true });
+          }
+        }
       }
       const uTarget = getUniversalSelectedTarget();
       if (uTarget && universalGizmoState.startPos) {
@@ -2002,7 +2002,12 @@
   ];
   actionsToClone.forEach(type => {
     const action = handler.getInputAction(type);
-    if (action) handler.setInputAction(action, type, Cesium.KeyboardEventModifier.SHIFT);
+    if (action) {
+      handler.setInputAction(function(evt) {
+        if (typeof window !== 'undefined') window._raShiftKeyDown = true;
+        return action(evt);
+      }, type, Cesium.KeyboardEventModifier.SHIFT);
+    }
   });
 
   function projectPointOnSegment2D(px, py, x1, y1, x2, y2) {
