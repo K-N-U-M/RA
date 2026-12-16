@@ -2655,6 +2655,7 @@ function wpOpenPricingReviewModal(onConfirm) {
 
     _setPvpTxt('pricing-col-cost-total', directCost + customDirectTotal);
     _setPvpTxt('pricing-col-pvp-total', baseEquipPvpTotal + customPvpTotal);
+    syncSessionCommercialConfig();
 
     // Sumar Add-ons activos (catálogo + partidas manuales personalizadas)
     var addonsCost = 0;
@@ -7853,6 +7854,9 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         || (item.category !== 'material' && item.isService !== false && !!SERVICE_ADDON_IDS[item.id]);
       if (isService) {
         serviceAddonsCost += lineTotal;
+      } else if (marginOnLaborOnly && typeof item.directCost === 'number' && item.directCost >= 0 && item.directCost < p) {
+        materialAddonsCost += q * item.directCost;
+        serviceAddonsCost += q * (p - item.directCost);
       } else {
         materialAddonsCost += lineTotal;
       }
