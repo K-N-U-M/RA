@@ -380,10 +380,7 @@
 
       const prompt = `Eres un auditor energético experto en el mercado eléctrico español (tarifas 2.0TD, 3.0TD, 6.1TD, PVPC y mercado libre).
 Analiza minuciosamente este documento de factura eléctrica (PDF, imagen fotográfica o texto).
-Extrae los datos técnicos, energéticos y económicos con precisión.
-
-AVISO DE PRIVACIDAD Y CUMPLIMIENTO RGPD (Reglamento UE 2016/679):
-Por estricta protección de datos personales de personas físicas, NO extraigas nombres de clientes, DNIs/NIEs, teléfonos, emails ni cuentas bancarias. Asigna siempre null a esos campos si se mencionan. Concéntrate exclusivamente en los datos energéticos, tarifarios y económicos necesarios para el dimensionamiento solar.
+Extrae los datos técnicos, energéticos, económicos y de identificación del titular/suministro con precisión (no extraigas cuentas bancarias ni IBAN).
 
 Devuelve EXCLUSIVAMENTE un objeto JSON válido con la siguiente estructura exacta:
 {
@@ -391,14 +388,14 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido con la siguiente estructura exact
   "distribuidora": "Nombre de la distribuidora (i-DE, E-Distribución, UFD, E-Redes, etc.) o null",
   "comercializadora": "Nombre comercial de la comercializadora (Iberdrola, Endesa, Naturgy, TotalEnergies, Repsol, Octopus, Curenergía, etc.)",
   "tarifaAcceso": "2.0TD",
-  "titularNombre": "Nombre completo o razón social del titular si figura en la factura",
-  "titularNIF": "NIF/CIF del titular si figura en la factura",
-  "direccionSuministro": null,
-  "codigoPostal": "Código postal de 5 dígitos o null (solo para radiación solar de zona)",
+  "titularNombre": "Nombre completo o razón social del titular si figura en la factura, o null",
+  "titularNIF": "NIF/CIF del titular si figura en la factura, o null",
+  "direccionSuministro": "Dirección completa del punto de suministro si figura en la factura, o null",
+  "codigoPostal": "Código postal de 5 dígitos o null",
   "municipio": "Municipio/localidad o null",
   "provincia": "Provincia o null",
-  "telefono": null,
-  "email": null,
+  "telefono": "Teléfono de contacto si figura, o null",
+  "email": "Email de contacto si figura, o null",
   "periodoInicio": "YYYY-MM-DD o null",
   "periodoFin": "YYYY-MM-DD o null",
   "diasFactura": 30,
