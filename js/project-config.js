@@ -2347,22 +2347,17 @@ function step4UpdateObjective() {
       }
     });
   }
+  const _afterPanelRebuild = () => {
+    if (typeof recalculateSolarYield === 'function') recalculateSolarYield();
+    if (typeof wpUpdateStep3UI === 'function') wpUpdateStep3UI();
+    if (typeof wpPopulateFaldonCard === 'function') wpPopulateFaldonCard();
+    if (typeof wpUpdateCommercialPathsUI === 'function') wpUpdateCommercialPathsUI();
+  };
   if (typeof wpFastRenderSimulatedPanels === 'function') {
-    wpFastRenderSimulatedPanels();
-  } else if (typeof step5RegenerateLayout === 'function') {
-    step5RegenerateLayout();
-  }
-  if (typeof recalculateSolarYield === 'function') {
-    recalculateSolarYield();
-  }
-  if (typeof wpUpdateStep3UI === 'function') {
-    wpUpdateStep3UI();
-  }
-  if (typeof wpPopulateFaldonCard === 'function') {
-    wpPopulateFaldonCard();
-  }
-  if (typeof wpUpdateCommercialPathsUI === 'function') {
-    wpUpdateCommercialPathsUI();
+    Promise.resolve(wpFastRenderSimulatedPanels(true)).then(_afterPanelRebuild).catch(_afterPanelRebuild);
+  } else {
+    if (typeof step5RegenerateLayout === 'function') step5RegenerateLayout();
+    _afterPanelRebuild();
   }
 }
 window.step4UpdateObjective = step4UpdateObjective;
