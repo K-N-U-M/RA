@@ -1896,8 +1896,16 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
 
   const costEl = document.getElementById('step3-total-hardware-cost');
   if (costEl) {
+    const _pfBreak = (typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+      ? window.wpGetPerFaldonElectronicsBreakdown()
+      : null;
     let totCost = 0;
-    if (topo === 'microinverter') {
+    if (_pfBreak && (_pfBreak.hasOverrides || _pfBreak.isHybridMixed)) {
+      if (_pfBreak.stringPanelsCount > 0) {
+        totCost += invCount * (inv.price || 1200);
+      }
+      totCost += (_pfBreak.totalOptimizersCost || 0) + (_pfBreak.totalMicrosCost || 0);
+    } else if (topo === 'microinverter') {
       totCost += miCount * (mi.price || 125);
     } else {
       totCost += invCount * (inv.price || 1200);
@@ -2918,6 +2926,213 @@ window.wpRefreshAutoEngineeringBanner = wpRefreshAutoEngineeringBanner;
 
 
 /**
+ * Fuente Única de Verdad (SSOT) para electrónica heterogénea por faldón (Arquitectura Híbrida Total):
+ * Resuelve por cada faldón su módulo, topología efectiva (string / optimizer / microinverter),
+ * modelo de optimizador o microinversor, cantidades, potencia AC, costes y compatibilidad técnica.
+ */
+function wpGetPerFaldonElectronicsBreakdown() {
+  const cfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
+  const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : ((typeof equipmentCatalog !== 'undefined') ? equipmentCatalog : null);
+  const globalTopo = cfg.selectedTopology || 'inverter';
+  const globalOptId = cfg.selectedOptimizerId || 'mlpe_tigo_ts4';
+  const globalOptCov = cfg.optimizerCoverage || 'selective';
+  const mlpeList = (catalog && Array.isArray(catalog.microinverters)) ? catalog.microinverters : [];
+  const pureMicros = mlpeList.filter(m => m && !(m.type && m.type.toLowerCase().includes('optimizador')) && !(m.model && m.model.toLowerCase().includes('optimi')));
+  const globalMicroId = cfg.selectedMicroinverterId || (pureMicros[0] ? pureMicros[0].id : (mlpeList[0] ? mlpeList[0].id : null));
+  const invList = (catalog && Array.isArray(catalog.inverters)) ? catalog.inverters : [];
+  const invSpec = invList.find(i => i.id === cfg.selectedInverterId)
+    || (cfg.lastVirtualInverter && cfg.lastVirtualInverter.id === cfg.selectedInverterId ? cfg.lastVirtualInverter : null)
+    || invList[0] || null;
+  const modList = (catalog && Array.isArray(catalog.modules)) ? catalog.modules : [];
+  const globalModSpec = modList.find(m => m.id === cfg.selectedModuleId) || modList[0] || { wp: 450, voc: 41.5, isc: 13.8 };
+
+  const polylines = (typeof WP !== 'undefined' && Array.isArray(WP.polylines))
+    ? WP.polylines.filter(p => p && p.points && p.points.length >= 3)
+    : [];
+
+  const byRoof = [];
+  const optMap = new Map();
+  const microMap = new Map();
+  let hasOverrides = false;
+  let stringPanelsCount = 0;
+  let stringKwp = 0;
+  const stringRoofLabels = [];
+  let microPanelsCount = 0;
+  let totalOptimizersCount = 0;
+  let totalOptimizersCost = 0;
+  let totalMicrosCount = 0;
+  let totalMicrosCost = 0;
+  let totalMicroAcKw = 0;
+
+  polylines.forEach((poly, idx) => {
+    if (poly.assignedTopology || poly.optimizerId || poly.microinverterId || poly.optimizerCoverage) {
+      hasOverrides = true;
+    }
+    const roofLabel = 'F' + (idx + 1);
+    const roofName = poly.name || ('Faldón ' + (idx + 1));
+    const modSpec = (poly.moduleId && modList.find(m => m.id === poly.moduleId)) || globalModSpec;
+    const modWp = Number(modSpec && modSpec.wp) || 450;
+
+    // Contar paneles activos y sombreados de este faldón
+    let pList = [];
+    if (Array.isArray(window.allRenderedPanels) && window.allRenderedPanels.length > 0) {
+      pList = window.allRenderedPanels.filter(p => p && !p.deleted && ((typeof p.polyIdx === 'number' ? p.polyIdx : p.roofIndex) === idx));
+    } else {
+      const rawP = Array.isArray(poly.panels) ? poly.panels : (poly.roofInfo && Array.isArray(poly.roofInfo.panels) ? poly.roofInfo.panels : []);
+      pList = rawP.filter(p => p && !p.deleted);
+    }
+    const panelCount = pList.length;
+    const shadedCount = pList.filter(p => p.hasMLPE || p.hasOptimizer || p.isShaded || (typeof p.annualLossPct === 'number' && p.annualLossPct >= 8.0)).length;
+    const kwp = (panelCount * modWp) / 1000;
+
+    const effTopo = poly.assignedTopology || globalTopo;
+    let optSpec = null, optCount = 0, optCost = 0, optCov = null;
+    let microSpec = null, microCount = 0, microCost = 0, microAcKw = 0;
+    let compatRes = { compatible: true, status: 'ok', errors: [], warnings: [], missingFields: [] };
+
+    if (effTopo === 'microinverter') {
+      microPanelsCount += panelCount;
+      const effMicroId = poly.microinverterId || globalMicroId;
+      microSpec = mlpeList.find(m => m && m.id === effMicroId) || pureMicros[0] || { id: 'micro_std', brand: 'Enphase / Hoymiles', model: 'Microinversor', kw: 0.8, type: 'Microinversor 2-en-1', price: 175, vDcMax: 65, iDcMax: 14 };
+      const ratio = (typeof window.raGetMicroinverterRatio === 'function')
+        ? Math.max(1, window.raGetMicroinverterRatio(microSpec))
+        : ((microSpec.type && microSpec.type.includes('4-en-1')) ? 4 : ((microSpec.type && microSpec.type.includes('2-en-1')) ? 2 : 1));
+      microCount = panelCount > 0 ? Math.max(1, Math.ceil(panelCount / ratio)) : 0;
+      microAcKw = microCount * (Number(microSpec.kw) || 0.8);
+      const unitP = Number(microSpec.price) || 175;
+      microCost = microCount * unitP;
+
+      // Comprobación eléctrica básica módulo <-> microinversor (Voc en frío -10°C e Isc)
+      const errs = [];
+      const modVoc = Number(modSpec && modSpec.voc) || 0;
+      const rawCoeff = (modSpec && modSpec.tempCoeffVoc != null && !isNaN(Number(modSpec.tempCoeffVoc))) ? Math.abs(Number(modSpec.tempCoeffVoc)) : 0.0028;
+      const coeff = rawCoeff > 0.02 ? (rawCoeff / 100) : rawCoeff;
+      const vocCold = modVoc > 0 ? modVoc * (1 + coeff * 35) : 0;
+      if (vocCold > 0 && microSpec.vDcMax > 0 && vocCold > microSpec.vDcMax) {
+        errs.push('Voc en frío del módulo (' + vocCold.toFixed(1) + ' V) supera el límite DC del microinversor (' + microSpec.vDcMax + ' V).');
+      }
+      if (modSpec && modSpec.isc > 0 && microSpec.iDcMax > 0 && modSpec.isc > microSpec.iDcMax) {
+        errs.push('Isc del módulo (' + Number(modSpec.isc).toFixed(1) + ' A) supera el máximo del microinversor (' + Number(microSpec.iDcMax).toFixed(1) + ' A).');
+      }
+      if (errs.length > 0) compatRes = { compatible: false, status: 'incompatible', errors: errs, warnings: [], missingFields: [] };
+
+      totalMicrosCount += microCount;
+      totalMicrosCost += microCost;
+      totalMicroAcKw += microAcKw;
+      if (microCount > 0) {
+        const key = microSpec.id || (microSpec.brand + '_' + microSpec.model);
+        if (!microMap.has(key)) {
+          microMap.set(key, {
+            id: microSpec.id,
+            brand: microSpec.brand || 'MLPE',
+            model: microSpec.model || 'Microinversor',
+            fullName: ((microSpec.brand || '') + ' ' + (microSpec.model || '')).trim(),
+            count: 0,
+            unitPrice: unitP,
+            totalCost: 0,
+            acKw: 0,
+            roofs: []
+          });
+        }
+        const agg = microMap.get(key);
+        agg.count += microCount;
+        agg.totalCost += microCost;
+        agg.acKw += microAcKw;
+        agg.roofs.push(roofLabel);
+      }
+    } else {
+      stringPanelsCount += panelCount;
+      stringKwp += kwp;
+      if (panelCount > 0) stringRoofLabels.push(roofLabel);
+
+      if (effTopo === 'optimizer') {
+        const effOptId = poly.optimizerId || globalOptId;
+        optCov = poly.optimizerCoverage || globalOptCov;
+        optSpec = mlpeList.find(m => m && m.id === effOptId) || { id: 'mlpe_tigo_ts4', brand: 'Tigo Energy', model: 'Optimizador DC TS4-A-O (700W)', kw: 0.7, vDcMax: 80, iDcMax: 15, compatibilityMode: 'universal', price: 55 };
+        optCount = (optCov === 'full') ? panelCount : shadedCount;
+        const unitP = Number(optSpec.price) || 65;
+        optCost = optCount * unitP;
+
+        if (typeof window.wpEvaluateOptimizerCompatibility === 'function') {
+          const prevCov = cfg.optimizerCoverage;
+          cfg.optimizerCoverage = optCov;
+          compatRes = window.wpEvaluateOptimizerCompatibility(invSpec, optSpec, modSpec);
+          cfg.optimizerCoverage = prevCov;
+        }
+
+        totalOptimizersCount += optCount;
+        totalOptimizersCost += optCost;
+        if (optCount > 0) {
+          const key = optSpec.id || (optSpec.brand + '_' + optSpec.model);
+          if (!optMap.has(key)) {
+            optMap.set(key, {
+              id: optSpec.id,
+              brand: optSpec.brand || 'MLPE',
+              model: optSpec.model || 'Optimizador DC',
+              fullName: ((optSpec.brand || '') + ' ' + (optSpec.model || '')).trim(),
+              count: 0,
+              unitPrice: unitP,
+              totalCost: 0,
+              roofs: []
+            });
+          }
+          const agg = optMap.get(key);
+          agg.count += optCount;
+          agg.totalCost += optCost;
+          agg.roofs.push(roofLabel);
+        }
+      }
+    }
+
+    byRoof.push({
+      roofIndex: idx,
+      roofLabel,
+      roofName,
+      panelCount,
+      shadedCount,
+      kwp,
+      moduleSpec: modSpec,
+      effectiveTopo: effTopo,
+      optimizerSpec: optSpec,
+      optimizerCoverage: optCov,
+      optimizerCount: optCount,
+      optimizerCost: optCost,
+      microSpec,
+      microCount,
+      microAcKw,
+      microCost,
+      compatRes
+    });
+  });
+
+  const optimizersByModel = Array.from(optMap.values());
+  const microsByModel = Array.from(microMap.values());
+  const isHybridMixed = (stringPanelsCount > 0 && microPanelsCount > 0);
+  if (optimizersByModel.length > 1 || microsByModel.length > 1 || isHybridMixed) {
+    hasOverrides = true;
+  }
+
+  return {
+    hasOverrides,
+    isHybridMixed,
+    stringPanelsCount,
+    stringKwp,
+    stringRoofLabels,
+    microPanelsCount,
+    totalOptimizersCount,
+    totalOptimizersCost,
+    optimizersByModel,
+    totalMicrosCount,
+    totalMicrosCost,
+    totalMicroAcKw,
+    microsByModel,
+    totalMlpeCost: totalOptimizersCost + totalMicrosCost,
+    byRoof
+  };
+}
+window.wpGetPerFaldonElectronicsBreakdown = wpGetPerFaldonElectronicsBreakdown;
+
+/**
  * Renderiza en la sidebar izquierda la lista/rack de todos los equipos de electrónica activos,
  * detallando modelos, cantidades, potencia AC, faldones asignados y estado de operación.
  */
@@ -2931,22 +3146,26 @@ function wpRenderElectronicsRackUI() {
   const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : ((typeof equipmentCatalog !== 'undefined') ? equipmentCatalog : null);
   if (!catalog) return;
 
+  const pfBreak = wpGetPerFaldonElectronicsBreakdown();
+  const usePerFaldon = !!(pfBreak && (pfBreak.hasOverrides || pfBreak.isHybridMixed) && pfBreak.byRoof.length > 0);
   const items = [];
 
   // Inversores de Red
-  if (topo !== 'microinverter') {
+  const needsStringInverter = usePerFaldon ? (pfBreak.stringPanelsCount > 0) : (topo !== 'microinverter');
+  if (needsStringInverter) {
     const invCount = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.count) || 1;
     const invId = cfg.selectedInverterId || (catalog.inverters && catalog.inverters[0] ? catalog.inverters[0].id : null);
     const invSpec = (catalog.inverters && catalog.inverters.find(i => i.id === invId))
       || (cfg.lastVirtualInverter && cfg.lastVirtualInverter.id === invId ? cfg.lastVirtualInverter : null)
       || (catalog.inverters ? catalog.inverters[0] : { brand: 'Inversor', model: 'String', kw: 10 });
-    
-    // Identificar faldones
+
     let roofDesc = 'Todos los faldones';
-    if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines.length > 0) {
+    if (usePerFaldon && pfBreak.stringRoofLabels.length > 0) {
+      roofDesc = 'Faldones String (' + pfBreak.stringRoofLabels.join(', ') + ') · ' + pfBreak.stringKwp.toFixed(1) + ' kWp';
+    } else if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines.length > 0) {
       const validRoofs = WP.polylines.filter(p => p && p.points && p.points.length >= 3);
       if (validRoofs.length > 1) {
-        roofDesc = validRoofs.length + ' Faldones (' + (validRoofs.map((r, i) => 'F' + (i+1)).join(', ')) + ')';
+        roofDesc = validRoofs.length + ' Faldones (' + (validRoofs.map((r, i) => 'F' + (i + 1)).join(', ')) + ')';
       } else if (validRoofs.length === 1) {
         roofDesc = 'Faldón 1 (' + (validRoofs[0].name || 'Cubierta') + ')';
       }
@@ -2955,7 +3174,7 @@ function wpRenderElectronicsRackUI() {
     items.push({
       type: 'inverter',
       icon: 'zap',
-      badge: (invCount > 1 ? invCount + 'x INVERSORES' : '1x INVERSOR STRING'),
+      badge: (invCount > 1 ? invCount + 'x INVERSORES' : '1x INVERSOR STRING') + (pfBreak.isHybridMixed ? ' · HÍBRIDO' : ''),
       title: (invSpec.brand || 'Tier-1') + ' ' + (invSpec.model || 'Inversor'),
       specs: (invCount * (invSpec.kw || 10.0)).toFixed(1) + ' kW AC total · ' + ((invSpec.mppt || 2) * invCount) + ' MPPTs · ' + (invSpec.type || 'Trifásico/Monofásico'),
       tag: roofDesc,
@@ -2964,69 +3183,78 @@ function wpRenderElectronicsRackUI() {
     });
   }
 
-  // Optimizadores DC/DC
-  if (topo === 'optimizer') {
-    const panelsTotal = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.panelsTotal)
-      || (Array.isArray(window.allRenderedPanels) ? window.allRenderedPanels.filter(p => p && !p.deleted).length : 18);
-    
-    // Contar optimizadores reales activos (selectivos o totales)
-    let realOptCount = 0;
-    if (Array.isArray(window.allRenderedPanels) && window.allRenderedPanels.length > 0) {
-      window.allRenderedPanels.forEach(p => {
-        if (!p || p.deleted) return;
-        if (p.hasMLPE || p.hasOptimizer || (typeof p.annualLossPct === 'number' && p.annualLossPct >= 8.0)) {
-          realOptCount++;
-        }
-      });
-    } else if (typeof WP !== 'undefined' && Array.isArray(WP.polylines)) {
-      WP.polylines.forEach(poly => {
-        const pList = Array.isArray(poly.panels) ? poly.panels : (poly.roofInfo && Array.isArray(poly.roofInfo.panels) ? poly.roofInfo.panels : []);
-        pList.forEach(p => {
-          if (p.hasMLPE || p.hasOptimizer || (typeof p.annualLossPct === 'number' && p.annualLossPct >= 8.0)) {
-            realOptCount++;
-          }
-        });
-      });
-    }
-    const isFullMLPE = (cfg && cfg.optimizerCoverage === 'full');
-    const finalCount = isFullMLPE ? panelsTotal : realOptCount;
-
-    const optId = cfg.selectedOptimizerId || 'mlpe_tigo_ts4';
-    const optSpec = (catalog.microinverters && catalog.microinverters.find(m => m.id === optId))
-      || { brand: 'Tigo Energy', model: 'Optimizador TS4-A-O', price: 65 };
-    
-    if (finalCount > 0) {
-      const isSelective = finalCount < panelsTotal;
+  // Optimizadores DC/DC (agrupados por modelo si hay configuración multi-faldón)
+  if (usePerFaldon) {
+    pfBreak.optimizersByModel.forEach(optAgg => {
       items.push({
         type: 'optimizer',
         icon: 'settings',
-        badge: finalCount + 'x OPTIMIZADORES',
-        title: (optSpec.brand || 'MLPE') + ' ' + (optSpec.model || 'Optimizador DC'),
-        specs: isSelective ? 'Electrónica DC/DC selectiva en paneles con sombra >8%' : 'Electrónica DC/DC en cada módulo solar (Cobertura 100%)',
-        tag: isSelective ? `${finalCount}/${panelsTotal} paneles (${Math.round((finalCount/panelsTotal)*100)}% selectivo)` : '1 por módulo solar (' + panelsTotal + ' uds)',
+        badge: optAgg.count + 'x OPTIMIZADORES',
+        title: optAgg.fullName,
+        specs: 'Electrónica DC/DC asignada a ' + optAgg.roofs.join(', ') + ' (' + optAgg.unitPrice + ' €/ud)',
+        tag: 'Faldones ' + optAgg.roofs.join(', '),
         tagColor: '#F59E0B',
-        price: finalCount * (optSpec.price || 65)
+        price: optAgg.totalCost
+      });
+    });
+    pfBreak.microsByModel.forEach(miAgg => {
+      items.push({
+        type: 'microinverter',
+        icon: 'cpu',
+        badge: miAgg.count + 'x MICROINVERSORES AC',
+        title: miAgg.fullName,
+        specs: miAgg.acKw.toFixed(2) + ' kW AC · Conversión directa en tejado (' + miAgg.unitPrice + ' €/ud)',
+        tag: 'Faldones ' + miAgg.roofs.join(', ') + ' (Acoplamiento AC)',
+        tagColor: '#10B981',
+        price: miAgg.totalCost
+      });
+    });
+  } else {
+    if (topo === 'optimizer') {
+      const panelsTotal = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.panelsTotal)
+        || (Array.isArray(window.allRenderedPanels) ? window.allRenderedPanels.filter(p => p && !p.deleted).length : 18);
+      let realOptCount = 0;
+      if (Array.isArray(window.allRenderedPanels) && window.allRenderedPanels.length > 0) {
+        window.allRenderedPanels.forEach(p => {
+          if (!p || p.deleted) return;
+          if (p.hasMLPE || p.hasOptimizer || (typeof p.annualLossPct === 'number' && p.annualLossPct >= 8.0)) realOptCount++;
+        });
+      }
+      const isFullMLPE = (cfg && cfg.optimizerCoverage === 'full');
+      const finalCount = isFullMLPE ? panelsTotal : realOptCount;
+      const optId = cfg.selectedOptimizerId || 'mlpe_tigo_ts4';
+      const optSpec = (catalog.microinverters && catalog.microinverters.find(m => m.id === optId))
+        || { brand: 'Tigo Energy', model: 'Optimizador TS4-A-O', price: 65 };
+      if (finalCount > 0) {
+        const isSelective = finalCount < panelsTotal;
+        items.push({
+          type: 'optimizer',
+          icon: 'settings',
+          badge: finalCount + 'x OPTIMIZADORES',
+          title: (optSpec.brand || 'MLPE') + ' ' + (optSpec.model || 'Optimizador DC'),
+          specs: isSelective ? 'Electrónica DC/DC selectiva en paneles con sombra >8%' : 'Electrónica DC/DC en cada módulo solar (Cobertura 100%)',
+          tag: isSelective ? `${finalCount}/${panelsTotal} paneles (${Math.round((finalCount / panelsTotal) * 100)}% selectivo)` : '1 por módulo solar (' + panelsTotal + ' uds)',
+          tagColor: '#F59E0B',
+          price: finalCount * (optSpec.price || 65)
+        });
+      }
+    }
+    if (topo === 'microinverter') {
+      const miCount = (cfg.autoSizing && cfg.autoSizing.microinverters && cfg.autoSizing.microinverters.count) || 1;
+      const miId = cfg.selectedMicroinverterId || (catalog.microinverters && catalog.microinverters[0] ? catalog.microinverters[0].id : null);
+      const miSpec = (catalog.microinverters && catalog.microinverters.find(m => m.id === miId))
+        || (catalog.microinverters ? catalog.microinverters[0] : { brand: 'Enphase / Hoymiles', model: 'Microinversor', kw: 0.8 });
+      items.push({
+        type: 'microinverter',
+        icon: 'cpu',
+        badge: miCount + 'x MICROINVERSORES',
+        title: (miSpec.brand || 'MLPE') + ' ' + (miSpec.model || 'Microinversor'),
+        specs: (miCount * (miSpec.kw || 0.8)).toFixed(1) + ' kW AC total · Conversión directa en tejado',
+        tag: 'Seguimiento MPPT distribuido',
+        tagColor: '#10B981',
+        price: miCount * (miSpec.price || 175)
       });
     }
-  }
-
-  // Microinversores
-  if (topo === 'microinverter') {
-    const miCount = (cfg.autoSizing && cfg.autoSizing.microinverters && cfg.autoSizing.microinverters.count) || 1;
-    const miId = cfg.selectedMicroinverterId || (catalog.microinverters && catalog.microinverters[0] ? catalog.microinverters[0].id : null);
-    const miSpec = (catalog.microinverters && catalog.microinverters.find(m => m.id === miId))
-      || (catalog.microinverters ? catalog.microinverters[0] : { brand: 'Enphase / Hoymiles', model: 'Microinversor', kw: 0.8 });
-    
-    items.push({
-      type: 'microinverter',
-      icon: 'cpu',
-      badge: miCount + 'x MICROINVERSORES',
-      title: (miSpec.brand || 'MLPE') + ' ' + (miSpec.model || 'Microinversor'),
-      specs: (miCount * (miSpec.kw || 0.8)).toFixed(1) + ' kW AC total · Conversión directa en tejado',
-      tag: 'Seguimiento MPPT distribuido',
-      tagColor: '#10B981',
-      price: miCount * (miSpec.price || 175)
-    });
   }
 
   // Baterías / Acumulación
@@ -3715,9 +3943,17 @@ function wpOpenRoofOverrideModal(polyIdx) {
   const catalog = (typeof window.equipmentCatalog !== 'undefined') ? window.equipmentCatalog : null;
   if (!catalog) return;
 
-  const currentModId = poly.moduleId || window.solarProjectConfig.selectedModuleId || (catalog.modules[0] ? catalog.modules[0].id : '');
+  const cfg = window.solarProjectConfig || {};
+  const globalTopo = cfg.selectedTopology || 'inverter';
+  const currentModId = poly.moduleId || cfg.selectedModuleId || (catalog.modules[0] ? catalog.modules[0].id : '');
   const currentTopo = poly.assignedTopology || 'inherit';
   const currentCoverage = poly.optimizerCoverage || 'inherit';
+  const currentOptId = poly.optimizerId || 'inherit';
+  const currentMicroId = poly.microinverterId || 'inherit';
+
+  const mlpeAll = Array.isArray(catalog.microinverters) ? catalog.microinverters : [];
+  const optimizersList = mlpeAll.filter(m => m && ((m.type && m.type.toLowerCase().includes('optimizador')) || (m.model && m.model.toLowerCase().includes('optimi'))));
+  const pureMicrosList = mlpeAll.filter(m => m && !(m.type && m.type.toLowerCase().includes('optimizador')) && !(m.model && m.model.toLowerCase().includes('optimi')));
 
   let modalEl = document.getElementById('step4-roof-override-modal');
   if (!modalEl) {
@@ -3733,8 +3969,14 @@ function wpOpenRoofOverrideModal(polyIdx) {
     </option>
   `).join('');
 
+  const optOptions = '<option value="inherit"' + (currentOptId === 'inherit' ? ' selected' : '') + '>— Heredar Optimizador Global —</option>' +
+    optimizersList.map(o => `<option value="${o.id}" ${o.id === currentOptId ? 'selected' : ''}>${o.brand} ${o.model} (${o.kw ? Math.round(o.kw * 1000) + 'W' : '?W'} · ${o.price || 65} €)</option>`).join('');
+
+  const microOptions = '<option value="inherit"' + (currentMicroId === 'inherit' ? ' selected' : '') + '>— Heredar Microinversor Global —</option>' +
+    pureMicrosList.map(m => `<option value="${m.id}" ${m.id === currentMicroId ? 'selected' : ''}>${m.brand} ${m.model} (${Math.round((m.kw || 0.8) * 1000)}W · ${m.type || 'MLPE'} · ${m.price || 125} €)</option>`).join('');
+
   modalEl.innerHTML = `
-    <div style="background:#f3f5f8;border:1px solid rgba(255,255,255,0.88);border-radius:18px;padding:18px;max-width:440px;width:92%;box-shadow:12px 12px 28px rgba(163,177,198,0.5),-10px -10px 24px rgba(255,255,255,0.94);font-family:Inter,system-ui,sans-serif;color:#382a21;">
+    <div style="background:#f3f5f8;border:1px solid rgba(255,255,255,0.88);border-radius:18px;padding:18px;max-width:460px;width:92%;box-shadow:12px 12px 28px rgba(163,177,198,0.5),-10px -10px 24px rgba(255,255,255,0.94);font-family:Inter,system-ui,sans-serif;color:#382a21;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #dfe3e8;padding-bottom:8px;">
         <span style="font-size:12.5px;font-weight:900;color:#c27d03;display:flex;align-items:center;gap:6px;">
           <i data-lucide="sliders" class="icon-sm"></i> AJUSTE QUIRÚRGICO: FALDÓN ${polyIdx + 1}
@@ -3745,29 +3987,47 @@ function wpOpenRoofOverrideModal(polyIdx) {
       <div style="display:flex;flex-direction:column;gap:10px;font-size:11.5px;">
         <div>
           <label style="color:#57606a;display:block;margin-bottom:4px;font-weight:700;">Módulo Fotovoltaico Asignado:</label>
-          <select id="modal-roof-override-module" style="width:100%;padding:7px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;">
+          <select id="modal-roof-override-module" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:7px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;">
             ${moduleOptions}
           </select>
         </div>
 
         <div>
           <label style="color:#57606a;display:block;margin-bottom:4px;font-weight:700;">Electrónica y Topología de este Faldón:</label>
-          <select id="modal-roof-override-topo" style="width:100%;padding:7px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;">
-            <option value="inherit" ${currentTopo === 'inherit' ? 'selected' : ''}>— Heredar Configuración Global del Proyecto —</option>
+          <select id="modal-roof-override-topo" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:7px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;">
+            <option value="inherit" ${currentTopo === 'inherit' ? 'selected' : ''}>— Heredar Configuración Global (${globalTopo === 'microinverter' ? 'Microinversores' : (globalTopo === 'optimizer' ? 'Optimizadores' : 'String')}) —</option>
             <option value="inverter" ${currentTopo === 'inverter' ? 'selected' : ''}>⚡ Inversor Central (String puro a MPPT dedicado)</option>
             <option value="optimizer" ${currentTopo === 'optimizer' ? 'selected' : ''}>⚙️ Inversor + Optimizadores DC/DC (MLPE)</option>
-            <option value="microinverter" ${currentTopo === 'microinverter' ? 'selected' : ''}>🖲️ Microinversor (Conversión directa en tejado)</option>
+            <option value="microinverter" ${currentTopo === 'microinverter' ? 'selected' : ''}>🖲️ Microinversores AC (Conversión directa en tejado)</option>
           </select>
         </div>
 
-        <div>
-          <label style="color:#57606a;display:block;margin-bottom:4px;font-weight:700;">Cobertura de Optimizadores (si aplica):</label>
-          <select id="modal-roof-override-coverage" style="width:100%;padding:7px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;">
-            <option value="inherit" ${currentCoverage === 'inherit' ? 'selected' : ''}>— Heredar Configuración Global —</option>
-            <option value="selective" ${currentCoverage === 'selective' ? 'selected' : ''}>🎯 Solo placas con sombra (&gt;8%)</option>
-            <option value="full" ${currentCoverage === 'full' ? 'selected' : ''}>🌐 100% de los módulos de este faldón</option>
-          </select>
+        <div id="modal-roof-override-opt-wrap" style="display:none;flex-direction:column;gap:8px;padding:8px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:8px;">
+          <div>
+            <label style="color:#92400e;display:block;margin-bottom:4px;font-weight:700;">Modelo de Optimizador DC:</label>
+            <select id="modal-roof-override-optimizer" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:6px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;">
+              ${optOptions}
+            </select>
+          </div>
+          <div>
+            <label style="color:#92400e;display:block;margin-bottom:4px;font-weight:700;">Cobertura de Optimizadores:</label>
+            <select id="modal-roof-override-coverage" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:6px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;">
+              <option value="inherit" ${currentCoverage === 'inherit' ? 'selected' : ''}>— Heredar Configuración Global —</option>
+              <option value="selective" ${currentCoverage === 'selective' ? 'selected' : ''}>🎯 Solo placas con sombra (&gt;8%)</option>
+              <option value="full" ${currentCoverage === 'full' ? 'selected' : ''}>🌐 100% de los módulos de este faldón</option>
+            </select>
+          </div>
         </div>
+
+        <div id="modal-roof-override-micro-wrap" style="display:none;flex-direction:column;gap:6px;padding:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:8px;">
+          <label style="color:#065f46;display:block;margin-bottom:2px;font-weight:700;">Modelo de Microinversor AC para este Faldón:</label>
+          <select id="modal-roof-override-micro" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:6px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;">
+            ${microOptions}
+          </select>
+          <div style="font-size:9.5px;color:#047857;">Este faldón evacuará en AC independiente sin consumir entradas MPPT del inversor principal.</div>
+        </div>
+
+        <div id="modal-roof-override-compat" style="display:none;border-radius:8px;padding:8px;font-size:10px;line-height:1.35;"></div>
       </div>
 
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;border-top:1px solid #dfe3e8;padding-top:12px;">
@@ -3778,11 +4038,91 @@ function wpOpenRoofOverrideModal(polyIdx) {
   `;
 
   modalEl.style.display = 'flex';
+  wpUpdateRoofOverridePreview();
   if (typeof window.lucide !== 'undefined' && typeof window.lucide.createIcons === 'function') {
     window.lucide.createIcons();
   }
 }
 window.wpOpenRoofOverrideModal = wpOpenRoofOverrideModal;
+
+function wpUpdateRoofOverridePreview() {
+  const cfg = window.solarProjectConfig || {};
+  const catalog = (typeof window.equipmentCatalog !== 'undefined') ? window.equipmentCatalog : null;
+  if (!catalog) return;
+  const selMod = document.getElementById('modal-roof-override-module');
+  const selTopo = document.getElementById('modal-roof-override-topo');
+  const selOpt = document.getElementById('modal-roof-override-optimizer');
+  const selCov = document.getElementById('modal-roof-override-coverage');
+  const selMicro = document.getElementById('modal-roof-override-micro');
+  const optWrap = document.getElementById('modal-roof-override-opt-wrap');
+  const microWrap = document.getElementById('modal-roof-override-micro-wrap');
+  const compatBox = document.getElementById('modal-roof-override-compat');
+  if (!selTopo) return;
+
+  const effTopo = (selTopo.value === 'inherit') ? (cfg.selectedTopology || 'inverter') : selTopo.value;
+  if (optWrap) optWrap.style.display = (effTopo === 'optimizer') ? 'flex' : 'none';
+  if (microWrap) microWrap.style.display = (effTopo === 'microinverter') ? 'flex' : 'none';
+
+  if (!compatBox) return;
+  const modSpec = (catalog.modules || []).find(m => m.id === (selMod ? selMod.value : cfg.selectedModuleId));
+  const invSpec = (catalog.inverters || []).find(i => i.id === cfg.selectedInverterId) || (catalog.inverters || [])[0];
+  const mlpeAll = catalog.microinverters || [];
+
+  if (effTopo === 'optimizer' && typeof window.wpEvaluateOptimizerCompatibility === 'function') {
+    const optId = (selOpt && selOpt.value !== 'inherit') ? selOpt.value : (cfg.selectedOptimizerId || 'mlpe_tigo_ts4');
+    const optSpec = mlpeAll.find(m => m.id === optId);
+    const prevCov = cfg.optimizerCoverage;
+    if (selCov && selCov.value !== 'inherit') cfg.optimizerCoverage = selCov.value;
+    const res = window.wpEvaluateOptimizerCompatibility(invSpec, optSpec, modSpec);
+    cfg.optimizerCoverage = prevCov;
+
+    if (res.status === 'ok') {
+      compatBox.style.display = 'block';
+      compatBox.style.background = 'rgba(16,185,129,0.12)';
+      compatBox.style.border = '1px solid rgba(5,150,105,0.4)';
+      compatBox.style.color = '#065f46';
+      compatBox.innerHTML = '✅ <b>Compatibilidad verificada:</b> módulo, optimizador e inversor cumplen hoja técnica.';
+    } else {
+      const isErr = res.status === 'incompatible';
+      compatBox.style.display = 'block';
+      compatBox.style.background = isErr ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.14)';
+      compatBox.style.border = isErr ? '1px solid rgba(220,38,38,0.45)' : '1px solid rgba(217,119,6,0.45)';
+      compatBox.style.color = isErr ? '#991b1b' : '#92400e';
+      const msgs = [...(res.errors || []), ...(res.warnings || []), ...(res.missingFields || []).map(f => 'Falta: ' + f)];
+      compatBox.innerHTML = '<b>' + (isErr ? '⚠ Incompatibilidad:' : '⚠ Revisar ficha:') + '</b> ' + msgs.join(' · ');
+    }
+  } else if (effTopo === 'microinverter') {
+    const miId = (selMicro && selMicro.value !== 'inherit') ? selMicro.value : cfg.selectedMicroinverterId;
+    const miSpec = mlpeAll.find(m => m.id === miId);
+    const errs = [];
+    if (modSpec && miSpec) {
+      const rawCoeff = (modSpec.tempCoeffVoc != null && !isNaN(Number(modSpec.tempCoeffVoc))) ? Math.abs(Number(modSpec.tempCoeffVoc)) : 0.0028;
+      const coeff = rawCoeff > 0.02 ? (rawCoeff / 100) : rawCoeff;
+      const vocCold = (Number(modSpec.voc) || 0) * (1 + coeff * 35);
+      if (vocCold > 0 && miSpec.vDcMax > 0 && vocCold > miSpec.vDcMax) {
+        errs.push('Voc frío (' + vocCold.toFixed(1) + ' V) > ' + miSpec.vDcMax + ' V máx.');
+      }
+      if (modSpec.isc > 0 && miSpec.iDcMax > 0 && modSpec.isc > miSpec.iDcMax) {
+        errs.push('Isc (' + Number(modSpec.isc).toFixed(1) + ' A) > ' + Number(miSpec.iDcMax).toFixed(1) + ' A máx.');
+      }
+    }
+    compatBox.style.display = 'block';
+    if (errs.length === 0) {
+      compatBox.style.background = 'rgba(16,185,129,0.12)';
+      compatBox.style.border = '1px solid rgba(5,150,105,0.4)';
+      compatBox.style.color = '#065f46';
+      compatBox.innerHTML = '✅ <b>Microinversor compatible</b> con la tensión e intensidad del módulo elegido.';
+    } else {
+      compatBox.style.background = 'rgba(239,68,68,0.12)';
+      compatBox.style.border = '1px solid rgba(220,38,38,0.45)';
+      compatBox.style.color = '#991b1b';
+      compatBox.innerHTML = '<b>⚠ Incompatibilidad eléctrica:</b> ' + errs.join(' · ');
+    }
+  } else {
+    compatBox.style.display = 'none';
+  }
+}
+window.wpUpdateRoofOverridePreview = wpUpdateRoofOverridePreview;
 
 /**
  * Guarda los cambios personalizados para un faldón concreto y refresca la UI
@@ -3794,25 +4134,46 @@ function wpSaveRoofOverride(polyIdx) {
 
   const selMod = document.getElementById('modal-roof-override-module');
   const selTopo = document.getElementById('modal-roof-override-topo');
+  const selOpt = document.getElementById('modal-roof-override-optimizer');
   const selCov = document.getElementById('modal-roof-override-coverage');
+  const selMicro = document.getElementById('modal-roof-override-micro');
 
+  const prevModId = poly.moduleId;
   if (selMod) poly.moduleId = selMod.value;
   if (selTopo) poly.assignedTopology = (selTopo.value === 'inherit') ? null : selTopo.value;
+  if (selOpt) poly.optimizerId = (selOpt.value === 'inherit') ? null : selOpt.value;
   if (selCov) poly.optimizerCoverage = (selCov.value === 'inherit') ? null : selCov.value;
+  if (selMicro) poly.microinverterId = (selMicro.value === 'inherit') ? null : selMicro.value;
 
   const modalEl = document.getElementById('step4-roof-override-modal');
   if (modalEl) modalEl.style.display = 'none';
 
-  // Refrescar vistas y fuentes SSOT (Paso 4, BOM BIM y HUD superior)
-  if (typeof wpRenderStep4RoofScopeUI === 'function') wpRenderStep4RoofScopeUI();
-  if (typeof wpRenderStep4SingleLineDiagramUI === 'function') wpRenderStep4SingleLineDiagramUI();
-  if (typeof step3UpdateHardwareSelection === 'function') step3UpdateHardwareSelection();
-  if (typeof wpComputeAutoSizing === 'function') wpComputeAutoSizing();
-  if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
-  if (typeof window.ProjectStatusHUD !== 'undefined' && typeof window.ProjectStatusHUD.update === 'function') window.ProjectStatusHUD.update();
+  const refreshAll = () => {
+    if (typeof wpRenderStep4RoofScopeUI === 'function') wpRenderStep4RoofScopeUI();
+    if (typeof wpRenderStep4SingleLineDiagramUI === 'function') wpRenderStep4SingleLineDiagramUI();
+    if (typeof step3UpdateHardwareSelection === 'function') step3UpdateHardwareSelection();
+    if (typeof wpComputeAutoSizing === 'function') wpComputeAutoSizing();
+    if (typeof recalculateSolarYield === 'function') recalculateSolarYield();
+    if (typeof calculateFinancialModel === 'function') calculateFinancialModel();
+    if (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.refresh === 'function') BOMTreeEngine.refresh();
+    if (typeof window.ProjectStatusHUD !== 'undefined' && typeof window.ProjectStatusHUD.update === 'function') window.ProjectStatusHUD.update();
+  };
+
+  if (selMod && prevModId !== poly.moduleId) {
+    poly._calcSig = null;
+    poly._geometryDirty = true;
+    poly._orientCompCache = null;
+    if (typeof wpFastRenderSimulatedPanels === 'function') {
+      Promise.resolve(wpFastRenderSimulatedPanels(true, polyIdx)).then(refreshAll).catch(refreshAll);
+    } else {
+      refreshAll();
+    }
+  } else {
+    refreshAll();
+  }
 
   if (typeof window.showToast === 'function') {
-    window.showToast('FALDÓN ACTUALIZADO', `Configuración guardada para Faldón ${polyIdx + 1}.`, 'success', 3000);
+    window.showToast('FALDÓN ACTUALIZADO', `Configuración híbrida guardada para Faldón ${polyIdx + 1}.`, 'success', 3000);
   }
 }
 window.wpSaveRoofOverride = wpSaveRoofOverride;

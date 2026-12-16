@@ -5809,8 +5809,34 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           </div>
           ` : ''}
 
-          <!-- 4. Optimizadores de Potencia (solo si la topología es optimizer y hay optimizadores) -->
-          ${(_eqp.topology === 'optimizer' && _eqp.hasOptimizer && _eqp.optimizerCount > 0) ? `
+          <!-- 4. Optimizadores de Potencia y Microinversores Híbridos (soporte Multi-Faldón SSOT) -->
+          ${(() => {
+            const _pfB = (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+              ? window.wpGetPerFaldonElectronicsBreakdown()
+              : null;
+            let cardsHtml = '';
+            const hasPerFaldonOpts = !!(_pfB && _pfB.totalOptimizersCount > 0);
+            if (hasPerFaldonOpts) {
+              const optTitle = _pfB.optimizersByModel.length > 1
+                ? ('Multi-Modelo (' + _pfB.optimizersByModel.length + ' tipos)')
+                : (_pfB.optimizersByModel[0] ? _pfB.optimizersByModel[0].fullName : _eqp.optimizerName);
+              const optSub = _pfB.optimizersByModel.map(o => o.count + '× ' + o.fullName + ' (' + o.roofs.join(', ') + ')').join(' · ');
+              cardsHtml += `
+          <div class="tech-card">
+            <div class="tech-icon-box">
+              ${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render('inverter', pal.primary, 52) : '')}
+            </div>
+            <div class="tech-info">
+              <div class="tech-label">OPTIMIZADORES DE POTENCIA (MLPE)</div>
+              <div class="tech-name" title="${_escProp(optTitle)}">${_escProp(optTitle)}</div>
+              <div class="tech-sub">${_escProp(optSub)}</div>
+            </div>
+            <div class="tech-badge">
+              ${_pfB.totalOptimizersCount} uds
+            </div>
+          </div>`;
+            } else if (_eqp.topology === 'optimizer' && _eqp.hasOptimizer && _eqp.optimizerCount > 0) {
+              cardsHtml += `
           <div class="tech-card">
             <div class="tech-icon-box">
               ${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render('inverter', pal.primary, 52) : '')}
@@ -5823,8 +5849,30 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             <div class="tech-badge">
               ${_eqp.optimizerCount} uds
             </div>
-          </div>
-          ` : ''}
+          </div>`;
+            }
+            if (_pfB && _pfB.isHybridMixed && _pfB.totalMicrosCount > 0) {
+              const miTitle = _pfB.microsByModel.length > 1
+                ? ('Microinversores Multi-Modelo (' + _pfB.microsByModel.length + ' tipos)')
+                : (_pfB.microsByModel[0] ? _pfB.microsByModel[0].fullName : 'Microinversores AC');
+              const miSub = _pfB.microsByModel.map(mi => mi.count + '× ' + mi.fullName + ' (' + mi.roofs.join(', ') + ')').join(' · ');
+              cardsHtml += `
+          <div class="tech-card">
+            <div class="tech-icon-box">
+              ${(window.RA_SvgCatalog ? window.RA_SvgCatalog.render('inverter', pal.primary, 52) : '')}
+            </div>
+            <div class="tech-info">
+              <div class="tech-label">MICROINVERSORES AC (HÍBRIDO)</div>
+              <div class="tech-name" title="${_escProp(miTitle)}">${_escProp(miTitle)}</div>
+              <div class="tech-sub">${_escProp(miSub)}</div>
+            </div>
+            <div class="tech-badge">
+              ${_pfB.totalMicrosCount} uds · ${_pfB.totalMicroAcKw.toFixed(1)} kW AC
+            </div>
+          </div>`;
+            }
+            return cardsHtml;
+          })()}
 
           <!-- 5. Estructura & Soporte -->
           <div class="tech-card">

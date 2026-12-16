@@ -577,6 +577,9 @@ function getProjectCalcs() {
     monthly,
     modulesBreakdown: _mb,
     isMultiModule: !!(_mb && _mb.isMultiModule),
+    mlpeBreakdown: (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+      ? window.wpGetPerFaldonElectronicsBreakdown()
+      : null,
     co2Ton: co2Ton.toFixed(2),
     co2_evitado: co2Ton.toFixed(2),
     treesEquiv,
