@@ -527,6 +527,15 @@ Normas estrictas:
     },
 
     normalizeAIData(d) {
+      const parseNum = (v) => {
+        if (typeof this.parseLocaleNumber === 'function') return this.parseLocaleNumber(v);
+        if (typeof BillExtractor !== 'undefined' && typeof BillExtractor.parseLocaleNumber === 'function') {
+          return BillExtractor.parseLocaleNumber(v);
+        }
+        const n = parseFloat(String(v ?? '').replace(',', '.'));
+        return Number.isFinite(n) ? n : NaN;
+      };
+
       const p1Pot = (d.potenciasContratadasKW && d.potenciasContratadasKW.p1) || 4.6;
       const p2Pot = (d.potenciasContratadasKW && d.potenciasContratadasKW.p2) || p1Pot;
       const p3Pot = (d.potenciasContratadasKW && d.potenciasContratadasKW.p3) || 0;
@@ -534,26 +543,26 @@ Normas estrictas:
       const p5Pot = (d.potenciasContratadasKW && d.potenciasContratadasKW.p5) || 0;
       const p6Pot = (d.potenciasContratadasKW && d.potenciasContratadasKW.p6) || 0;
 
-      const p1Kwh = this.parseLocaleNumber(d.consumosKWh && d.consumosKWh.p1) || 0;
-      const p2Kwh = this.parseLocaleNumber(d.consumosKWh && d.consumosKWh.p2) || 0;
-      const p3Kwh = this.parseLocaleNumber(d.consumosKWh && d.consumosKWh.p3) || 0;
-      const p4Kwh = this.parseLocaleNumber(d.consumosKWh && d.consumosKWh.p4) || 0;
-      const p5Kwh = this.parseLocaleNumber(d.consumosKWh && d.consumosKWh.p5) || 0;
-      const p6Kwh = this.parseLocaleNumber(d.consumosKWh && d.consumosKWh.p6) || 0;
+      const p1Kwh = parseNum(d.consumosKWh && d.consumosKWh.p1) || 0;
+      const p2Kwh = parseNum(d.consumosKWh && d.consumosKWh.p2) || 0;
+      const p3Kwh = parseNum(d.consumosKWh && d.consumosKWh.p3) || 0;
+      const p4Kwh = parseNum(d.consumosKWh && d.consumosKWh.p4) || 0;
+      const p5Kwh = parseNum(d.consumosKWh && d.consumosKWh.p5) || 0;
+      const p6Kwh = parseNum(d.consumosKWh && d.consumosKWh.p6) || 0;
       const sumPeriodsKwh = p1Kwh + p2Kwh + p3Kwh + p4Kwh + p5Kwh + p6Kwh;
-      let totalKwh = this.parseLocaleNumber(d.consumosKWh && d.consumosKWh.total) || sumPeriodsKwh;
+      let totalKwh = parseNum(d.consumosKWh && d.consumosKWh.total) || sumPeriodsKwh;
       if (sumPeriodsKwh > 0 && totalKwh > 0 && Math.abs(sumPeriodsKwh - totalKwh * 1000) < 50) {
         totalKwh = sumPeriodsKwh;
       }
 
-      const totalEur = this.parseLocaleNumber(d.totalFacturaEUR) || 0;
+      const totalEur = parseNum(d.totalFacturaEUR) || 0;
       if (!totalKwh && totalEur > 0) totalKwh = Math.round((totalEur * 0.70) / 0.18);
 
       let histArray = null;
       let histTrimmed13 = false;
       if (Array.isArray(d.historicoMensualKWh) && d.historicoMensualKWh.length >= 6) {
         const cleanedHist = d.historicoMensualKWh
-          .map(v => this.parseLocaleNumber(v))
+          .map(v => parseNum(v))
           .filter(v => Number.isFinite(v) && v >= 0);
         if (cleanedHist.length >= 6) {
           if (cleanedHist.length > 12) {
@@ -573,8 +582,8 @@ Normas estrictas:
           : rawLbl;
       }
 
-      const rawLiteral = this.parseLocaleNumber(d.consumoAnualLiteralFacturaKWh);
-      const rawEstimado = this.parseLocaleNumber(d.consumoAnualEstimadoKWh);
+      const rawLiteral = parseNum(d.consumoAnualLiteralFacturaKWh);
+      const rawEstimado = parseNum(d.consumoAnualEstimadoKWh);
       const chartSum = histArray ? histArray.reduce((acc, curr) => acc + curr, 0) : 0;
 
       // Separar consumo anual literal de texto vs suma visual de barras del gráfico
