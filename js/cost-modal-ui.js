@@ -560,8 +560,8 @@ function syncCostModalMetrics() {
           ivaBox.style.borderColor = 'rgba(16,185,129,0.45)';
           if (statusMsg) {
             statusMsg.style.background = 'rgba(16,185,129,0.12)';
-            statusMsg.style.border = '1px solid rgba(16,185,129,0.35)';
-            statusMsg.style.color = '#6ee7b7';
+            statusMsg.style.border = '1px solid rgba(5,150,105,0.4)';
+            statusMsg.style.color = '#065f46';
             statusMsg.innerHTML = '✅ <b>Cumplimiento Art. 91.Uno.2.10º LIVA verificado:</b> Persona física, vivienda ≥ 2 años y materiales aportados (' + pctVal.toFixed(1) + '%) dentro del límite legal del 40%.';
           }
           if (fixActions) fixActions.style.display = 'none';
@@ -569,8 +569,8 @@ function syncCostModalMetrics() {
           ivaBox.style.borderColor = 'rgba(245,158,11,0.55)';
           if (statusMsg) {
             statusMsg.style.background = 'rgba(245,158,11,0.14)';
-            statusMsg.style.border = '1px solid rgba(245,158,11,0.4)';
-            statusMsg.style.color = '#fde68a';
+            statusMsg.style.border = '1px solid rgba(217,119,6,0.45)';
+            statusMsg.style.color = '#92400e';
             statusMsg.innerHTML = '⚠️ <b>Aviso Fiscal (No Bloqueante):</b> ' + (ic.reasons || []).join(' · ') + '. Se mantiene el cálculo al 10%, pero Hacienda exige ≤ 40% de materiales.';
           }
           if (fixActions) {
