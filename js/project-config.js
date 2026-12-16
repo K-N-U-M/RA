@@ -148,11 +148,17 @@ function populateStep3EquipmentSelectors() {
     if (curOptVal) optSel.value = curOptVal;
   }
 
-  // 3.1 Microinversores
+  // 3.1 Microinversores (excluyendo optimizadores DC/DC)
   const miSel = document.getElementById('step3-sel-microinverter');
   if (miSel && Array.isArray(catalog.microinverters)) {
-    const curVal = cfg.selectedMicroinverterId || (catalog.microinverters[0] ? catalog.microinverters[0].id : '');
-    miSel.innerHTML = catalog.microinverters.map(mi => {
+    const pureMicros = catalog.microinverters.filter(m =>
+      m && !(m.type && m.type.toLowerCase().includes('optimizador')) && !(m.model && m.model.toLowerCase().includes('optimi'))
+    );
+    const miSource = pureMicros.length > 0 ? pureMicros : catalog.microinverters;
+    const curVal = (cfg.selectedMicroinverterId && miSource.some(m => m.id === cfg.selectedMicroinverterId))
+      ? cfg.selectedMicroinverterId
+      : (miSource[0] ? miSource[0].id : '');
+    miSel.innerHTML = miSource.map(mi => {
       const isSel = (mi.id === curVal);
       return '<option value="' + mi.id + '"' + (isSel ? ' selected' : '') + '>' +
         mi.brand + ' · ' + mi.model + ' (' + Math.round(mi.kw * 1000) + ' W · ' + (mi.type || 'MLPE') + ' · ' + mi.price + ' €)' +
@@ -813,6 +819,7 @@ function step3UpdateHardwareSelection() {
         panelConfig.vmp = m.vmp || 34.5;
         panelConfig.imp = m.imp || 13.05;
       }
+      if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
     }
   }
 
@@ -1949,12 +1956,18 @@ function wpEvaluateOptimizerCompatibility(inv, opt, mod) {
       errors.push('Potencia excedida: el módulo (' + modWp + ' Wp) supera el máximo del optimizador (' + Math.round(optMaxW) + ' W).');
     }
     const modVoc = Number(mod.voc) || 0;
-    const tempCoeff = (mod.tempCoeffVoc !== undefined && mod.tempCoeffVoc !== null && !isNaN(Number(mod.tempCoeffVoc)))
+    const rawCoeff = (mod.tempCoeffVoc !== undefined && mod.tempCoeffVoc !== null && !isNaN(Number(mod.tempCoeffVoc)))
       ? Math.abs(Number(mod.tempCoeffVoc))
-      : 0.0028; // -0.28 %/°C típico cristalino
+      : 0.0028;
+    // Catálogo guarda -0.275 (%/°C) o -0.00275 (fracción/°C): normalizar a fracción
+    const tempCoeff = rawCoeff > 0.02 ? (rawCoeff / 100) : rawCoeff;
     const vocCold = modVoc > 0 ? modVoc * (1 + tempCoeff * 35) : 0; // -10 °C respecto a STC (25 °C)
     if (vocCold > 0 && opt.vDcMax > 0 && vocCold > opt.vDcMax) {
       errors.push('Tensión excedida en frío (-10 °C): Voc del módulo (' + vocCold.toFixed(1) + ' V) supera el límite del optimizador (' + opt.vDcMax + ' V).');
+    }
+    const modVmp = Number(mod.vmp) || 0;
+    if (modVmp > 0 && opt.vMpptMin > 0 && opt.vMpptMax > 0 && (modVmp < opt.vMpptMin || modVmp > opt.vMpptMax)) {
+      warnings.push('Vmp del módulo (' + modVmp.toFixed(1) + ' V) fuera de la ventana MPPT del optimizador (' + opt.vMpptMin + '–' + opt.vMpptMax + ' V).');
     }
     const modIsc = Number(mod.isc) || 0;
     if (modIsc > 0 && opt.iDcMax > 0 && modIsc > opt.iDcMax) {
@@ -1962,9 +1975,21 @@ function wpEvaluateOptimizerCompatibility(inv, opt, mod) {
     }
   }
 
+  // 4. Cobertura selectiva vs. integral (SolarEdge exige 100%; Huawei recomienda integral en strings mixtos)
+  const coverage = (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.optimizerCoverage) || 'selective';
+  if (coverage === 'selective' && compatMode === 'proprietary') {
+    const isSE = norm(optBrand).includes('solaredge') || compatBrandsList.some(b => norm(b).includes('solaredge'));
+    const isHuawei = norm(optBrand).includes('huawei') || compatBrandsList.some(b => norm(b).includes('huawei'));
+    if (isSE) {
+      errors.push('SolarEdge exige cobertura Integral (100% de módulos con optimizador) para formar el bus DC de tensión fija.');
+    } else if (isHuawei) {
+      warnings.push('Huawei admite despliegue parcial, pero verifica el mínimo de optimizadores por string o cambia a cobertura Integral (100%).');
+    }
+  }
+
   let status = 'ok';
   if (errors.length > 0) status = 'incompatible';
-  else if (missingFields.length > 0) status = 'incomplete_datasheet';
+  else if (missingFields.length > 0 || warnings.length > 0) status = 'incomplete_datasheet';
 
   return {
     compatible: errors.length === 0,
@@ -2067,6 +2092,7 @@ function wpRenderOptimizerCompatibilityAlert(inv, opt, mod, topo) {
     return;
   }
 
+  const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const isError = res.status === 'incompatible' || res.status === 'missing_hardware';
   const borderCol = isError ? 'rgba(239,68,68,0.55)' : 'rgba(245,158,11,0.55)';
   const bgCol = isError ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)';
@@ -2075,24 +2101,32 @@ function wpRenderOptimizerCompatibilityAlert(inv, opt, mod, topo) {
 
   let title = isError
     ? '⚠ Incompatibilidad detectada en ficha técnica'
-    : '⚠ Faltan parámetros en la hoja de características';
+    : (res.missingFields.length > 0 ? '⚠ Faltan parámetros en la hoja de características' : '⚠ Aviso técnico de compatibilidad');
 
   let itemsHtml = '';
   if (res.errors.length > 0) {
     itemsHtml += '<ul style="margin:4px 0 4px 14px;padding:0;color:#FECACA;font-size:9.5px;line-height:1.35;">' +
-      res.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+      res.errors.map(e => '<li>' + escHtml(e) + '</li>').join('') + '</ul>';
+  }
+  if (res.warnings && res.warnings.length > 0) {
+    itemsHtml += '<ul style="margin:4px 0 4px 14px;padding:0;color:#FDE68A;font-size:9.5px;line-height:1.35;">' +
+      res.warnings.map(w => '<li>' + escHtml(w) + '</li>').join('') + '</ul>';
   }
   if (res.missingFields.length > 0) {
     itemsHtml += '<div style="font-size:9.5px;color:#FDE68A;margin-top:3px;"><strong>Datos faltantes para validar:</strong> ' +
-      res.missingFields.join(' · ') + '</div>';
+      res.missingFields.map(escHtml).join(' · ') + '</div>';
   }
   if (!hasAnyCompatible) {
     itemsHtml += '<div style="font-size:9.5px;color:#FCA5A5;margin-top:4px;font-weight:700;">' +
       'No existe ningún optimizador compatible en tu catálogo para esta combinación de inversor y módulo. Añádelo al catálogo o importa su ficha PDF.</div>';
   }
 
+  const needsFullCoverageBtn = (window.solarProjectConfig && window.solarProjectConfig.optimizerCoverage !== 'full') &&
+    [...res.errors, ...(res.warnings || [])].some(msg => msg.toLowerCase().includes('integral'));
+
   const btnStyle = 'font-size:9px;font-weight:700;padding:3px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.65);color:#F8FAFC;';
   const actionsHtml = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">' +
+    (needsFullCoverageBtn ? '<button type="button" onclick="var s=document.getElementById(\'step3-sel-optimizer-coverage\');if(s){s.value=\'full\';s.dispatchEvent(new Event(\'change\'));}" style="' + btnStyle + 'color:#FBBF24;border-color:rgba(245,158,11,0.55);">🌐 Cambiar a Integral (100%)</button>' : '') +
     (opt ? '<button type="button" onclick="step3EditCurrentEquipment(\'optimizers\')" style="' + btnStyle + 'color:#FCD34D;border-color:rgba(245,158,11,0.45);">✏️ Completar / Editar ficha</button>' : '') +
     '<button type="button" onclick="wpOpenAddOptimizerModal(\'' + invBrandEsc + '\')" style="' + btnStyle + 'color:#38BDF8;border-color:rgba(56,189,248,0.45);">+ Añadir optimizador al catálogo</button>' +
     '<button type="button" onclick="openEquipmentCatalogModal(\'ai_import\')" style="' + btnStyle + 'color:#A7F3D0;border-color:rgba(16,185,129,0.45);">✨ Importar PDF IA</button>' +

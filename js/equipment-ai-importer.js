@@ -144,11 +144,16 @@ DEBES DEVOLVER EXCLUSIVAMENTE UN OBJETO JSON VÁLIDO CON LA SIGUIENTE ESTRUCTURA
     "rotorMassKg": 95,          // Masa del rotor en kg
 
     /* SI ES "microinverters": */
-    "kw": 0.800,                // Potencia nominal AC en kW (ej. 0.800 para 800W)
+    "kw": 0.800,                // Potencia nominal AC o máx entrada DC en kW (ej. 0.800 para 800W, 0.600 para 600W)
     "type": "Microinversor 2-en-1", // "Microinversor 1-en-1", "Microinversor 2-en-1", "Optimizador DC"
     "mppt": 2,
-    "vMpptMin": 16,
-    "vMpptMax": 60
+    "vDcMax": 80,               // Tensión máxima absoluta de entrada DC en V
+    "vMpptMin": 16,             // Tensión mínima MPPT en V
+    "vMpptMax": 60,             // Tensión máxima MPPT en V
+    "vStart": 16,               // Tensión de arranque en V
+    "iDcMax": 15.0,             // Corriente máxima de entrada DC en A
+    "compatibilityMode": "universal", // "universal" (cualquier inversor string) o "proprietary" (solo marcas concretas como Huawei/SolarEdge)
+    "compatibleBrands": []      // Si compatibilityMode es "proprietary", lista de marcas compatibles ej. ["Huawei"]
   },
   "priceEstimatedEur": 115,     // Precio estimado o de mercado si no figura en el catálogo
   "summaryNotes": "Resumen técnico en 1 o 2 líneas destacando características clave"
@@ -591,6 +596,13 @@ NORMAS ESTRICTAS DE EXTRACCIÓN:
         toSave.kw = item.kw;
         toSave.type = item.type;
         toSave.mppt = item.mppt;
+        if (item.vDcMax) toSave.vDcMax = Number(item.vDcMax);
+        if (item.vMpptMin) toSave.vMpptMin = Number(item.vMpptMin);
+        if (item.vMpptMax) toSave.vMpptMax = Number(item.vMpptMax);
+        if (item.vStart) toSave.vStart = Number(item.vStart);
+        if (item.iDcMax) toSave.iDcMax = Number(item.iDcMax);
+        if (item.compatibilityMode) toSave.compatibilityMode = item.compatibilityMode;
+        if (Array.isArray(item.compatibleBrands)) toSave.compatibleBrands = item.compatibleBrands;
       }
 
       // Evitar duplicados por ID
