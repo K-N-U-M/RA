@@ -340,6 +340,8 @@ function raExportProjectData() {
       billCostMonth: window.solarProjectConfig.billCostMonth || null,
       noBillMode: !!window.solarProjectConfig.noBillMode,
       gridSupply: window.solarProjectConfig.gridSupply || null,
+      userManuallySelectedGridSupply: !!window.solarProjectConfig.userManuallySelectedGridSupply,
+      billAlreadyThreePhase: !!window.solarProjectConfig.billAlreadyThreePhase,
       clientData: (window.solarProjectConfig.clientData && window.solarProjectConfig.clientData._manualPricingEntry)
         ? JSON.parse(JSON.stringify(window.solarProjectConfig.clientData))
         : null,
@@ -1648,7 +1650,8 @@ async function raImportProjectData(projectData, options = {}) {
         }
         if (bd.gridSupply) {
           window.solarProjectConfig.gridSupply = bd.gridSupply;
-          if (typeof wpSetGridSupply === 'function') wpSetGridSupply(bd.gridSupply, true);
+          window.solarProjectConfig.userManuallySelectedGridSupply = true;
+          if (typeof wpSyncGridSupplyUI === 'function') wpSyncGridSupplyUI();
         }
       } catch (eStep3Bill) { console.warn('[RA Storage] Error restaurando step3BillData:', eStep3Bill); }
     }
