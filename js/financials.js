@@ -2120,8 +2120,11 @@ function wpOpenPricingReviewModal(onConfirm) {
   function populateBillingFieldsFromSSOT(preferBill) {
     var curTit = (typeof readTitular === 'function') ? readTitular() : (d.tit || {});
     var billMod = (typeof window !== 'undefined' && window.RA && window.RA.billAuditor) ? window.RA.billAuditor : null;
-    var curBill = billMod ? billMod.currentBill : null;
-    var curBillComp = billMod ? billMod.comparison : null;
+    var billStateFallback = (typeof window !== 'undefined' && window.RABillAuditor && typeof window.RABillAuditor.getState === 'function')
+      ? window.RABillAuditor.getState()
+      : null;
+    var curBill = (billMod && billMod.currentBill) || (billStateFallback && billStateFallback.currentBill) || null;
+    var curBillComp = (billMod && billMod.comparison) || (billStateFallback && billStateFallback.comparison) || null;
     var cfg = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : {};
     var cfgClient = cfg.clientData || {};
 
@@ -2130,7 +2133,14 @@ function wpOpenPricingReviewModal(onConfirm) {
       var el = document.getElementById(id);
       return (el && el.value) ? el.value.trim() : '';
     };
-    var hasLoadedBill = !!(curBill && (curBill.fuente === 'ia' || curBill.fuente === 'local'));
+    var hasLoadedBill = !!(curBill && (
+      curBill.fuente === 'ia' ||
+      curBill.fuente === 'local' ||
+      curBill.fuente === 'manual' ||
+      curBill.cups ||
+      curBill.totalFacturaEUR > 0 ||
+      (curBill.consumosKWh && curBill.consumosKWh.total > 0)
+    ));
     if (hasLoadedBill) {
       rawBillTit.nombre = _liveBillVal('bill-edit-tit-nombre') || rawBillTit.nombre || (curBillComp && curBillComp.titular) || '';
       rawBillTit.nif = _liveBillVal('bill-edit-tit-nif') || rawBillTit.nif || (curBillComp && curBillComp.cifNif) || '';
