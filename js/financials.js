@@ -5730,8 +5730,14 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
               ${(m.modulesBreakdown && m.modulesBreakdown.isMultiModule)
                 ? `<div class="tech-name">Generador Multi-Campo (${m.modulesBreakdown.uniqueModelsCount} modelos)</div>
                    <div class="tech-sub">${m.modulesBreakdown.byModel.map(bm => bm.count + '× ' + bm.fullName + ' (' + bm.wp + 'W)').join(' · ')}</div>`
-                : `<div class="tech-name" title="${d.cfg.modelo}">${d.cfg.modelo}</div>
-                   <div class="tech-sub">${d.cfg.potencia} Wp · ${d.cfg.tecnologia}</div>`
+                : (() => {
+                    const _bm0 = (m.modulesBreakdown && Array.isArray(m.modulesBreakdown.byModel) && m.modulesBreakdown.byModel[0]) ? m.modulesBreakdown.byModel[0] : null;
+                    const _modName = (_bm0 && _bm0.fullName) ? _bm0.fullName : d.cfg.modelo;
+                    const _modWp = (_bm0 && _bm0.wp) ? _bm0.wp : d.cfg.potencia;
+                    const _modTec = (_bm0 && (_bm0.tec || _bm0.tecnologia)) ? (_bm0.tec || _bm0.tecnologia) : d.cfg.tecnologia;
+                    return `<div class="tech-name" title="${_modName}">${_modName}</div>
+                   <div class="tech-sub">${_modWp} Wp · ${_modTec}</div>`;
+                  })()
               }
             </div>
             <div class="tech-badge">
