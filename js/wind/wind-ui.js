@@ -637,6 +637,27 @@
     html += '      </div>';
     html += '    </div>';
 
+    // Aviso inteligente de selección para regímenes de viento moderado (3–5,5 m/s)
+    if (v10 > 0 && v10 <= 5.5 && global.RAWindCatalog && typeof global.RAWindCatalog.getAll === 'function' && typeof global.RAWindCatalog.evaluateModerateWindFit === 'function') {
+      var modCandidates = global.RAWindCatalog.getAll().map(function (t) {
+        return { turbine: t, fit: global.RAWindCatalog.evaluateModerateWindFit(t, v10) };
+      }).filter(function (x) { return x.fit.isRecommended; }).sort(function (a, b) {
+        return b.fit.score - a.fit.score;
+      }).slice(0, 2);
+      if (modCandidates.length > 0) {
+        var topLabels = modCandidates.map(function (c) {
+          return '<b>' + c.turbine.model + '</b> (' + c.fit.cutInSpeedMs + ' m/s · ' + c.fit.areaPerKw + ' m²/kW)';
+        }).join(' · ');
+        html += '    <div style="margin-top:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);border-radius:6px;padding:6px 8px;font-size:9px;color:#A7F3D0;line-height:1.4;">';
+        html += '      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:2px;">';
+        html += '        <b style="color:#34D399;">★ Recomendación Viento Moderado (' + Number(v10).toFixed(1) + ' m/s)</b>';
+        html += '        <button type="button" onclick="if(typeof openEquipmentCatalogModal===\'function\'){openEquipmentCatalogModal(\'wind_turbines\');}" style="background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.5);color:#6EE7B7;border-radius:4px;padding:1px 6px;font-size:8.5px;font-weight:700;cursor:pointer;white-space:nowrap;">Ver catálogo</button>';
+        html += '      </div>';
+        html += '      <div>Prioriza arranque bajo (≤ 2,5 m/s) y gran área barrida por kW: ' + topLabels + '.</div>';
+        html += '    </div>';
+      }
+    }
+
     // Panel Desplegable de Telemetría Avanzada
     if (_showAdvancedResource) {
       var v20 = Number((v10 * Math.pow(20.0 / 10.0, alphaShear)).toFixed(2));

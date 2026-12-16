@@ -620,13 +620,67 @@
       return turbine;
     },
 
+    // ── Evaluación de idoneidad para regímenes de viento moderado (≤ 5,5 m/s) ──
+    evaluateModerateWindFit: function (turbine, vMeanRefMs) {
+      var vMean = Number(vMeanRefMs);
+      if (!isFinite(vMean) || vMean <= 0) {
+        try {
+          if (global.RAWind && global.RAWind.Resource && typeof global.RAWind.Resource.getConfig === 'function') {
+            vMean = Number(global.RAWind.Resource.getConfig().vMeanRefMs) || 5.5;
+          } else {
+            vMean = 5.5;
+          }
+        } catch (_) { vMean = 5.5; }
+      }
+      var kw = Math.max(0.1, (Number(turbine && turbine.ratedPowerW) || 1000) / 1000);
+      var sweptArea = computeRotorSweptArea(turbine || {});
+      var areaPerKw = Number((sweptArea / kw).toFixed(2));
+      var cutIn = Number(turbine && turbine.cutInSpeedMs);
+      if (!isFinite(cutIn) || cutIn <= 0) cutIn = 3.0;
+      var isModerateRegime = (vMean > 0 && vMean <= 5.5);
+      var isRecommended = isModerateRegime && cutIn <= 2.5 && areaPerKw >= 3.2;
+      var score = Number(((areaPerKw * 10) - (cutIn * 8)).toFixed(2));
+      return {
+        vMeanRefMs: vMean,
+        isModerateRegime: isModerateRegime,
+        isRecommended: isRecommended,
+        cutInSpeedMs: cutIn,
+        areaPerKw: areaPerKw,
+        score: score
+      };
+    },
+
     // ── Renderiza la tabla HTML para el panel del catálogo ─────────────
     renderTable: function () {
+      var self = this;
       var turbines = this.getAll();
       if (!turbines.length) {
         return '<div style="color:var(--text-slate-400);text-align:center;padding:24px;font-size:11px;">No hay aerogeneradores en el catálogo.<br>Usa el botón + AÑADIR o importa con IA.</div>';
       }
-      var rows = turbines.map(function (t) {
+      var siteVMean = 5.5;
+      try {
+        if (global.RAWind && global.RAWind.Resource && typeof global.RAWind.Resource.getConfig === 'function') {
+          siteVMean = Number(global.RAWind.Resource.getConfig().vMeanRefMs) || 5.5;
+        }
+      } catch (_) {}
+      var isModSite = (siteVMean > 0 && siteVMean <= 5.5);
+      var displayList = turbines.slice();
+      if (isModSite) {
+        displayList.sort(function (a, b) {
+          var fa = self.evaluateModerateWindFit(a, siteVMean);
+          var fb = self.evaluateModerateWindFit(b, siteVMean);
+          if (fa.isRecommended !== fb.isRecommended) return fa.isRecommended ? -1 : 1;
+          return fb.score - fa.score;
+        });
+      }
+      var modBanner = isModSite
+        ? '<div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);border-radius:7px;padding:7px 10px;margin-bottom:8px;font-size:10px;color:#065f46;line-height:1.4;">' +
+            '<b>💨 Régimen de viento moderado (' + siteVMean.toFixed(1).replace('.', ',') + ' m/s a 10 m):</b> ' +
+            'se priorizan arriba las turbinas con <b>arranque bajo (cut-in ≤ 2,5 m/s)</b> y <b>mayor área barrida por kW (≥ 3,2 m²/kW)</b>, más productivas entre 3 y 8 m/s.' +
+          '</div>'
+        : '';
+
+      var rows = displayList.map(function (t) {
         var kw = (t.ratedPowerW / 1000).toFixed(1);
         var hMin = t.hubHeightsAvailableM ? t.hubHeightsAvailableM[0] : '?';
         var hMax = t.hubHeightsAvailableM ? t.hubHeightsAvailableM[t.hubHeightsAvailableM.length - 1] : '?';
@@ -635,9 +689,14 @@
         var bH = t.bladeHeightM || t.bladeLength || (isVawt ? Math.round(t.rotorDiameterM * 1.4 * 10) / 10 : null);
         var rotorDisplay = isVawt ? (t.rotorDiameterM + ' m <span style="color:#A78BFA;font-size:9.5px;font-weight:600;">(H=' + (bH ? bH + 'm' : '—') + ')</span>') : (t.rotorDiameterM + ' m');
         var sweptArea = computeRotorSweptArea(t);
-        return '<tr>' +
-          '<td><b>' + t.manufacturer + '</b><br>' +
-          '<span style="color:#38BDF8;font-size:10.5px;">' + t.model + '</span></td>' +
+        var fit = self.evaluateModerateWindFit(t, siteVMean);
+        var recBadge = fit.isRecommended
+          ? ' <span style="display:inline-block;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.5);color:#047857;border-radius:4px;padding:0 4px;font-size:8.5px;font-weight:800;vertical-align:middle;" title="Arranque ' + fit.cutInSpeedMs + ' m/s · ' + fit.areaPerKw + ' m²/kW">★ Viento moderado</span>'
+          : '';
+        return '<tr' + (fit.isRecommended ? ' style="background:rgba(16,185,129,0.06);"' : '') + '>' +
+          '<td><b>' + t.manufacturer + '</b>' + recBadge + '<br>' +
+          '<span style="color:#38BDF8;font-size:10.5px;">' + t.model + '</span>' +
+          '<div style="font-size:8.5px;color:#64748b;">Cut-in: ' + fit.cutInSpeedMs + ' m/s · ' + fit.areaPerKw + ' m²/kW</div></td>' +
           '<td style="text-align:center;"><span class="cat-badge cat-badge-cyan">' + t.type + '</span></td>' +
           '<td style="text-align:center;"><span class="cat-badge cat-badge-amber">' + kw + ' kW</span></td>' +
           '<td style="text-align:center;font-family:monospace;" title="Área de captación: ' + sweptArea + ' m² (' + (isVawt ? 'cilindro Ø×H' : 'círculo π·Ø²/4') + ')">' + rotorDisplay + '</td>' +
@@ -653,7 +712,7 @@
             '</div>' +
           '</td></tr>';
       }).join('');
-      return '<div class="cat-table-wrap"><table class="cat-table">' +
+      return modBanner + '<div class="cat-table-wrap"><table class="cat-table">' +
         '<thead><tr>' +
         '<th style="width:24%;">Fabricante & Modelo</th>' +
         '<th style="text-align:center;width:8%;">Tipo</th>' +
