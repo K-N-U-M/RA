@@ -3435,6 +3435,7 @@ function wpRenderStep4RoofScopeUI() {
   if (mappingTable) {
     const cfg = window.solarProjectConfig || {};
     const globalTopo = cfg.selectedTopology || 'inverter';
+    const _pfAll = (typeof window.wpGetPerFaldonElectronicsBreakdown === 'function') ? window.wpGetPerFaldonElectronicsBreakdown() : null;
 
     mappingTable.innerHTML = roofsData.map((r, idx) => {
       const isHighlighted = (currentScope === 'all' || currentScope === idx);
@@ -3475,7 +3476,6 @@ function wpRenderStep4RoofScopeUI() {
         faldonOptCount = nPanels;
       }
 
-      const _pfAll = (typeof window.wpGetPerFaldonElectronicsBreakdown === 'function') ? window.wpGetPerFaldonElectronicsBreakdown() : null;
       const _pfRoof = (_pfAll && Array.isArray(_pfAll.byRoof)) ? _pfAll.byRoof.find(x => x.roofIndex === idx) : null;
       const _optModelLabel = (_pfRoof && _pfRoof.optimizerSpec)
         ? (((_pfRoof.optimizerSpec.brand || '') + ' ' + (_pfRoof.optimizerSpec.model || '')).trim())
@@ -3519,15 +3519,19 @@ function wpRenderStep4RoofScopeUI() {
           `;
         }
       } else if (topo === 'microinverter') {
-        topoBadge = '🖲️ Microinversor';
+        const _miLabel = (_pfRoof && _pfRoof.microSpec)
+          ? (((_pfRoof.microSpec.brand || '') + ' ' + (_pfRoof.microSpec.model || '')).trim())
+          : 'Microinversores AC';
+        const _miCnt = (_pfRoof && _pfRoof.microCount > 0) ? _pfRoof.microCount : Math.ceil(nPanels / 2);
+        topoBadge = '🖲️ ' + _miLabel;
         topoColor = '#10B981';
         mpptDesc = 'MPPT distribuido por panel (conversión AC)';
         optimizerDetailBadge = `
-          <div style="margin-top:4px;padding:3px 6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;">
-            <span style="color:#34D399;font-weight:700;display:flex;align-items:center;gap:3px;">
-              <i data-lucide="cpu" class="icon-sm"></i> ${Math.ceil(nPanels / 2)}x Microinversores duales
+          <div style="margin-top:4px;padding:3px 6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;gap:6px;">
+            <span style="color:#34D399;font-weight:700;display:flex;align-items:center;gap:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <i data-lucide="cpu" class="icon-sm"></i> ${_miCnt}× ${_miLabel}
             </span>
-            <span style="color:#CBD5E1;background:rgba(0,0,0,0.4);padding:1px 4px;border-radius:3px;">
+            <span style="color:#CBD5E1;background:rgba(0,0,0,0.4);padding:1px 4px;border-radius:3px;flex-shrink:0;">
               100% faldón desacoplado
             </span>
           </div>
