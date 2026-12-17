@@ -584,11 +584,11 @@ function syncCostModalMetrics() {
         // Modo 0.10_rehab (Rehabilitación estructural / Obra nueva promotor)
         if (renControls) renControls.style.display = 'none';
         if (fixActions) fixActions.style.display = 'none';
-        ivaBox.style.borderColor = 'rgba(56,189,248,0.45)';
+        ivaBox.style.borderColor = 'rgba(2,132,199,0.45)';
         if (statusMsg) {
-          statusMsg.style.background = 'rgba(56,189,248,0.12)';
-          statusMsg.style.border = '1px solid rgba(56,189,248,0.35)';
-          statusMsg.style.color = '#bae6fd';
+          statusMsg.style.background = 'rgba(14,165,233,0.14)';
+          statusMsg.style.border = '1px solid rgba(2,132,199,0.40)';
+          statusMsg.style.color = '#0c4a6e';
           statusMsg.innerHTML = 'ℹ️ <b>Art. 91.Uno.3.1º / Art. 20.Uno.22º.B LIVA:</b> Rehabilitación estructural/energética (&gt;25% coste adquisición) o ejecución de obra nueva contratada directamente con el promotor. <b>No aplica el tope del 40% en materiales</b> (actual: ' + (ic.pctMateriales || 0).toFixed(1) + '%).';
         }
       }
