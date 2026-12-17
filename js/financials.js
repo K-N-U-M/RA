@@ -1668,6 +1668,7 @@ function wpOpenPricingReviewModal(onConfirm) {
                 '</div>' +
               '</div>' +
             '</div>' +
+            '<div id="pricing-inv-breakdown" style="display:none;margin:2px 0 6px 18px;padding:4px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;"></div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #dfe3e8;">' +
               '<div style="flex:1;min-width:0;padding-right:10px;">' +
                 '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#059669;">' + _mSvg('battery', 13, '#059669') + '</span> Batería de Acumulación (LiFePO4)</div>' +
