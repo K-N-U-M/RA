@@ -6467,12 +6467,22 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           <div class="chart-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
             <span style="display:inline-flex;align-items:center;gap:6px;">${_mSvg('sun', 13, pal.primary)} <span>Producción Mensual Estimada — ${Math.round(annualYieldKWh).toLocaleString('es-ES')} kWh/año · ${m.kwp.toFixed(2)} kWp instalados</span></span>
             ${(() => {
-              const avgConsMonth = Math.round((Number(m.consumoAnual) || 0) / 12);
+              const breakdownSum = (m && Array.isArray(m.monthlyEnergyBreakdown) && m.monthlyEnergyBreakdown.length === 12)
+                ? m.monthlyEnergyBreakdown.reduce((acc, b) => acc + Math.max(0, Number(b && b.consumoKWh) || 0), 0)
+                : 0;
+              const billCompKwh = (typeof window !== 'undefined' && window.RA && window.RA.billAuditor && window.RA.billAuditor.comparison && Number(window.RA.billAuditor.comparison.consumoAnualKWh) > 0)
+                ? Number(window.RA.billAuditor.comparison.consumoAnualKWh)
+                : 0;
+              const totalConsYear = (Number(m.consumoAnual) > 0)
+                ? Number(m.consumoAnual)
+                : (breakdownSum > 0 ? breakdownSum : billCompKwh);
+              const avgConsMonth = Math.round(totalConsYear / 12);
               const avgBillMonth = Math.round(Number(gastoMensualSinSolar) || 0);
-              const badgeBg = _hasBillAudit ? '#dcfce7' : '#fef3c7';
-              const badgeClr = _hasBillAudit ? '#166534' : '#92400e';
-              const badgeBdr = _hasBillAudit ? '#86efac' : '#fcd34d';
-              const badgeTxt = _hasBillAudit ? 'Factura real auditada' : 'Factura simulada';
+              const hasRealBill = Boolean(_hasBillAudit || (billCompKwh > 0 && window.RA && window.RA.billAuditor && window.RA.billAuditor.currentBill));
+              const badgeBg = hasRealBill ? '#dcfce7' : '#fef3c7';
+              const badgeClr = hasRealBill ? '#166534' : '#92400e';
+              const badgeBdr = hasRealBill ? '#86efac' : '#fcd34d';
+              const badgeTxt = hasRealBill ? 'Factura real auditada' : 'Factura simulada';
               return `<span style="display:inline-flex;align-items:center;gap:6px;font-size:9px;font-weight:700;text-transform:none;letter-spacing:0;color:#334155;">` +
                 `<span style="background:${badgeBg};color:${badgeClr};border:1px solid ${badgeBdr};padding:1.5px 6px;border-radius:999px;font-weight:800;">${badgeTxt}</span>` +
                 (!_isOffGrid ? `<span>Factura media: <strong style="color:#0f172a;">${avgBillMonth.toLocaleString('es-ES')} €/mes</strong></span><span style="color:#cbd5e1;">·</span>` : '') +
