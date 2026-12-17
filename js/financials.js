@@ -1668,7 +1668,7 @@ function wpOpenPricingReviewModal(onConfirm) {
                 '</div>' +
               '</div>' +
             '</div>' +
-            '<div id="pricing-inv-breakdown" style="display:none;margin:2px 0 6px 18px;padding:4px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;"></div>' +
+            '<div id="pricing-inv-breakdown" style="display:none;flex-direction:column;background:#f8fafc;border-bottom:1px solid #dfe3e8;padding:2px 0 4px 16px;"></div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #dfe3e8;">' +
               '<div style="flex:1;min-width:0;padding-right:10px;">' +
                 '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#059669;">' + _mSvg('battery', 13, '#059669') + '</span> Batería de Acumulación (LiFePO4)</div>' +
@@ -1964,49 +1964,6 @@ function wpOpenPricingReviewModal(onConfirm) {
       baseInvTxt += ' + ' + designCosts.optimizersCount + '× Optimizadores DC (' + Math.round(designCosts.mlpePrice).toLocaleString('es-ES') + ' €)';
     }
     subtextInv.textContent = baseInvTxt;
-  }
-  var invBreakdownBox = document.getElementById('pricing-inv-breakdown');
-  if (invBreakdownBox) {
-    var _pfInvBreak = (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
-      ? window.wpGetPerFaldonElectronicsBreakdown()
-      : null;
-    var _hasMlpeRoofs = _pfInvBreak && Array.isArray(_pfInvBreak.byRoof) && _pfInvBreak.byRoof.length > 1 &&
-      _pfInvBreak.byRoof.some(function(r) { return r && (r.effectiveTopo === 'microinverter' || r.effectiveTopo === 'optimizer'); });
-    if (_hasMlpeRoofs) {
-      var _escInvB = function(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
-      var _bHtml = '';
-      _pfInvBreak.byRoof.forEach(function(r, rIdx) {
-        if (!r || r.panelCount <= 0) return;
-        var label = '';
-        var qtyTxt = '';
-        var costTxt = '';
-        if (r.effectiveTopo === 'microinverter' && r.microSpec) {
-          label = _escInvB((r.microSpec.brand ? r.microSpec.brand + ' ' : '') + (r.microSpec.model || 'Microinversor'));
-          qtyTxt = r.microCount + '×';
-          costTxt = Math.round(r.microCost || 0).toLocaleString('es-ES') + ' €';
-        } else if (r.effectiveTopo === 'optimizer' && r.optimizerSpec) {
-          label = _escInvB((r.optimizerSpec.brand ? r.optimizerSpec.brand + ' ' : '') + (r.optimizerSpec.model || 'Optimizador'));
-          qtyTxt = r.optimizerCount + '×';
-          costTxt = Math.round(r.optimizerCost || 0).toLocaleString('es-ES') + ' €';
-        } else {
-          label = 'Inversor String (' + r.panelCount + ' placas)';
-          qtyTxt = '—';
-          costTxt = 'Incluido';
-        }
-        _bHtml += '<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:2px 0;' + (rIdx > 0 ? 'border-top:1px dashed #e2e8f0;' : '') + '">' +
-          '<span style="color:#334155;"><b>' + qtyTxt + '</b> ' + label + ' <span style="color:#64748b;">(' + _escInvB(r.roofLabel || ('F' + (rIdx + 1))) + ' · ' + r.panelCount + ' placas)</span></span>' +
-          '<span style="font-weight:700;color:#d97706;">' + costTxt + '</span>' +
-        '</div>';
-      });
-      if (_bHtml) {
-        invBreakdownBox.innerHTML = _bHtml;
-        invBreakdownBox.style.display = 'block';
-      } else {
-        invBreakdownBox.style.display = 'none';
-      }
-    } else {
-      invBreakdownBox.style.display = 'none';
-    }
   }
   if (subtextBat && eq) {
     subtextBat.textContent = eq.hasBat ? eq.batName : '0× módulos (Sin sistema de acumulación electroquímica)';
@@ -2643,6 +2600,113 @@ function wpOpenPricingReviewModal(onConfirm) {
     var rowPanSub = document.getElementById('pricing-row-panel-subtotal');
     if (rowPanSub) rowPanSub.textContent = Math.round(panelTotal).toLocaleString('es-ES') + ' €';
 
+    // Desglose editable por modelo de Microinversor / Optimizador / Inversor (idéntico al de placas)
+    var invBreakBox = document.getElementById('pricing-inv-breakdown');
+    var liveInvPricesByModel = null;
+    var _pfInvLive = (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+      ? window.wpGetPerFaldonElectronicsBreakdown()
+      : null;
+    var invBreakItems = [];
+    if (_pfInvLive && (_pfInvLive.totalMicrosCount > 0 || _pfInvLive.totalOptimizersCount > 0)) {
+      if (_pfInvLive.stringPanelsCount > 0) {
+        var strInvCnt = Math.max(1, (eq && eq.invCount) ? eq.invCount : 1);
+        var strInvTotalEst = Math.max(0, (designCosts ? designCosts.invPrice : invPrice) - (_pfInvLive.totalMlpeCost || 0));
+        invBreakItems.push({
+          key: 'str_inv',
+          name: (eq && eq.invName) ? eq.invName : 'Inversor String',
+          sub: (_pfInvLive.stringRoofLabels && _pfInvLive.stringRoofLabels.length) ? _pfInvLive.stringRoofLabels.join(', ') : 'String',
+          count: strInvCnt,
+          unitPrice: Math.round(strInvTotalEst / strInvCnt)
+        });
+      }
+      (_pfInvLive.microsByModel || []).forEach(function(m, mIdx) {
+        if (!m || !m.count) return;
+        invBreakItems.push({
+          key: 'mi_' + String(m.id || m.fullName || mIdx),
+          name: m.fullName || ((m.brand ? m.brand + ' ' : '') + (m.model || 'Microinversor')),
+          sub: (m.roofs && m.roofs.length) ? m.roofs.join(', ') : 'Microinversor',
+          count: Number(m.count) || 0,
+          unitPrice: Number(m.unitPrice) || 175
+        });
+      });
+      (_pfInvLive.optimizersByModel || []).forEach(function(o, oIdx) {
+        if (!o || !o.count) return;
+        invBreakItems.push({
+          key: 'opt_' + String(o.id || o.fullName || oIdx),
+          name: o.fullName || ((o.brand ? o.brand + ' ' : '') + (o.model || 'Optimizador DC')),
+          sub: (o.roofs && o.roofs.length) ? o.roofs.join(', ') : 'Optimizador',
+          count: Number(o.count) || 0,
+          unitPrice: Number(o.unitPrice) || 55
+        });
+      });
+    }
+    var isMultiInvModal = invBreakItems.length > 0;
+    if (invBreakBox) {
+      if (isMultiInvModal) {
+        var sigInv = invBreakItems.map(function(it) { return it.key + ':' + it.count; }).join('|');
+        if (invBreakBox.dataset.sig !== sigInv) {
+          var savedInvMap = (RAPricing.currentSessionPricing && RAPricing.currentSessionPricing.invPricesByModel) || {};
+          var invRowsHtml = '';
+          invBreakItems.forEach(function(it) {
+            var initU = (savedInvMap[it.key] != null && Number(savedInvMap[it.key]) >= 0) ? Number(savedInvMap[it.key]) : it.unitPrice;
+            var safeName = String(it.name || 'Equipo').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var safeSub = String(it.sub || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var safeKey = String(it.key).replace(/"/g, '&quot;');
+            invRowsHtml += '<div class="pricing-mi-row" data-model-key="' + safeKey + '" data-count="' + it.count + '" data-default-price="' + it.unitPrice + '" style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px dashed #e2e8f0;font-size:10px;">' +
+              '<div style="flex:1;min-width:0;padding-right:10px;color:#334155;">' +
+                '<b>' + it.count + '×</b> ' + safeName + (safeSub ? ' <span style="color:#64748b;">(' + safeSub + ')</span>' : '') +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
+                '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;width:185px;">' +
+                  '<div style="display:flex;align-items:center;gap:3px;">' +
+                    '<input type="number" class="pricing-multi-inv-input" data-model-key="' + safeKey + '" min="0" max="50000" step="5" value="' + initU + '" style="width:62px;padding:2px 5px;background:#ffffff;border:1px solid #cbd5e1;border-radius:5px;color:#382a21;font-size:10.5px;font-weight:700;text-align:right;">' +
+                    '<span style="font-size:9.5px;color:#64748b;">€/ud</span>' +
+                  '</div>' +
+                  '<span class="pricing-mi-dir" style="font-weight:700;color:#b45309;min-width:60px;text-align:right;">0 €</span>' +
+                '</div>' +
+                '<div class="pricing-mi-pvp" style="width:105px;text-align:right;font-weight:800;color:#059669;">0 €</div>' +
+              '</div>' +
+            '</div>';
+          });
+          invBreakBox.innerHTML = invRowsHtml;
+          invBreakBox.dataset.sig = sigInv;
+          invBreakBox.style.display = 'flex';
+          invBreakBox.querySelectorAll('.pricing-multi-inv-input').forEach(function(inp) {
+            inp.addEventListener('input', function() {
+              if (RAPricing.currentSessionPricing) RAPricing.currentSessionPricing.isManualOverride = true;
+              recalculateLive();
+            });
+          });
+        }
+        if (invInput) {
+          invInput.readOnly = true;
+          invInput.style.opacity = '0.72';
+          invInput.title = 'Coste total calculado automáticamente desde el desglose inferior';
+        }
+        liveInvPricesByModel = {};
+        var sumInvDirect = 0;
+        invBreakBox.querySelectorAll('.pricing-mi-row').forEach(function(row) {
+          var key = row.dataset.modelKey;
+          var cnt = Number(row.dataset.count) || 0;
+          var inp = row.querySelector('.pricing-multi-inv-input');
+          var uVal = Math.max(0, parseFloat(inp ? inp.value : 0) || 0);
+          liveInvPricesByModel[key] = uVal;
+          sumInvDirect += Math.round(cnt * uVal);
+        });
+        invPrice = sumInvDirect;
+        if (invInput) invInput.value = invPrice;
+      } else {
+        invBreakBox.innerHTML = '';
+        invBreakBox.dataset.sig = '';
+        invBreakBox.style.display = 'none';
+        if (invInput) {
+          invInput.readOnly = false;
+          invInput.style.opacity = '1';
+          invInput.title = '';
+        }
+      }
+    }
+
     var directCost = panelTotal + estPrice + invPrice + batPrice + cabPrice + moPrice + legPrice + windPrice;
     var marginEur = directCost * (mgPct / 100.0);
 
@@ -2685,6 +2749,22 @@ function wpOpenPricingReviewModal(onConfirm) {
     }
     _setPvpTxt('pricing-row-est-pvp', pvpEst);
     _setPvpTxt('pricing-row-inv-pvp', pvpInv);
+    if (invBreakBox && isMultiInvModal) {
+      var miRowsUpd = invBreakBox.querySelectorAll('.pricing-mi-row');
+      var _accInvPvp = 0;
+      miRowsUpd.forEach(function(row, idx) {
+        var cnt = Number(row.dataset.count) || 0;
+        var inp = row.querySelector('.pricing-multi-inv-input');
+        var uVal = Math.max(0, parseFloat(inp ? inp.value : 0) || 0);
+        var dirRow = Math.round(cnt * uVal);
+        var pvpRow = (idx === miRowsUpd.length - 1) ? Math.max(0, pvpInv - _accInvPvp) : Math.round(dirRow * mFactor);
+        if (idx < miRowsUpd.length - 1) _accInvPvp += pvpRow;
+        var dirEl = row.querySelector('.pricing-mi-dir');
+        var pvpEl = row.querySelector('.pricing-mi-pvp');
+        if (dirEl) dirEl.textContent = dirRow.toLocaleString('es-ES') + ' €';
+        if (pvpEl) pvpEl.textContent = pvpRow.toLocaleString('es-ES') + ' €';
+      });
+    }
     _setPvpTxt('pricing-row-bat-pvp', pvpBat);
     _setPvpTxt('pricing-row-cab-pvp', pvpCab);
     _setPvpTxt('pricing-row-mo-pvp', pvpMo);
@@ -2761,6 +2841,7 @@ function wpOpenPricingReviewModal(onConfirm) {
       panelPricesByModel: livePanelPricesByModel,
       estPrice: estPrice,
       invPrice: invPrice,
+      invPricesByModel: liveInvPricesByModel,
       batPrice: batPrice,
       cabPrice: cabPrice,
       moPrice: moPrice,
@@ -3138,6 +3219,13 @@ function wpOpenPricingReviewModal(onConfirm) {
       }
       if (estInput) estInput.value = fresh.estPrice;
       if (invInput) invInput.value = fresh.invPrice;
+      var miResetBox = document.getElementById('pricing-inv-breakdown');
+      if (miResetBox) {
+        miResetBox.querySelectorAll('.pricing-mi-row').forEach(function(row) {
+          var inp = row.querySelector('.pricing-multi-inv-input');
+          if (inp && row.dataset.defaultPrice) inp.value = row.dataset.defaultPrice;
+        });
+      }
       if (batInput) batInput.value = fresh.batPrice;
       if (cabInput) cabInput.value = fresh.cabPrice;
       if (moInput) moInput.value = fresh.moPrice;
