@@ -6640,7 +6640,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
                     : '<span style="font-size: 10px;color:#475569;display:inline-block;margin-left:6px;">• ' + _eqp.batCount + '× ' + _eqp.batBrand + ' ' + _eqp.batModel + ' (' + _eqp.batKwh + ' kWh c/u · BMS integrado)</span>'
                   ) + '</td><td class="text-right ra-econ-item-price">' + _cBat.toLocaleString('es-ES') + ' €</td></tr>';
               } else {
-                html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Sistema de Almacenamiento en Batería LFP Litio-Ferrofosfato (1× ' + _eqp.batName + ')</td><td class="text-right ra-econ-item-price">' + _cBat.toLocaleString('es-ES') + ' €</td></tr>';
+                html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Sistema de Almacenamiento en Batería LFP Litio-Ferrofosfato (' + _eqp.batName + ')</td><td class="text-right ra-econ-item-price">' + _cBat.toLocaleString('es-ES') + ' €</td></tr>';
               }
             }
             // Cap Minieólica (si existe)
