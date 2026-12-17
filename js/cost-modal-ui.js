@@ -265,12 +265,14 @@ function raRenderCommercialAddonsUI() {
   const allAddons = (cfg.addons || []).concat(cfg.customAddons || []);
   let html = '';
   allAddons.forEach((ad, i) => {
+    const q = Math.max(1, Number(ad.qty) || 1);
+    const lineTot = Math.round(q * (Number(ad.unitPrice) || 0));
     html += '<label style="display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,0.3);padding:4px 8px;border-radius:4px;cursor:pointer;">' +
       '<span style="display:flex;align-items:center;gap:6px;color:#e2e8f0;">' +
         '<input type="checkbox" ' + (ad.enabled ? 'checked' : '') + ' onchange="raToggleAddon(' + i + ', this.checked)" style="accent-color:#10b981;">' +
-        _escAddonHtml(ad.name) +
+        (q > 1 ? '<b style="color:#f59e0b;">' + q + '×</b> ' : '') + _escAddonHtml(ad.name) +
       '</span>' +
-      '<b style="color:var(--emerald-400);font-family:var(--font-mono);">' + (ad.unitPrice || 0) + ' €</b>' +
+      '<b style="color:var(--emerald-400);font-family:var(--font-mono);">' + lineTot.toLocaleString('es-ES') + ' €</b>' +
     '</label>';
   });
   container.innerHTML = html;

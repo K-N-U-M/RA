@@ -2440,39 +2440,70 @@ function wpOpenPricingReviewModal(onConfirm) {
         recalculateLive();
       };
 
+      var qtyWrap = document.createElement('div');
+      qtyWrap.style.cssText = 'display:flex;align-items:center;gap:3px;flex-shrink:0;';
+      var qtyInp = document.createElement('input');
+      qtyInp.type = 'number';
+      qtyInp.min = '1';
+      qtyInp.max = '9999';
+      qtyInp.step = '1';
+      qtyInp.value = String(Math.max(1, Number(item.qty) || 1));
+      qtyInp.title = 'Unidades de esta partida';
+      qtyInp.style.cssText = 'width:46px;padding:4px 5px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#382a21;font-size:10.5px;font-weight:700;text-align:center;';
+      qtyInp.oninput = function() {
+        item.qty = Math.max(1, parseInt(qtyInp.value, 10) || 1);
+        recalculateLive();
+      };
+      var qtyLbl = document.createElement('span');
+      qtyLbl.textContent = 'uds';
+      qtyLbl.style.cssText = 'font-size:9.5px;color:#64748b;font-weight:600;';
+      qtyWrap.appendChild(qtyInp);
+      qtyWrap.appendChild(qtyLbl);
+
       left.appendChild(chkEnable);
       left.appendChild(delBtn);
       left.appendChild(nameInp);
       left.appendChild(catSel);
+      left.appendChild(qtyWrap);
 
       var right = document.createElement('div');
       right.style.cssText = 'display:flex;align-items:center;gap:12px;flex-shrink:0;';
 
       var costWrap = document.createElement('div');
-      costWrap.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:4px;width:185px;';
+      costWrap.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:6px;width:185px;';
+      var unitCostBox = document.createElement('div');
+      unitCostBox.style.cssText = 'display:flex;align-items:center;gap:3px;';
       var costInp = document.createElement('input');
       costInp.type = 'number';
       costInp.min = '0';
       costInp.max = '500000';
-      costInp.step = '10';
+      costInp.step = '0.01';
       costInp.value = String(Number(item.directCost) || 0);
-      costInp.style.cssText = 'width:90px;padding:4px 6px;background:#ffffff;border:1px solid #dfe3e8;border-radius:6px;color:#382a21;font-size:11px;font-weight:700;text-align:right;';
+      costInp.title = 'Coste directo unitario (€/ud)';
+      costInp.style.cssText = 'width:68px;padding:4px 5px;background:#ffffff;border:1px solid #dfe3e8;border-radius:6px;color:#382a21;font-size:10.5px;font-weight:700;text-align:right;';
       costInp.oninput = function() {
         item.directCost = Math.max(0, parseFloat(costInp.value) || 0);
         recalculateLive();
       };
       var eurLbl = document.createElement('span');
-      eurLbl.textContent = '€';
-      eurLbl.style.cssText = 'font-size:10px;color:#57606a;';
-      costWrap.appendChild(costInp);
-      costWrap.appendChild(eurLbl);
+      eurLbl.textContent = '€/ud';
+      eurLbl.style.cssText = 'font-size:9.5px;color:#57606a;';
+      unitCostBox.appendChild(costInp);
+      unitCostBox.appendChild(eurLbl);
+      var dirSpan = document.createElement('span');
+      dirSpan.className = 'pricing-custom-dir';
+      dirSpan.style.cssText = 'font-size:10.5px;font-weight:700;color:#b45309;min-width:52px;text-align:right;';
+      var initQty = Math.max(1, Number(item.qty) || 1);
+      dirSpan.textContent = Math.round((Number(item.directCost) || 0) * initQty).toLocaleString('es-ES') + ' €';
+      costWrap.appendChild(unitCostBox);
+      costWrap.appendChild(dirSpan);
 
       var pvpWrap = document.createElement('div');
       pvpWrap.style.cssText = 'width:105px;text-align:right;';
       var pvpSpan = document.createElement('span');
       pvpSpan.className = 'pricing-custom-pvp';
       pvpSpan.style.cssText = 'font-size:11.5px;font-weight:900;color:#059669;';
-      pvpSpan.textContent = Math.round((Number(item.directCost) || 0) * (1 + mgPctNow / 100)).toLocaleString('es-ES') + ' €';
+      pvpSpan.textContent = Math.round((Number(item.directCost) || 0) * initQty * (1 + mgPctNow / 100)).toLocaleString('es-ES') + ' €';
       pvpWrap.appendChild(pvpSpan);
 
       right.appendChild(costWrap);
@@ -2778,18 +2809,22 @@ function wpOpenPricingReviewModal(onConfirm) {
       if (!ca) return;
       var isCaEnabled = (ca.enabled !== false);
       ca.enabled = isCaEnabled;
-      ca.qty = Number(ca.qty) || 1;
+      ca.qty = Math.max(1, Number(ca.qty) || 1);
       var cDir = Math.max(0, Number(ca.directCost != null ? ca.directCost : ca.unitPrice) || 0);
-      var cPvp = Math.round(cDir * (1 + mgPct / 100));
+      var cPvp = Math.round(cDir * (1 + mgPct / 100) * 100) / 100;
       ca.directCost = cDir;
       ca.unitPrice = cPvp;
+      var lineDir = cDir * ca.qty;
+      var linePvp = cPvp * ca.qty;
       if (isCaEnabled) {
-        customDirectTotal += cDir * ca.qty;
-        customPvpTotal += cPvp * ca.qty;
+        customDirectTotal += lineDir;
+        customPvpTotal += linePvp;
       }
       if (customRowsDom[cIdx]) {
+        var dSp = customRowsDom[cIdx].querySelector('.pricing-custom-dir');
+        if (dSp) dSp.textContent = (isCaEnabled ? Math.round(lineDir) : 0).toLocaleString('es-ES') + ' €';
         var pSp = customRowsDom[cIdx].querySelector('.pricing-custom-pvp');
-        if (pSp) pSp.textContent = (isCaEnabled ? (cPvp * ca.qty) : 0).toLocaleString('es-ES') + ' €';
+        if (pSp) pSp.textContent = (isCaEnabled ? Math.round(linePvp) : 0).toLocaleString('es-ES') + ' €';
       }
     });
 
