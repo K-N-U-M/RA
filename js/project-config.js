@@ -908,6 +908,7 @@ function step3UpdateHardwareSelection() {
       } else {
         window.solarProjectConfig.selectedMicroinverterId = miSel.value;
       }
+      if (typeof wpRenderStep4RoofScopeUI === 'function') wpRenderStep4RoofScopeUI();
     } else {
       if (prevMicroId && prevMicroId !== miSel.value) {
         if (window.solarProjectConfig.autoSizing && window.solarProjectConfig.autoSizing.microinverters) {
@@ -3661,9 +3662,13 @@ function wpSyncStep4ContextualMlpeBox() {
     ? wpGetPerFaldonElectronicsBreakdown()
     : null;
 
+  const fichaBtn = row.querySelector('button[onclick*="step3EditCurrentEquipment"]');
+  const _escMlpe = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
   if (!pfBreak || !Array.isArray(pfBreak.byRoof) || pfBreak.byRoof.length <= 1) {
     if (lbl) lbl.innerHTML = '<i data-lucide="cpu" class="icon-sm"></i> Microinversor / Optimizador:';
     ctrlWrap.style.display = 'flex';
+    if (fichaBtn) fichaBtn.style.display = '';
     mixedBox.style.display = 'none';
     if (explain) explain.style.display = 'block';
     return;
@@ -3680,13 +3685,14 @@ function wpSyncStep4ContextualMlpeBox() {
       row.style.display = 'block';
       if (lbl) lbl.innerHTML = '<i data-lucide="cpu" class="icon-sm"></i> Electrónica MLPE (Resumen Mixto):';
       ctrlWrap.style.display = 'none';
+      if (fichaBtn) fichaBtn.style.display = 'none';
       if (explain) explain.style.display = 'none';
       const parts = [];
       (pfBreak.microsByModel || []).forEach(m => {
-        parts.push('<b style="color:#10b981;">' + m.count + '×</b> ' + (m.brand ? m.brand + ' ' : '') + (m.model || 'Microinversor'));
+        parts.push('<b style="color:#10b981;">' + m.count + '×</b> ' + _escMlpe((m.brand ? m.brand + ' ' : '') + (m.model || 'Microinversor')));
       });
       (pfBreak.optimizersByModel || []).forEach(o => {
-        parts.push('<b style="color:#F59E0B;">' + o.count + '×</b> ' + (o.brand ? o.brand + ' ' : '') + (o.model || 'Optimizador'));
+        parts.push('<b style="color:#F59E0B;">' + o.count + '×</b> ' + _escMlpe((o.brand ? o.brand + ' ' : '') + (o.model || 'Optimizador')));
       });
       if (pfBreak.stringPanelsCount > 0 && (!pfBreak.optimizersByModel || pfBreak.optimizersByModel.length === 0)) {
         parts.push('<b style="color:#38BDF8;">' + pfBreak.stringPanelsCount + ' placas</b> en String puro');
@@ -3698,6 +3704,7 @@ function wpSyncStep4ContextualMlpeBox() {
     } else {
       if (lbl) lbl.innerHTML = '<i data-lucide="cpu" class="icon-sm"></i> Microinversor / Optimizador:';
       ctrlWrap.style.display = 'flex';
+      if (fichaBtn) fichaBtn.style.display = '';
       mixedBox.style.display = 'none';
       if (explain) explain.style.display = 'block';
     }
@@ -3712,6 +3719,7 @@ function wpSyncStep4ContextualMlpeBox() {
     row.style.display = 'block';
     if (lbl) lbl.innerHTML = '<i data-lucide="cpu" class="icon-sm"></i> F' + (activeScope + 1) + ' · Electrónica:';
     ctrlWrap.style.display = 'none';
+    if (fichaBtn) fichaBtn.style.display = 'none';
     if (explain) explain.style.display = 'none';
     mixedBox.innerHTML =
       '<span style="color:#38BDF8;font-weight:700;">Inversor String puro</span> (' + roofItem.panelCount + ' placas sin MLPE). ' +
@@ -3724,11 +3732,23 @@ function wpSyncStep4ContextualMlpeBox() {
   const isMicro = (roofItem.effectiveTopo === 'microinverter');
   if (lbl) lbl.innerHTML = '<i data-lucide="cpu" class="icon-sm"></i> F' + (activeScope + 1) + ' · ' + (isMicro ? 'Microinversor:' : 'Optimizador:');
   ctrlWrap.style.display = 'flex';
+  if (fichaBtn) fichaBtn.style.display = '';
   if (ctrlQty) ctrlQty.style.display = 'none';
   mixedBox.style.display = 'none';
   const targetSpec = isMicro ? roofItem.microSpec : roofItem.optimizerSpec;
   if (sel && targetSpec && targetSpec.id) {
-    const hasOpt = Array.from(sel.options).some(o => o.value === targetSpec.id);
+    let hasOpt = Array.from(sel.options).some(o => o.value === targetSpec.id);
+    if (!hasOpt && typeof window.equipmentCatalog !== 'undefined' && Array.isArray(window.equipmentCatalog.microinverters)) {
+      const pool = window.equipmentCatalog.microinverters.filter(m => {
+        if (!m) return false;
+        const isOpt = (m.type && m.type.toLowerCase().includes('optimizador')) || (m.model && m.model.toLowerCase().includes('optimi'));
+        return isMicro ? !isOpt : isOpt;
+      });
+      if (pool.length > 0) {
+        sel.innerHTML = pool.map(m => '<option value="' + _escMlpe(m.id) + '">' + _escMlpe((m.brand ? m.brand + ' · ' : '') + (m.model || m.id)) + '</option>').join('');
+        hasOpt = Array.from(sel.options).some(o => o.value === targetSpec.id);
+      }
+    }
     if (hasOpt) sel.value = targetSpec.id;
   }
   if (explain) {
