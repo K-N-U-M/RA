@@ -2102,12 +2102,12 @@ window.RA_App = window.RA_App || {};
               <!-- Selector de Microinversor (para topología Microinversores) -->
               <div id="step3-row-microinverter" style="display:none;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:6px;padding:7px;margin-bottom:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                  <span style="font-size: 10px;font-weight:700;color:#10b981;"><i data-lucide="cpu" class="icon-sm"></i> Microinversor / Optimizador:</span>
+                  <span id="step3-label-microinverter" style="font-size: 10px;font-weight:700;color:#10b981;"><i data-lucide="cpu" class="icon-sm"></i> Microinversor / Optimizador:</span>
                   <div style="display:flex;gap:4px;">
                     <button type="button" class="doc-mini-btn" onclick="step3EditCurrentEquipment('microinverters')" style="font-size: 10px;padding:2px 6px;color:#10b981;"><i data-lucide="edit-2" class="icon-sm"></i> Ficha</button>
                   </div>
                 </div>
-                <div style="display:flex;gap:6px;align-items:center;">
+                <div id="step3-microinverter-controls-wrap" style="display:flex;gap:6px;align-items:center;">
                   <select id="step3-sel-microinverter" class="field-input" onchange="if(window.solarProjectConfig) window.solarProjectConfig.userManuallySelectedInverter=true; step3UpdateHardwareSelection();" style="flex:1;font-size:10px;font-weight:700;"></select>
                   <div id="step3-ctrl-microinverters" style="display:none;align-items:center;gap:3px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.15);border-radius:5px;padding:2px 4px;flex-shrink:0;">
                     <button type="button" class="gizmo-btn" onclick="wpStepQuantity('microinverters', -1)" style="padding:1px 6px;font-weight:bold;font-size:11px;background:transparent;border:none;color:#fff;cursor:pointer;" aria-label="Disminuir microinversores">-</button>
@@ -2117,6 +2117,7 @@ window.RA_App = window.RA_App || {};
                     <button id="step3-auto-btn-microinverters" type="button" class="doc-mini-btn" onclick="wpResetAutoSizing('microinverters')" style="display:none;padding:1px 4px;font-size:9px;margin-left:3px;border-color:var(--emerald-400);color:var(--emerald-400);background:rgba(16,185,129,0.15);" title="Restaurar cálculo automático"><i data-lucide="refresh-cw" class="icon-sm"></i> Auto</button>
                   </div>
                 </div>
+                <div id="step3-microinverter-mixed-summary" style="display:none;font-size:10px;color:#cbd5e1;line-height:1.35;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.22);border-radius:5px;padding:6px 8px;margin-top:2px;"></div>
                 <div id="step3-explain-microinverters" style="font-size:9.5px;color:#94a3b8;line-height:1.3;margin-top:4px;">
                   <i data-lucide="zap" class="icon-sm"></i> AUTO: Calculando...
                 </div>
