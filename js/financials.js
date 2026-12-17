@@ -6478,7 +6478,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
                 : (breakdownSum > 0 ? breakdownSum : billCompKwh);
               const avgConsMonth = Math.round(totalConsYear / 12);
               const avgBillMonth = Math.round(Number(gastoMensualSinSolar) || 0);
-              const hasRealBill = Boolean(_hasBillAudit || (billCompKwh > 0 && window.RA && window.RA.billAuditor && window.RA.billAuditor.currentBill));
+              const hasRealBill = Boolean(!m.noBillMode && (_hasBillAudit || (billCompKwh > 0 && window.RA && window.RA.billAuditor && window.RA.billAuditor.currentBill)));
               const badgeBg = hasRealBill ? '#dcfce7' : '#fef3c7';
               const badgeClr = hasRealBill ? '#166534' : '#92400e';
               const badgeBdr = hasRealBill ? '#86efac' : '#fcd34d';
