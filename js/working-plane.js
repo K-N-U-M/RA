@@ -4852,6 +4852,10 @@ function wpUpdateStep2SafetyAdvisory(polyIdx) {
     );
   }
 
+  if (typeof wpRenderSafetyMargin3D === 'function') {
+    wpRenderSafetyMargin3D(idx);
+  }
+
   if (items.length === 0) {
     box.style.display = 'none';
     return;
@@ -4860,6 +4864,103 @@ function wpUpdateStep2SafetyAdvisory(polyIdx) {
   box.style.display = 'block';
 }
 window.wpUpdateStep2SafetyAdvisory = wpUpdateStep2SafetyAdvisory;
+
+function wpRenderSafetyMargin3D(polyIdx) {
+  if (typeof viewer === 'undefined' || !viewer || !viewer.entities) return;
+  if (typeof WP === 'undefined' || !WP.ents) return;
+  if (WP.ents.safetyMargin) {
+    try { viewer.entities.remove(WP.ents.safetyMargin); } catch (_) {}
+    WP.ents.safetyMargin = null;
+  }
+
+  if (window.RACapture && window.RACapture.active) return;
+  const curStep = (typeof wpCurrentStep !== 'undefined')
+    ? wpCurrentStep
+    : ((typeof window !== 'undefined' && typeof window.wpCurrentStep !== 'undefined') ? window.wpCurrentStep : 1);
+  if (curStep > 2) return;
+
+  const poly = (Array.isArray(WP.polylines) && polyIdx >= 0) ? WP.polylines[polyIdx] : null;
+  if (!poly || !Array.isArray(poly.points) || poly.points.length < 3) return;
+
+  const setbackInp = document.getElementById('cfg-obstacle-setback');
+  const setback = (typeof poly.setback === 'number')
+    ? poly.setback
+    : (setbackInp ? (parseFloat(setbackInp.value) || 0.5) : 0.5);
+  if (!(setback > 0.05)) return;
+
+  // Calcular centroide para orientar las normales hacia el interior del faldón
+  const pts = poly.points;
+  const n = pts.length;
+  let cx = 0, cy = 0, cz = 0;
+  for (let i = 0; i < n; i++) { cx += pts[i].x; cy += pts[i].y; cz += pts[i].z; }
+  const centroid = new Cesium.Cartesian3(cx / n, cy / n, cz / n);
+
+  // Normal del plano del faldón
+  const e1 = Cesium.Cartesian3.subtract(pts[1], pts[0], new Cesium.Cartesian3());
+  const e2 = Cesium.Cartesian3.subtract(pts[2], pts[0], new Cesium.Cartesian3());
+  const planeNorm = Cesium.Cartesian3.cross(e1, e2, new Cesium.Cartesian3());
+  if (Cesium.Cartesian3.magnitudeSquared(planeNorm) < 1e-8) return;
+  Cesium.Cartesian3.normalize(planeNorm, planeNorm);
+
+  const innerPts = [];
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n];
+    const curr = pts[i];
+    const next = pts[(i + 1) % n];
+
+    const vPrev = Cesium.Cartesian3.subtract(curr, prev, new Cesium.Cartesian3());
+    const vNext = Cesium.Cartesian3.subtract(next, curr, new Cesium.Cartesian3());
+    if (Cesium.Cartesian3.magnitudeSquared(vPrev) < 1e-8 || Cesium.Cartesian3.magnitudeSquared(vNext) < 1e-8) return;
+    Cesium.Cartesian3.normalize(vPrev, vPrev);
+    Cesium.Cartesian3.normalize(vNext, vNext);
+
+    let n1 = Cesium.Cartesian3.cross(planeNorm, vPrev, new Cesium.Cartesian3());
+    let n2 = Cesium.Cartesian3.cross(planeNorm, vNext, new Cesium.Cartesian3());
+    Cesium.Cartesian3.normalize(n1, n1);
+    Cesium.Cartesian3.normalize(n2, n2);
+
+    const toCenter = Cesium.Cartesian3.subtract(centroid, curr, new Cesium.Cartesian3());
+    if (Cesium.Cartesian3.dot(n1, toCenter) < 0) Cesium.Cartesian3.negate(n1, n1);
+    if (Cesium.Cartesian3.dot(n2, toCenter) < 0) Cesium.Cartesian3.negate(n2, n2);
+
+    const bis = Cesium.Cartesian3.add(n1, n2, new Cesium.Cartesian3());
+    const bisMag = Cesium.Cartesian3.magnitude(bis);
+    if (bisMag < 1e-6) {
+      innerPts.push(Cesium.Cartesian3.add(curr, Cesium.Cartesian3.multiplyByScalar(n1, setback, new Cesium.Cartesian3()), new Cesium.Cartesian3()));
+    } else {
+      Cesium.Cartesian3.normalize(bis, bis);
+      const cosHalf = Math.max(0.28, Cesium.Cartesian3.dot(bis, n1));
+      const offsetDist = Math.min(setback * 3.5, setback / cosHalf);
+      innerPts.push(Cesium.Cartesian3.add(curr, Cesium.Cartesian3.multiplyByScalar(bis, offsetDist, new Cesium.Cartesian3()), new Cesium.Cartesian3()));
+    }
+  }
+
+  const elevated = (typeof wpElevatePointsForVisuals === 'function')
+    ? wpElevatePointsForVisuals(innerPts, poly.planeIdx, 0.13)
+    : innerPts;
+  const closed = [...elevated, elevated[0]];
+
+  const mat = (typeof Cesium.PolylineDashMaterialProperty === 'function')
+    ? new Cesium.PolylineDashMaterialProperty({
+        color: Cesium.Color.fromCssColorString('#FBBF24').withAlpha(0.85),
+        dashLength: 14.0
+      })
+    : Cesium.Color.fromCssColorString('#FBBF24').withAlpha(0.85);
+
+  WP.ents.safetyMargin = viewer.entities.add({
+    id: 'wp_safety_margin_' + polyIdx,
+    polyline: {
+      positions: closed,
+      width: 2.0,
+      material: mat,
+      arcType: Cesium.ArcType.NONE
+    }
+  });
+  if (Array.isArray(WP.ents.polys)) {
+    WP.ents.polys.push(WP.ents.safetyMargin);
+  }
+}
+window.wpRenderSafetyMargin3D = wpRenderSafetyMargin3D;
 
 function wpUpdateStep3UI() {
   const polys = (WP && WP.polylines) ? WP.polylines : [];
