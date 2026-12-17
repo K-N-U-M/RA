@@ -2985,7 +2985,8 @@ function wpGetPerFaldonElectronicsBreakdown() {
     }
     const roofLabel = 'F' + displayNum;
     const roofName = poly.name || ('Faldón ' + displayNum);
-    const modSpec = (poly.moduleId && modList.find(m => m.id === poly.moduleId)) || globalModSpec;
+    const effPolyModId = poly.moduleId || poly.assignedModuleId || cfg.selectedModuleId;
+    const modSpec = (effPolyModId && modList.find(m => m.id === effPolyModId)) || globalModSpec;
     const modWp = Number(modSpec && modSpec.wp) || 450;
 
     // Contar paneles activos y sombreados de este faldón

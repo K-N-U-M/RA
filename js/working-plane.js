@@ -5277,6 +5277,7 @@ function wpSetPolyModule(polyIdx, modId) {
   if (typeof wpComputeAutoSizing === "function") wpComputeAutoSizing();
   if (typeof BOMTreeEngine !== "undefined" && typeof BOMTreeEngine.refresh === "function") BOMTreeEngine.refresh();
   if (typeof window.ProjectStatusHUD !== "undefined" && typeof window.ProjectStatusHUD.update === "function") window.ProjectStatusHUD.update();
+  if (typeof wpRenderStep4RoofScopeUI === "function") wpRenderStep4RoofScopeUI();
 
   let modName = modId;
   if (typeof equipmentCatalog !== 'undefined' && equipmentCatalog && Array.isArray(equipmentCatalog.modules)) {
