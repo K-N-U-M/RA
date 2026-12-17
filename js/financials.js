@@ -1964,6 +1964,49 @@ function wpOpenPricingReviewModal(onConfirm) {
     }
     subtextInv.textContent = baseInvTxt;
   }
+  var invBreakdownBox = document.getElementById('pricing-inv-breakdown');
+  if (invBreakdownBox) {
+    var _pfInvBreak = (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+      ? window.wpGetPerFaldonElectronicsBreakdown()
+      : null;
+    var _hasMlpeRoofs = _pfInvBreak && Array.isArray(_pfInvBreak.byRoof) && _pfInvBreak.byRoof.length > 1 &&
+      _pfInvBreak.byRoof.some(function(r) { return r && (r.effectiveTopo === 'microinverter' || r.effectiveTopo === 'optimizer'); });
+    if (_hasMlpeRoofs) {
+      var _escInvB = function(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+      var _bHtml = '';
+      _pfInvBreak.byRoof.forEach(function(r, rIdx) {
+        if (!r || r.panelCount <= 0) return;
+        var label = '';
+        var qtyTxt = '';
+        var costTxt = '';
+        if (r.effectiveTopo === 'microinverter' && r.microSpec) {
+          label = _escInvB((r.microSpec.brand ? r.microSpec.brand + ' ' : '') + (r.microSpec.model || 'Microinversor'));
+          qtyTxt = r.microCount + '×';
+          costTxt = Math.round(r.microCost || 0).toLocaleString('es-ES') + ' €';
+        } else if (r.effectiveTopo === 'optimizer' && r.optimizerSpec) {
+          label = _escInvB((r.optimizerSpec.brand ? r.optimizerSpec.brand + ' ' : '') + (r.optimizerSpec.model || 'Optimizador'));
+          qtyTxt = r.optimizerCount + '×';
+          costTxt = Math.round(r.optimizerCost || 0).toLocaleString('es-ES') + ' €';
+        } else {
+          label = 'Inversor String (' + r.panelCount + ' placas)';
+          qtyTxt = '—';
+          costTxt = 'Incluido';
+        }
+        _bHtml += '<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:2px 0;' + (rIdx > 0 ? 'border-top:1px dashed #e2e8f0;' : '') + '">' +
+          '<span style="color:#334155;"><b>' + qtyTxt + '</b> ' + label + ' <span style="color:#64748b;">(' + _escInvB(r.roofLabel || ('F' + (rIdx + 1))) + ' · ' + r.panelCount + ' placas)</span></span>' +
+          '<span style="font-weight:700;color:#d97706;">' + costTxt + '</span>' +
+        '</div>';
+      });
+      if (_bHtml) {
+        invBreakdownBox.innerHTML = _bHtml;
+        invBreakdownBox.style.display = 'block';
+      } else {
+        invBreakdownBox.style.display = 'none';
+      }
+    } else {
+      invBreakdownBox.style.display = 'none';
+    }
+  }
   if (subtextBat && eq) {
     subtextBat.textContent = eq.hasBat ? eq.batName : '0× módulos (Sin sistema de acumulación electroquímica)';
   }
