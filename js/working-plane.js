@@ -4772,6 +4772,9 @@ function wpUpdateLayoutFastMetrics() {
   if (typeof wpUpdateLiveSweetSpotTelemetry === 'function') {
     wpUpdateLiveSweetSpotTelemetry(WP && WP.selectedPolyIdx);
   }
+  if (typeof wpUpdateStep2SafetyAdvisory === 'function') {
+    wpUpdateStep2SafetyAdvisory(WP && WP.selectedPolyIdx);
+  }
 
   // 5. Actualizar HUD de estado de forma ligera si está disponible
   if (typeof RAProjectStatusHUD !== 'undefined' && RAProjectStatusHUD && typeof RAProjectStatusHUD.update === 'function') {
@@ -4782,6 +4785,81 @@ function wpUpdateLayoutFastMetrics() {
   }
 }
 window.wpUpdateLayoutFastMetrics = wpUpdateLayoutFastMetrics;
+
+function wpApplySafetySetback(polyIdx, val) {
+  const inp = document.getElementById('cfg-obstacle-setback');
+  if (inp) inp.value = Number(val).toFixed(2);
+  if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines[polyIdx]) {
+    WP.polylines[polyIdx].setback = Number(val);
+  }
+  if (typeof recalculateLayoutAndObstacles === 'function') recalculateLayoutAndObstacles();
+  if (typeof wpUpdateStep2SafetyAdvisory === 'function') wpUpdateStep2SafetyAdvisory(polyIdx);
+}
+window.wpApplySafetySetback = wpApplySafetySetback;
+
+function wpApplySafetyWalkway(polyIdx) {
+  if (typeof wpSetPolyWalkwayConfig === 'function') {
+    wpSetPolyWalkwayConfig(polyIdx, 0.8, 15);
+  }
+  const wSel = document.getElementById('faldon-walkway-width-sel');
+  if (wSel) wSel.value = '0.8';
+  if (typeof wpUpdateStep2SafetyAdvisory === 'function') wpUpdateStep2SafetyAdvisory(polyIdx);
+}
+window.wpApplySafetyWalkway = wpApplySafetyWalkway;
+
+function wpUpdateStep2SafetyAdvisory(polyIdx) {
+  const box = document.getElementById('step2-safety-advisory-box');
+  if (!box) return;
+  const idx = (typeof polyIdx === 'number' && polyIdx >= 0) ? polyIdx : (typeof WP !== 'undefined' ? WP.selectedPolyIdx : -1);
+  const poly = (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && idx >= 0) ? WP.polylines[idx] : null;
+  if (!poly || !poly.points || poly.points.length < 3) {
+    box.style.display = 'none';
+    return;
+  }
+
+  const setbackInp = document.getElementById('cfg-obstacle-setback');
+  const setback = (typeof poly.setback === 'number')
+    ? poly.setback
+    : (setbackInp ? (parseFloat(setbackInp.value) || 0.5) : 0.5);
+  const panelCount = (poly.roofInfo && Array.isArray(poly.roofInfo.panels))
+    ? poly.roofInfo.panels.filter(p => p && !p.deleted).length
+    : 0;
+  const hasAisle = (Number(poly.walkwayWidth) >= 0.8 && Number(poly.walkwayInterval) > 0);
+
+  const items = [];
+  if (setback < 0.5) {
+    items.push(
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+        '<span>⚠️ <b>Retranqueo &lt; 0,50 m:</b> zona de máxima succión de viento (CTE DB-SE-AE) y riesgo de caída en borde.</span>' +
+        '<button type="button" onclick="wpApplySafetySetback(' + idx + ', 0.50)" class="doc-mini-btn" style="flex-shrink:0;padding:1px 6px;font-size:9px;color:#fbbf24;border-color:rgba(245,158,11,0.45);">Aplicar 0,50 m</button>' +
+      '</div>'
+    );
+  } else if (setback < 1.0) {
+    items.push(
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+        '<span>ℹ️ <b>Perímetro preventivo:</b> sin barandilla definitiva, RD 486/1997 recomienda ≥ 1,00 m al borde.</span>' +
+        '<button type="button" onclick="wpApplySafetySetback(' + idx + ', 1.00)" class="doc-mini-btn" style="flex-shrink:0;padding:1px 6px;font-size:9px;color:#fbbf24;border-color:rgba(245,158,11,0.45);">Aplicar 1,00 m</button>' +
+      '</div>'
+    );
+  }
+
+  if (panelCount >= 16 && !hasAisle) {
+    items.push(
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;' + (items.length ? 'margin-top:4px;padding-top:4px;border-top:1px dashed rgba(245,158,11,0.28);' : '') + '">' +
+        '<span>ℹ️ <b>Pasillo de mantenimiento:</b> campo de ' + panelCount + ' placas sin pasillo de 0,80 m (RD 486/1997).</span>' +
+        '<button type="button" onclick="wpApplySafetyWalkway(' + idx + ')" class="doc-mini-btn" style="flex-shrink:0;padding:1px 6px;font-size:9px;color:#fbbf24;border-color:rgba(245,158,11,0.45);">Activar 0,80 m</button>' +
+      '</div>'
+    );
+  }
+
+  if (items.length === 0) {
+    box.style.display = 'none';
+    return;
+  }
+  box.innerHTML = items.join('');
+  box.style.display = 'block';
+}
+window.wpUpdateStep2SafetyAdvisory = wpUpdateStep2SafetyAdvisory;
 
 function wpUpdateStep3UI() {
   const polys = (WP && WP.polylines) ? WP.polylines : [];
