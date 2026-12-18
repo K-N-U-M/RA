@@ -614,14 +614,14 @@
                 🏆
               </div>
               <div>
-                <div style="font-size:14px;font-weight:800;color:#F8FAFC;letter-spacing:0.3px;">RANKING DE CONFIGURACIONES (INCLINACIÓN × ORIENTACIÓN)</div>
-                <div style="font-size:10.5px;color:#CBD5E1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
-                  <span>Faldón: <b style="color:#38BDF8;">${benchmark.polyName}</b> (${benchmark.faldonAreaM2} m²)</span>
-                  <span style="background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.4);color:#FDE68A;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:700;">Margen: ${sbTxt} · ${wkTxt}</span>
+                <div style="font-size:14px;font-weight:800;color:#0f172a;letter-spacing:0.3px;">RANKING DE CONFIGURACIONES (INCLINACIÓN × ORIENTACIÓN)</div>
+                <div style="font-size:10.5px;color:#475569;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                  <span>Faldón: <b style="color:#0284c7;">${benchmark.polyName}</b> (${benchmark.faldonAreaM2} m²)</span>
+                  <span style="background:rgba(245,158,11,0.18);border:1px solid rgba(217,119,6,0.45);color:#92400e;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:700;">Margen: ${sbTxt} · ${wkTxt}</span>
                 </div>
               </div>
             </div>
-            <button onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#E2E8F0;width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">✕</button>
+            <button onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(15,23,42,0.06);border:1px solid rgba(15,23,42,0.18);color:#334155;width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">✕</button>
           </div>
 
           <!-- Contenido Scrolleable -->
@@ -631,67 +631,67 @@
             <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;">
               
               <!-- 🥇 1º MÁXIMA PRODUCCIÓN TOTAL (GANADOR RECOMENDADO) -->
-              <div style="background:linear-gradient(135deg, rgba(16,185,129,0.18), rgba(6,78,59,0.28));border:1.5px solid #10B981;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 0 20px rgba(16,185,129,0.2);">
-                <div style="position:absolute;top:-8px;right:10px;background:#10B981;color:#0F172A;font-size: 10px;font-weight:900;padding:2px 8px;border-radius:10px;letter-spacing:0.5px;">🥇 MÁXIMA ENERGÍA ANUAL</div>
+              <div style="background:linear-gradient(135deg, rgba(16,185,129,0.16), rgba(5,150,105,0.10));border:1.5px solid #10B981;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 4px 14px rgba(16,185,129,0.12);">
+                <div style="position:absolute;top:-8px;right:10px;background:#10B981;color:#ffffff;font-size: 10px;font-weight:900;padding:2px 8px;border-radius:10px;letter-spacing:0.5px;">🥇 MÁXIMA ENERGÍA ANUAL</div>
                 <div>
-                  <div style="font-size:11px;font-weight:bold;color:#A7F3D0;margin-top:4px;">${bE.title}</div>
-                  <div style="font-size: 10px;color:#6EE7B7;margin-bottom:8px;">Disposición: <b>${bE.orientLabel}</b> · Paso: <b>${bE.rowPitchM > 0 ? bE.rowPitchM + ' m' : 'Coplanar'}</b></div>
+                  <div style="font-size:11px;font-weight:800;color:#065f46;margin-top:4px;">${bE.title}</div>
+                  <div style="font-size: 10px;color:#047857;margin-bottom:8px;">Disposición: <b>${bE.orientLabel}</b> · Paso: <b>${bE.rowPitchM > 0 ? bE.rowPitchM + ' m' : 'Coplanar'}</b></div>
                   <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
-                    <span style="font-size:24px;font-weight:900;color:#FFFFFF;font-family:'JetBrains Mono',monospace;">${bE.kwhYear.toLocaleString('es-ES')}</span>
-                    <span style="font-size:10px;color:#A7F3D0;font-weight:bold;">kWh/año</span>
+                    <span style="font-size:24px;font-weight:900;color:#0f172a;font-family:'JetBrains Mono',monospace;">${bE.kwhYear.toLocaleString('es-ES')}</span>
+                    <span style="font-size:10px;color:#065f46;font-weight:bold;">kWh/año</span>
                   </div>
-                  <div style="font-size:10px;color:#E2E8F0;">
-                    <b>${bE.modules} placas</b> · <b style="color:#FBBF24;">${bE.kwp} kWp</b> · ${bE.specificYield} kWh/kWp
+                  <div style="font-size:10px;color:#1e293b;">
+                    <b>${bE.modules} placas</b> · <b style="color:#b45309;">${bE.kwp} kWp</b> · ${bE.specificYield} kWh/kWp
                   </div>
-                  <div style="font-size:9.5px;color:#A7F3D0;margin-top:3px;">
+                  <div style="font-size:9.5px;color:#065f46;margin-top:3px;">
                     Ratio económico: <b>${bE.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b> (~${bE.estCostEur.toLocaleString('es-ES')} €)
                   </div>
                 </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEIndex >= 0 ? bEIndex : 0})" style="margin-top:10px;background:#10B981;color:#0F172A;border:none;border-radius:6px;padding:7px;font-size:10px;font-weight:900;cursor:pointer;width:100%;transition:all 0.2s;">
+                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEIndex >= 0 ? bEIndex : 0})" style="margin-top:10px;background:#10B981;color:#ffffff;border:none;border-radius:6px;padding:7px;font-size:10px;font-weight:900;cursor:pointer;width:100%;transition:all 0.2s;">
                   ✓ APLICAR GANADORA
                 </button>
               </div>
 
               <!-- 🥈 2º MÁXIMA POTENCIA (kWp) -->
-              <div style="background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
+              <div style="background:rgba(56,189,248,0.10);border:1px solid rgba(2,132,199,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
                 <div style="position:absolute;top:-8px;right:10px;background:#0284C7;color:#fff;font-size: 10px;font-weight:bold;padding:1px 6px;border-radius:10px;">🥈 MÁX POTENCIA (kWp)</div>
                 <div>
-                  <div style="font-size:10.5px;font-weight:bold;color:#BAE6FD;margin-top:4px;">${bP.title}</div>
-                  <div style="font-size: 10px;color:#7DD3FC;margin-bottom:6px;">Disposición: <b>${bP.orientLabel}</b></div>
+                  <div style="font-size:10.5px;font-weight:800;color:#075985;margin-top:4px;">${bP.title}</div>
+                  <div style="font-size: 10px;color:#0369a1;margin-bottom:6px;">Disposición: <b>${bP.orientLabel}</b></div>
                   <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:2px;">
-                    <span style="font-size:20px;font-weight:bold;color:#FFFFFF;font-family:'JetBrains Mono',monospace;">${bP.kwp}</span>
-                    <span style="font-size:10px;color:#38BDF8;font-weight:bold;">kWp</span>
+                    <span style="font-size:20px;font-weight:bold;color:#0f172a;font-family:'JetBrains Mono',monospace;">${bP.kwp}</span>
+                    <span style="font-size:10px;color:#0284c7;font-weight:bold;">kWp</span>
                   </div>
-                  <div style="font-size: 10px;color:#CBD5E1;">
+                  <div style="font-size: 10px;color:#334155;">
                     <b>${bP.modules} placas</b> · ${bP.kwhYear.toLocaleString('es-ES')} kWh/año
                   </div>
-                  <div style="font-size:9.5px;color:#BAE6FD;margin-top:3px;">
+                  <div style="font-size:9.5px;color:#075985;margin-top:3px;">
                     Ratio: <b>${bP.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b>
                   </div>
                 </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bPIndex >= 0 ? bPIndex : 0})" style="margin-top:8px;background:rgba(56,189,248,0.22);color:#E0F2FE;border:1px solid rgba(56,189,248,0.45);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
+                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bPIndex >= 0 ? bPIndex : 0})" style="margin-top:8px;background:rgba(2,132,199,0.14);color:#075985;border:1px solid rgba(2,132,199,0.40);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
                   Aplicar esta
                 </button>
               </div>
 
               <!-- 🥉 3º MÁXIMA EFICIENCIA UNITARIA (kWh/kWp) -->
-              <div style="background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
+              <div style="background:rgba(245,158,11,0.10);border:1px solid rgba(217,119,6,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
                 <div style="position:absolute;top:-8px;right:10px;background:#D97706;color:#fff;font-size: 10px;font-weight:bold;padding:1px 6px;border-radius:10px;">🥉 MÁX RENDIMIENTO</div>
                 <div>
-                  <div style="font-size:10.5px;font-weight:bold;color:#FDE68A;margin-top:4px;">${bEf.title}</div>
-                  <div style="font-size: 10px;color:#FCD34D;margin-bottom:6px;">Disposición: <b>${bEf.orientLabel}</b></div>
+                  <div style="font-size:10.5px;font-weight:800;color:#92400e;margin-top:4px;">${bEf.title}</div>
+                  <div style="font-size: 10px;color:#b45309;margin-bottom:6px;">Disposición: <b>${bEf.orientLabel}</b></div>
                   <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:2px;">
-                    <span style="font-size:20px;font-weight:bold;color:#FFFFFF;font-family:'JetBrains Mono',monospace;">${bEf.specificYield}</span>
-                    <span style="font-size:10px;color:#F59E0B;font-weight:bold;">kWh/kWp</span>
+                    <span style="font-size:20px;font-weight:bold;color:#0f172a;font-family:'JetBrains Mono',monospace;">${bEf.specificYield}</span>
+                    <span style="font-size:10px;color:#d97706;font-weight:bold;">kWh/kWp</span>
                   </div>
-                  <div style="font-size: 10px;color:#CBD5E1;">
+                  <div style="font-size: 10px;color:#334155;">
                     <b>${bEf.modules} placas</b> (${bEf.kwp} kWp) · ${bEf.kwhYear.toLocaleString('es-ES')} kWh/a
                   </div>
-                  <div style="font-size:9.5px;color:#FDE68A;margin-top:3px;">
+                  <div style="font-size:9.5px;color:#92400e;margin-top:3px;">
                     Ratio: <b>${bEf.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b>
                   </div>
                 </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEfIndex >= 0 ? bEfIndex : 0})" style="margin-top:8px;background:rgba(245,158,11,0.22);color:#FEF3C7;border:1px solid rgba(245,158,11,0.45);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
+                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEfIndex >= 0 ? bEfIndex : 0})" style="margin-top:8px;background:rgba(217,119,6,0.14);color:#92400e;border:1px solid rgba(217,119,6,0.40);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
                   Aplicar esta
                 </button>
               </div>
