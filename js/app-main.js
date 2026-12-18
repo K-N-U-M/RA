@@ -3763,15 +3763,15 @@ function evaluateModuleLayouts(roof, module, cfg) {
     }
 
     let rawAz = isEastWest ? 90 : 180;
-    if (!isEastWest && cfg.moduleAzimuthGeo !== undefined && cfg.moduleAzimuthGeo !== "" && cfg.moduleAzimuthGeo !== "auto") {
+    if (cfg.moduleAzimuthGeo !== undefined && cfg.moduleAzimuthGeo !== "" && cfg.moduleAzimuthGeo !== "auto" && isFinite(parseFloat(cfg.moduleAzimuthGeo))) {
       rawAz = parseFloat(cfg.moduleAzimuthGeo);
-    } else if (!isEastWest && cfg.moduleAzimuthSur !== undefined && cfg.moduleAzimuthSur !== "" && cfg.moduleAzimuthSur !== "auto") {
+    } else if (cfg.moduleAzimuthSur !== undefined && cfg.moduleAzimuthSur !== "" && cfg.moduleAzimuthSur !== "auto" && isFinite(parseFloat(cfg.moduleAzimuthSur))) {
       rawAz = parseFloat(cfg.moduleAzimuthSur);
     } else if (!isEastWest) {
       rawAz = (roof.azimuthDeg !== undefined) ? roof.azimuthDeg : 180;
     }
     moduleAzN = normalizeAzimuth(rawAz);
-    moduleAzSur = isEastWest ? 90 : _toAzSur(moduleAzN);
+    moduleAzSur = _toAzSur(moduleAzN);
   }
 
   const isPergola = (cfg.structureType === 'pergola' || (cfg.estructura && cfg.estructura.tipo === 'pergola'));
@@ -5737,6 +5737,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
   const panelH = (modItem && typeof modItem.l === 'number') ? modItem.l : (panelConfig.largo || 2.10);
   const panelP = (modItem && typeof modItem.wp === 'number') ? modItem.wp : (panelConfig.potencia || 450);
   const gap = 0.02;
+  const roofOffset = 0.20;
   const obsSetback = parseFloat((document.getElementById("cfg-obstacle-setback") || { value: "0.50" }).value) || 0.50;
   const applyEdgeChk = (typeof document !== 'undefined') ? document.getElementById('cfg-apply-edge-setback') : null;
   const applyEdgeSetback = (typeof opts.applyEdgeSetback === 'boolean') ? opts.applyEdgeSetback : (applyEdgeChk ? !!applyEdgeChk.checked : false);
