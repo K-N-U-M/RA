@@ -333,7 +333,9 @@
 
   // ── 3. ESTADO Y NOTIFICACIONES UNIFICADAS EN CARRIL SUPERIOR CENTRAL ──────────
   function showStatus(msg, ms) {
-    const duration = (typeof ms === 'number' && ms > 0) ? ms : 4500;
+    if (typeof window !== 'undefined' && window._raToastEnabled === false) return;
+    const userMs = (typeof window !== 'undefined' && typeof window._raToastDurationMs === 'number' && window._raToastDurationMs > 0) ? window._raToastDurationMs : null;
+    const duration = userMs !== null ? userMs : ((typeof ms === 'number' && ms > 0) ? ms : 4500);
     const raw = String(msg == null ? '' : msg);
     const safeMsg = raw
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

@@ -205,6 +205,9 @@
       if (global.RA && global.RA.log) global.RA.log.warn('[ShadowSettings] Error configurando post-procesado:', ePP);
     }
 
+    global._raToastEnabled = (currentSettings.toastEnabled !== false);
+    global._raToastDurationMs = Math.round(Math.max(1.0, Math.min(10.0, Number(currentSettings.toastDurationSec) || 4.5)) * 1000);
+
     // 2. Proyección de terreno y sombras de globo
     if (scene.globe) {
       try {
@@ -326,6 +329,21 @@
     updateUI();
   }
 
+  function setToastEnabled(enabled) {
+    currentSettings.toastEnabled = !!enabled;
+    global._raToastEnabled = !!enabled;
+    saveSettings(currentSettings);
+    updateUI();
+  }
+
+  function setToastDuration(sec) {
+    var val = Math.max(1.0, Math.min(10.0, Number(sec) || 4.5));
+    currentSettings.toastDurationSec = val;
+    global._raToastDurationMs = Math.round(val * 1000);
+    saveSettings(currentSettings);
+    updateUI();
+  }
+
   function setSimResolution(resKey) {
     if (resKey !== 'sketch' && resKey !== 'fast' && resKey !== 'medium' && resKey !== 'ultra') return;
     currentSettings.simResolution = resKey;
@@ -397,6 +415,15 @@
 
     var chkEnhance = document.getElementById('ra-shadow-enhance-toggle');
     if (chkEnhance) chkEnhance.checked = (currentSettings.enhanceEnabled !== false);
+
+    var chkToast = document.getElementById('ra-toast-enabled-toggle');
+    if (chkToast) chkToast.checked = (currentSettings.toastEnabled !== false);
+
+    var toastDurVal = Math.max(1.0, Math.min(10.0, Number(currentSettings.toastDurationSec) || 4.5));
+    var toastSlider = document.getElementById('ra-toast-duration-slider');
+    var toastDisplay = document.getElementById('ra-toast-duration-val');
+    if (toastSlider) toastSlider.value = toastDurVal;
+    if (toastDisplay) toastDisplay.innerText = toastDurVal.toFixed(1) + ' s';
 
     // 5. Badge en cabecera
     var badge = document.getElementById('shadow-quality-status-badge');
@@ -516,6 +543,19 @@
       '      <input type="checkbox" id="ra-shadow-enhance-toggle" style="accent-color:var(--amber-500);cursor:pointer;"',
       '        onchange="window.ShadowSettings.setVisualEnhance(this.checked);">',
       '    </label>',
+      '    <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">',
+      '      <span style="font-size:11px;color:#e2e8f0;">Mostrar avisos superiores (Toast)</span>',
+      '      <input type="checkbox" id="ra-toast-enabled-toggle" style="accent-color:var(--amber-500);cursor:pointer;"',
+      '        onchange="window.ShadowSettings.setToastEnabled(this.checked);">',
+      '    </label>',
+      '    <div style="display:flex;flex-direction:column;gap:3px;">',
+      '      <div style="display:flex;justify-content:space-between;align-items:center;">',
+      '        <span style="font-size:10.5px;color:#94a3b8;">Duración de avisos (Toast)</span>',
+      '        <span id="ra-toast-duration-val" style="font-size:10.5px;font-weight:700;color:#fbbf24;">4.5 s</span>',
+      '      </div>',
+      '      <input type="range" id="ra-toast-duration-slider" min="1" max="10" step="0.5" value="4.5" style="width:100%;accent-color:var(--amber-500);cursor:pointer;"',
+      '        oninput="window.ShadowSettings.setToastDuration(this.value);">',
+      '    </div>',
       '  </div>',
       '  <div style="height:1px;background:rgba(255,255,255,0.06);"></div>',
       '  <!-- Estudio Solar Anual (Heatmap & Sombras) -->',
@@ -591,6 +631,8 @@
     setRelativeColorScale: setRelativeColorScale,
     setAmbientOcclusion: setAmbientOcclusion,
     setVisualEnhance: setVisualEnhance,
+    setToastEnabled: setToastEnabled,
+    setToastDuration: setToastDuration,
     apply: applySettings,
     configureShadowMap: configureCesiumShadowMap,
     requestSettleFrames: requestShadowSettleFrames,
