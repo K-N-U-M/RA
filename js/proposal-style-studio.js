@@ -3742,9 +3742,15 @@
     if (btnEmitPortrait) {
       btnEmitPortrait.onclick = function() {
         collectCurrentTabInputsToState();
+        var activeCfg = getActiveConfig();
+        if (activeCfg) activeCfg.pageFormat = 'portrait';
         saveState();
+        syncExternalLegacyState(activeCfg);
+        modal.style.display = 'none';
         if (typeof global.generatePropuestaComercialPDF === 'function') {
           global.generatePropuestaComercialPDF(true);
+        } else if (typeof global.showToast === 'function') {
+          global.showToast('AVISO', 'Generador de PDF no disponible todavía.', 'warning', 3000);
         }
       };
     }
