@@ -6748,7 +6748,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             }
             // Cap 2: Estructura
             html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Estructura de Soporte y Fijación Certificada (' + m.numPanels + '× soportes Aluminio / Inox A2)</td><td class="text-right ra-econ-item-price">' + _cEst.toLocaleString('es-ES') + ' €</td></tr>';
-            if (cfg && cfg.includeStructureBreakdownInPdf) {
+            var _commEstPdf = (typeof RAPricing !== 'undefined' && typeof RAPricing.getCommercialConfig === 'function') ? RAPricing.getCommercialConfig() : null;
+            if (_commEstPdf && _commEstPdf.includeStructureBreakdownInPdf) {
               var _pdfEstItems = (typeof window !== 'undefined' && Array.isArray(window._raLastStructureBreakdownItems) && window._raLastStructureBreakdownItems.length > 0)
                 ? window._raLastStructureBreakdownItems
                 : ((typeof RAPricing !== 'undefined' && typeof RAPricing.computeStructureBreakdownItems === 'function') ? RAPricing.computeStructureBreakdownItems() : []);
