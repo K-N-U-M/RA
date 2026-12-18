@@ -2144,6 +2144,7 @@ function wpOpenPricingReviewModal(onConfirm) {
   }
   var savedWindSub = (pricing && pricing.windSubitems && typeof pricing.windSubitems === 'object') ? pricing.windSubitems : null;
   var initWind = 0;
+  try {
   if (subtextWind) {
     if (eq && eq.hasWind && eq.windCount > 0) {
       var wBk = (designCosts && designCosts.windBreakdown) ? designCosts.windBreakdown : null;
@@ -2184,6 +2185,9 @@ function wpOpenPricingReviewModal(onConfirm) {
     }
   } else if (designCosts.windCount > 0) {
     initWind = (designCosts.windPrice || 0);
+  }
+  } catch (eWindSub) {
+    console.warn('[PricingModal] wind subtext:', eWindSub);
   }
   var hasActiveSessionOverride = Boolean(
     RAPricing.currentSessionPricing && (
