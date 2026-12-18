@@ -1203,7 +1203,8 @@ var RAPricing = {
       { id: 'bird_mesh',      enabled: false, category: 'material', name: 'Sistema Perimetral Antipájaros en Cubierta (Malla UV)',    qty: 1, unitPrice: 320 },
       { id: 'virtual_bat',    enabled: false, category: 'service',  name: 'Alta y Configuración de Batería Virtual (Hucha Solar)',     qty: 1, unitPrice: 95 },
       { id: 'lifeline',     enabled: false, category: 'material', name: 'Línea de Vida Homologada EN 795 en Cubierta',                qty: 1, unitPrice: 450 },
-      { id: 'maint_annual', enabled: false, category: 'service',  name: 'Pack Mantenimiento Preventivo y Limpieza Anual (Año 1)',    qty: 1, unitPrice: 180 }
+      { id: 'maint_annual', enabled: false, category: 'service',  name: 'Pack Mantenimiento Preventivo y Limpieza Anual (Año 1)',    qty: 1, unitPrice: 180 },
+      { id: 'cee_irpf_pair', enabled: false, category: 'service', name: 'Tramitación 2× Certificados de Eficiencia Energética (CEE Previo + Posterior · IRPF)', qty: 1, unitPrice: 300 }
     ],
     customAddons: [],
     taxShield: {
@@ -2416,6 +2417,7 @@ function wpOpenPricingReviewModal(onConfirm) {
       else if (addon.id === 'crane_lift') shortName = _mSvg('wrench', 11, 'currentColor') + ' Camión Pluma (+480€)';
       else if (addon.id === 'extended_ac') shortName = _mSvg('plug', 11, 'currentColor') + ' Acometida AC >15m (+350€)';
       else if (addon.id === 'phase_upgrade_3f') shortName = _mSvg('bolt', 11, 'currentColor') + ' Cambio a Trifásica 400V (+' + Math.round(price) + '€)' + (_phaseUpgNeeded && !isAct ? ' · Recomendado' : '');
+      else if (addon.id === 'cee_irpf_pair') shortName = _mSvg('fileText', 11, 'currentColor') + ' 2× CEE Previo+Post IRPF (+' + Math.round(price) + '€)';
       else if (addon.id === 'bat_protection') shortName = _mSvg('shield', 11, 'currentColor') + ' Rack & Protec. DC (+280€)';
       else if (addon.id === 'roof_sealing') shortName = _mSvg('flask', 11, 'currentColor') + ' Sellado Químico (+160€)';
       else if (addon.id === 'municipal_tax') shortName = _mSvg('landmark', 11, 'currentColor') + ' Suplemento ICIO / Tasas (+450€)';
@@ -6874,8 +6876,18 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           ` : ''}
         </table>
         </div>
+        ${(() => {
+          const irpfAmt = Number(m.ahorroIRPFEstatal != null ? m.ahorroIRPFEstatal : m.ahorroIRPF) || 0;
+          if (m.customerProfile === 'empresa' || irpfAmt <= 0) return '';
+          const commCee = (typeof RAPricing !== 'undefined' && typeof RAPricing.getCommercialConfig === 'function') ? RAPricing.getCommercialConfig() : null;
+          const hasCeeAddon = !!(commCee && Array.isArray(commCee.addons) && commCee.addons.some(a => a && a.id === 'cee_irpf_pair' && a.enabled));
+          if (hasCeeAddon) {
+            return '<p style="font-size:8.8px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:5px;padding:6px 8px;margin:10px 0 0 0;line-height:1.4;"><strong>*Certificados de Eficiencia Energética (CEE · IRPF):</strong> la gestión y tramitación de los dos certificados requeridos (previo y posterior a la obra) <strong>está incluida</strong> en el capítulo de extras de este presupuesto.</p>';
+          }
+          return '<p style="font-size:8.8px;color:#475569;background:#f8fafc;border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;margin:10px 0 0 0;line-height:1.4;"><strong>*Certificados de Eficiencia Energética (CEE · IRPF):</strong> la aplicación de la deducción en el IRPF exige dos Certificados de Eficiencia Energética (uno previo y otro posterior a la ejecución de la obra) debidamente registrados. Dichos certificados <strong>están excluidos</strong> del presente presupuesto y corren a cargo del cliente; si lo desea, podemos encargarnos de su gestión y tramitación como servicio adicional aparte.</p>';
+        })()}
 
-        <p style="font-size: 9.5px;color:#64748b;margin:16px 0 0 0;line-height:1.4;border-top:1px solid #f1f5f9;padding-top:10px;">Nota: bonificaciones y deducciones fiscales son estimaciones comerciales sujetas a vigencia normativa y ordenanzas municipales. Verificar con asesoría fiscal antes de incluirlas en contrato. La TIR y el payback se calculan sobre el <strong>desembolso inicial (CAPEX bruto)</strong>; la "inversión neta" es informativa y no es la base de esas métricas. El presupuesto llave en mano contempla la tramitación ante Ayuntamiento (tasa urbanística, ICIO base y ocupación estándar de vía pública si aplica), Industria/CCAA (CIE y tasa de registro; OCA si &gt;100 kW) y Distribuidora (&gt;15 kW con excedentes; exento ≤15 kW, aisladas o sin excedentes &lt;100 kW). El aval de acceso y conexión (40 €/kW si aplica) constituye una fianza reembolsable aparte fuera de CAPEX e IVA; medios de elevación extraordinarios solo si figuran en el capítulo de extras.</p>
+        <p style="font-size: 9.5px;color:#64748b;margin:12px 0 0 0;line-height:1.4;border-top:1px solid #f1f5f9;padding-top:10px;">Nota: bonificaciones y deducciones fiscales son estimaciones comerciales sujetas a vigencia normativa y ordenanzas municipales. Verificar con asesoría fiscal antes de incluirlas en contrato. La TIR y el payback se calculan sobre el <strong>desembolso inicial (CAPEX bruto)</strong>; la "inversión neta" es informativa y no es la base de esas métricas. El presupuesto llave en mano contempla la tramitación ante Ayuntamiento (tasa urbanística, ICIO base y ocupación estándar de vía pública si aplica), Industria/CCAA (CIE y tasa de registro; OCA si &gt;100 kW) y Distribuidora (&gt;15 kW con excedentes; exento ≤15 kW, aisladas o sin excedentes &lt;100 kW). El aval de acceso y conexión (40 €/kW si aplica) constituye una fianza reembolsable aparte fuera de CAPEX e IVA; medios de elevación extraordinarios solo si figuran en el capítulo de extras.</p>
       </div>
 
       <!-- PIE DE HOJA FISCALIDAD -->
@@ -7262,7 +7274,16 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           <tr><td>Estructura & Fijaciones</td><td>10 años inox A2</td><td>—</td></tr>
         </table>
 
-        <div class="sig-box-grid" style="margin-top:28px;">
+        ${(() => {
+          const commFin = (typeof RAPricing !== 'undefined' && typeof RAPricing.getCommercialConfig === 'function') ? RAPricing.getCommercialConfig() : null;
+          const hasCeeFin = !!(commFin && Array.isArray(commFin.addons) && commFin.addons.some(a => a && a.id === 'cee_irpf_pair' && a.enabled));
+          const ceeClause = hasCeeFin
+            ? 'Certificados de Eficiencia Energética (CEE previo y posterior para IRPF) incluidos en el capítulo de extras.'
+            : 'Quedan excluidos de este presupuesto los Certificados de Eficiencia Energética (CEE previo y posterior requeridos para la deducción del IRPF), que corren a cargo del cliente y pueden tramitarse bajo presupuesto adicional.';
+          return '<p style="font-size:8.5px;color:#475569;margin:12px 0 0 0;padding:7px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;line-height:1.4;"><strong>Condiciones y exclusiones:</strong> Presupuesto válido salvo variación de tarifas de fabricante o condiciones no visibles de cubierta/acometida. ' + ceeClause + ' Obra civil extraordinaria, refuerzos estructurales y medios de elevación especiales solo si figuran expresamente en extras.</p>';
+        })()}
+
+        <div class="sig-box-grid" style="margin-top:20px;">
           <div class="sig-card" style="display:flex;flex-direction:column;justify-content:space-between;min-height:170px;">
             <div style="font-weight:800;font-size:11px;color:#0f172a;">Conforme y Aceptado por el Cliente</div>
             <div style="margin-top:auto;padding-top:36px;">
