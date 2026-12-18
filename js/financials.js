@@ -2066,7 +2066,10 @@ function wpOpenPricingReviewModal(onConfirm) {
     } else {
       _estHtml = '<div style="font-size:10px;color:#64748b;">Sin desglose detallado disponible (calculado por estimación global).</div>';
     }
-    var _chkEstPdf = Boolean(workingCommCfg.includeStructureBreakdownInPdf);
+    var _commCfgEst = (typeof workingCommCfg !== 'undefined' && workingCommCfg)
+      ? workingCommCfg
+      : ((typeof RAPricing !== 'undefined' && typeof RAPricing.getCommercialConfig === 'function') ? RAPricing.getCommercialConfig() : {});
+    var _chkEstPdf = Boolean(_commCfgEst && _commCfgEst.includeStructureBreakdownInPdf);
     _estHtml += '<label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#1e293b;font-weight:700;margin-top:4px;padding-top:4px;border-top:1px solid #e2e8f0;cursor:pointer;user-select:none;">' +
       '<input type="checkbox" id="pricing-chk-est-pdf" ' + (_chkEstPdf ? 'checked' : '') + ' style="accent-color:#10b981;width:13px;height:13px;cursor:pointer;">' +
       '<span>📄 Incluir este desglose de estructura en el presupuesto PDF</span>' +
@@ -2075,8 +2078,12 @@ function wpOpenPricingReviewModal(onConfirm) {
     var chkEstPdfEl = document.getElementById('pricing-chk-est-pdf');
     if (chkEstPdfEl) {
       chkEstPdfEl.onchange = function() {
-        workingCommCfg.includeStructureBreakdownInPdf = !!chkEstPdfEl.checked;
-        syncSessionCommercialConfig();
+        if (typeof workingCommCfg !== 'undefined' && workingCommCfg) {
+          workingCommCfg.includeStructureBreakdownInPdf = !!chkEstPdfEl.checked;
+          if (typeof syncSessionCommercialConfig === 'function') syncSessionCommercialConfig();
+        } else if (typeof RAPricing !== 'undefined' && typeof RAPricing.setCommercialConfig === 'function') {
+          RAPricing.setCommercialConfig({ includeStructureBreakdownInPdf: !!chkEstPdfEl.checked });
+        }
       };
     }
   }
