@@ -330,17 +330,62 @@
         ? computeTiltYieldCurve(lat, lon, 180)
         : null;
 
-      // Escenarios de prueba exhaustivos
-      const scenariosToTest = [
-        { id: 'coplanar', title: 'Coplanar Integrado', tilt: 'coplanar', numTilt: 0, azimuth: 'auto', structureType: 'coplanar' },
-        { id: 'triangles_10', title: 'Triángulos 10° Sur (Máx Densidad)', tilt: 10, numTilt: 10, azimuth: 180, structureType: 'triangles_custom' },
-        { id: 'triangles_15', title: 'Triángulos 15° Sur (Equilibrado)', tilt: 15, numTilt: 15, azimuth: 180, structureType: 'triangles_custom' },
-        { id: 'triangles_20', title: 'Triángulos 20° Sur', tilt: 20, numTilt: 20, azimuth: 180, structureType: 'triangles_custom' },
-        { id: 'triangles_25', title: 'Triángulos 25° Sur', tilt: 25, numTilt: 25, azimuth: 180, structureType: 'triangles_custom' },
-        { id: 'triangles_30', title: 'Triángulos 30° Sur (Estándar)', tilt: 30, numTilt: 30, azimuth: 180, structureType: 'triangles_30' },
-        { id: 'triangles_opt', title: 'Inclinación Óptima (' + optimalTilt + '° Sur)', tilt: optimalTilt, numTilt: optimalTilt, azimuth: 180, structureType: 'triangles_custom' },
-        { id: 'east_west_15', title: 'Este-Oeste V-Dome (15° E/W)', tilt: 15, numTilt: 15, azimuth: 'east_west', structureType: 'triangles_15_ew' }
-      ];
+      // Detectar ángulo y acimut actual del diseñador + pendiente real de la cubierta
+      const roofSlopeDeg = (poly && poly.roofInfo && typeof poly.roofInfo.tiltDeg === 'number')
+        ? poly.roofInfo.tiltDeg
+        : (Number(poly.slopeDeg) || 0);
+      const isFlatRoof = (roofSlopeDeg < 5.0);
+      const rawUserTilt = (typeof poly.modTilt === 'number' && !isNaN(poly.modTilt))
+        ? poly.modTilt
+        : ((poly && poly.roofInfo && typeof poly.roofInfo.moduleTiltDeg === 'number') ? poly.roofInfo.moduleTiltDeg : 5);
+      const userTilt = Math.max(0, Math.min(60, Math.round(rawUserTilt)));
+      const userAz = (typeof poly.modAzimuth === 'number' && !isNaN(poly.modAzimuth)) ? Math.round(poly.modAzimuth) : 180;
+
+      const fState = RASolarOptimizer._filterState || { mode: 'all', excludeCoplanarOnFlat: true };
+      const filterMode = fState.mode || 'all';
+      const excludeCoplanar = (fState.excludeCoplanarOnFlat !== false);
+
+      // Escenarios de prueba exhaustivos (incluyendo 5° autolimpieza, 10° E/O y el ángulo actual del diseñador)
+      let scenariosToTest = [];
+      if (filterMode === 'custom_tilt' && userTilt > 0) {
+        if (Math.abs(userAz - 180) > 5) {
+          scenariosToTest.push({ id: 'user_tilt_az', title: 'Tu ángulo (' + userTilt + '° · Acimut ' + userAz + '°)', tilt: userTilt, numTilt: userTilt, azimuth: userAz, structureType: 'triangles_custom' });
+        }
+        scenariosToTest.push({ id: 'user_tilt_sur', title: 'Tu ángulo (' + userTilt + '° · Sur 180°)', tilt: userTilt, numTilt: userTilt, azimuth: 180, structureType: 'triangles_custom' });
+        if (userTilt >= 5 && userTilt <= 20) {
+          scenariosToTest.push({ id: 'user_tilt_ew', title: 'Tu ángulo (' + userTilt + '° · Este-Oeste)', tilt: userTilt, numTilt: userTilt, azimuth: 'east_west', structureType: 'triangles_15_ew' });
+        }
+        scenariosToTest.push({ id: 'user_tilt_se', title: 'Tu ángulo (' + userTilt + '° · Sureste 135°)', tilt: userTilt, numTilt: userTilt, azimuth: 135, structureType: 'triangles_custom' });
+        scenariosToTest.push({ id: 'user_tilt_sw', title: 'Tu ángulo (' + userTilt + '° · Suroeste 225°)', tilt: userTilt, numTilt: userTilt, azimuth: 225, structureType: 'triangles_custom' });
+      } else {
+        if (!(excludeCoplanar && isFlatRoof)) {
+          scenariosToTest.push({ id: 'coplanar', title: 'Coplanar Integrado', tilt: 'coplanar', numTilt: 0, azimuth: 'auto', structureType: 'coplanar' });
+        }
+        if (userTilt > 0 && ![5, 10, 15, 20, 25, 30, optimalTilt].includes(userTilt)) {
+          scenariosToTest.push({
+            id: 'user_tilt_cur',
+            title: 'Tu ángulo actual (' + userTilt + '°' + (Math.abs(userAz - 180) > 5 ? (' · Az ' + userAz + '°') : ' Sur') + ')',
+            tilt: userTilt, numTilt: userTilt, azimuth: userAz, structureType: 'triangles_custom'
+          });
+        } else if (userTilt > 0 && Math.abs(userAz - 180) > 5) {
+          scenariosToTest.push({
+            id: 'user_tilt_cur',
+            title: 'Tu configuración actual (' + userTilt + '° · Az ' + userAz + '°)',
+            tilt: userTilt, numTilt: userTilt, azimuth: userAz, structureType: 'triangles_custom'
+          });
+        }
+        scenariosToTest.push(
+          { id: 'triangles_5', title: 'Baja Inclinación 5° Sur (Autolimpieza)', tilt: 5, numTilt: 5, azimuth: 180, structureType: 'triangles_custom' },
+          { id: 'east_west_10', title: 'Este-Oeste V-Dome (10° E/W)', tilt: 10, numTilt: 10, azimuth: 'east_west', structureType: 'triangles_15_ew' },
+          { id: 'triangles_10', title: 'Triángulos 10° Sur (Máx Densidad)', tilt: 10, numTilt: 10, azimuth: 180, structureType: 'triangles_custom' },
+          { id: 'east_west_15', title: 'Este-Oeste V-Dome (15° E/W)', tilt: 15, numTilt: 15, azimuth: 'east_west', structureType: 'triangles_15_ew' },
+          { id: 'triangles_15', title: 'Triángulos 15° Sur (Equilibrado)', tilt: 15, numTilt: 15, azimuth: 180, structureType: 'triangles_custom' },
+          { id: 'triangles_20', title: 'Triángulos 20° Sur', tilt: 20, numTilt: 20, azimuth: 180, structureType: 'triangles_custom' },
+          { id: 'triangles_25', title: 'Triángulos 25° Sur', tilt: 25, numTilt: 25, azimuth: 180, structureType: 'triangles_custom' },
+          { id: 'triangles_30', title: 'Triángulos 30° Sur (Estándar)', tilt: 30, numTilt: 30, azimuth: 180, structureType: 'triangles_30' },
+          { id: 'triangles_opt', title: 'Inclinación Óptima (' + optimalTilt + '° Sur)', tilt: optimalTilt, numTilt: optimalTilt, azimuth: 180, structureType: 'triangles_custom' }
+        );
+      }
 
       const orientationsToTest = ['portrait', 'landscape', 'hybrid'];
       const results = [];
@@ -542,6 +587,10 @@
         polyName: poly.name || ('Faldón #' + (polyIdx + 1)),
         faldonAreaM2: poly.area ? poly.area.toFixed(1) : '--',
         optimalTilt: optimalTilt,
+        userTilt: userTilt,
+        isFlatRoof: isFlatRoof,
+        filterMode: filterMode,
+        excludeCoplanar: excludeCoplanar,
         appliedSetbackM: effSetback,
         appliedWalkwayM: effWalkwayM,
         bestEnergy: bestEnergy,
@@ -550,6 +599,15 @@
         bestEconomy: bestEconomy,
         allScenarios: results
       };
+    },
+
+    _filterState: { mode: 'all', excludeCoplanarOnFlat: true },
+
+    setFilterAndRefresh(polyIdx, mode, excludeCoplanar) {
+      if (!RASolarOptimizer._filterState) RASolarOptimizer._filterState = { mode: 'all', excludeCoplanarOnFlat: true };
+      if (mode !== null && mode !== undefined) RASolarOptimizer._filterState.mode = mode;
+      if (excludeCoplanar !== null && excludeCoplanar !== undefined) RASolarOptimizer._filterState.excludeCoplanarOnFlat = !!excludeCoplanar;
+      RASolarOptimizer.openOptimizerModal(polyIdx);
     },
 
     // ── 4. MODAL UI DE BENCHMARKING Y OPTIMIZACIÓN EN 1 CLIC ────────────────
@@ -607,6 +665,8 @@
         window.solarProjectConfig.optimizerTop3ForPdf = top3Snapshot;
       }
 
+      const isCustomMode = (benchmark.filterMode === 'custom_tilt' && benchmark.userTilt > 0);
+
       modal.innerHTML = `
         <div style="background:linear-gradient(135deg, rgba(15,23,42,0.98), rgba(30,41,59,0.98));border:1px solid rgba(56,189,248,0.35);box-shadow:0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(56,189,248,0.15);border-radius:12px;width:100%;max-width:920px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#F1F5F9;">
           
@@ -625,6 +685,26 @@
               </div>
             </div>
             <button onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(15,23,42,0.06);border:1px solid rgba(15,23,42,0.18);color:#334155;width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">✕</button>
+          </div>
+
+          <!-- Barra de filtros de ángulo del diseñador -->
+          <div style="padding:8px 18px;border-bottom:1px solid rgba(15,23,42,0.10);background:rgba(241,245,249,0.75);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'all', null)" style="padding:4px 10px;border-radius:6px;font-size:10px;font-weight:800;cursor:pointer;border:1px solid ${!isCustomMode ? '#0284c7' : '#cbd5e1'};background:${!isCustomMode ? '#0284c7' : '#ffffff'};color:${!isCustomMode ? '#ffffff' : '#334155'};">
+                Todas las inclinaciones (5°–${benchmark.optimalTilt}° y E/O)
+              </button>
+              ${benchmark.userTilt > 0 ? `
+              <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'custom_tilt', null)" style="padding:4px 10px;border-radius:6px;font-size:10px;font-weight:800;cursor:pointer;border:1px solid ${isCustomMode ? '#059669' : '#cbd5e1'};background:${isCustomMode ? '#059669' : '#ffffff'};color:${isCustomMode ? '#ffffff' : '#334155'};">
+                🎯 Solo mi ángulo fijado (${benchmark.userTilt}°)
+              </button>
+              ` : ''}
+            </div>
+            ${benchmark.isFlatRoof && !isCustomMode ? `
+            <label style="display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#334155;cursor:pointer;user-select:none;" title="Evita que placas planas a 0° sin autolimpieza falseen el ranking en cubierta plana">
+              <input type="checkbox" ${benchmark.excludeCoplanar ? 'checked' : ''} onchange="RASolarOptimizer.setFilterAndRefresh(${pIdx}, null, this.checked)" style="accent-color:#059669;width:13px;height:13px;cursor:pointer;">
+              <span>Excluir Coplanar 0° (cubierta plana)</span>
+            </label>
+            ` : ''}
           </div>
 
           <!-- Contenido Scrolleable -->
