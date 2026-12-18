@@ -1427,6 +1427,65 @@ if (typeof window !== 'undefined') {
   window.wpDownloadSelectedProposal = wpDownloadSelectedProposal;
 }
 
+if (typeof RAPricing !== 'undefined' && typeof RAPricing.computeStructureBreakdownItems !== 'function') {
+  RAPricing.computeStructureBreakdownItems = function() {
+    var items = [];
+    try {
+      var bomTreeEst = (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.generateTree === 'function') ? BOMTreeEngine.generateTree() : null;
+      var catPricing = (typeof RAStructureCatalog !== 'undefined' && typeof RAStructureCatalog.getActivePricing === 'function')
+        ? RAStructureCatalog.getActivePricing()
+        : { railPerM: 9.80, splice: 3.20, fixing: 7.50, triangle: 24.50, ballast: 9.50, midClamp: 1.45, endClamp: 1.65 };
+      var tRailsM = 0, tBars = 0, tSplices = 0, tFixings = 0, tTri = 0, tBallast = 0, tMid = 0, tEnd = 0;
+      if (bomTreeEst && Array.isArray(bomTreeEst.roofs)) {
+        bomTreeEst.roofs.forEach(function(r) {
+          if (r && r.structure) {
+            tRailsM += Number(r.structure.railMeters || 0);
+            tBars += Number(r.structure.standardBarsCount || 0);
+            tSplices += Number(r.structure.splicesCount || 0);
+            tFixings += Number(r.structure.fixingsCount || 0);
+            tTri += Number(r.structure.trianglesCount || 0);
+            tBallast += Number(r.structure.ballastsCount || 0);
+          }
+          if (r && r.clamps) {
+            tMid += Number(r.clamps.midCount || 0);
+            tEnd += Number(r.clamps.endCount || 0);
+          }
+        });
+      }
+      if (tBars > 0 || tRailsM > 0) {
+        var railM = tRailsM > 0 ? Math.round(tRailsM * 10) / 10 : Math.round(tBars * 3.15 * 10) / 10;
+        var pRail = Number(catPricing.railPerM || 9.80);
+        items.push({ name: 'Perfil carril aluminio EN AW-6063 T6 (' + (tBars > 0 ? tBars + ' barras · ' : '') + railM + ' m)', qty: railM + ' m', qtyNum: railM, unitLabel: '€/m', unitPrice: pRail, unit: pRail.toFixed(2) + ' €/m', total: Math.round(railM * pRail) });
+      }
+      if (tSplices > 0) {
+        var pSpl = Number(catPricing.splice || 3.20);
+        items.push({ name: 'Empalme de carril con tornillos Inox A2', qty: tSplices + ' ud', qtyNum: tSplices, unitLabel: '€/ud', unitPrice: pSpl, unit: pSpl.toFixed(2) + ' €/ud', total: Math.round(tSplices * pSpl) });
+      }
+      if (tFixings > 0) {
+        var pFix = Number(catPricing.fixing || 7.50);
+        items.push({ name: 'Fijaciones / Salvatejas Inox A2', qty: tFixings + ' ud', qtyNum: tFixings, unitLabel: '€/ud', unitPrice: pFix, unit: pFix.toFixed(2) + ' €/ud', total: Math.round(tFixings * pFix) });
+      }
+      if (tTri > 0) {
+        var pTri = Number(catPricing.triangle || 24.50);
+        items.push({ name: 'Escuadra A-Frame aluminio premontada', qty: tTri + ' ud', qtyNum: tTri, unitLabel: '€/ud', unitPrice: pTri, unit: pTri.toFixed(2) + ' €/ud', total: Math.round(tTri * pTri) });
+      }
+      if (tBallast > 0) {
+        var pBal = Number(catPricing.ballast || 9.50);
+        items.push({ name: 'Bloque prefabricado hormigón para lastre', qty: tBallast + ' ud', qtyNum: tBallast, unitLabel: '€/ud', unitPrice: pBal, unit: pBal.toFixed(2) + ' €/ud', total: Math.round(tBallast * pBal) });
+      }
+      if (tMid > 0) {
+        var pMid = Number(catPricing.midClamp || 1.45);
+        items.push({ name: 'Grapa intermedia con puesta a tierra (Mid Clamp)', qty: tMid + ' ud', qtyNum: tMid, unitLabel: '€/ud', unitPrice: pMid, unit: pMid.toFixed(2) + ' €/ud', total: Math.round(tMid * pMid) });
+      }
+      if (tEnd > 0) {
+        var pEnd = Number(catPricing.endClamp || 1.65);
+        items.push({ name: 'Grapa final aluminio anodizado (End Clamp)', qty: tEnd + ' ud', qtyNum: tEnd, unitLabel: '€/ud', unitPrice: pEnd, unit: pEnd.toFixed(2) + ' €/ud', total: Math.round(tEnd * pEnd) });
+      }
+    } catch (_) {}
+    return items;
+  };
+}
+
 function wpOpenPricingReviewModal(onConfirm) {
   // Sincronización proactiva: asegurar que el dimensionamiento óptimo de ingeniería esté al día con la red y catálogo
   if (typeof wpAutoSelectOptimalEngineering === 'function' && window.solarProjectConfig && !window.solarProjectConfig.userManuallySelectedInverter) {
@@ -1980,64 +2039,6 @@ function wpOpenPricingReviewModal(onConfirm) {
     } else {
       subtextEst.textContent = 'Soporte para ' + numPanels + '× módulos (' + barsTxt + ')';
     }
-  }
-  if (typeof RAPricing !== 'undefined' && typeof RAPricing.computeStructureBreakdownItems !== 'function') {
-    RAPricing.computeStructureBreakdownItems = function() {
-      var items = [];
-      try {
-        var bomTreeEst = (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.generateTree === 'function') ? BOMTreeEngine.generateTree() : null;
-        var catPricing = (typeof RAStructureCatalog !== 'undefined' && typeof RAStructureCatalog.getActivePricing === 'function')
-          ? RAStructureCatalog.getActivePricing()
-          : { railPerM: 9.80, splice: 3.20, fixing: 7.50, triangle: 24.50, ballast: 9.50, midClamp: 1.45, endClamp: 1.65 };
-        var tRailsM = 0, tBars = 0, tSplices = 0, tFixings = 0, tTri = 0, tBallast = 0, tMid = 0, tEnd = 0;
-        if (bomTreeEst && Array.isArray(bomTreeEst.roofs)) {
-          bomTreeEst.roofs.forEach(function(r) {
-            if (r && r.structure) {
-              tRailsM += Number(r.structure.railMeters || 0);
-              tBars += Number(r.structure.standardBarsCount || 0);
-              tSplices += Number(r.structure.splicesCount || 0);
-              tFixings += Number(r.structure.fixingsCount || 0);
-              tTri += Number(r.structure.trianglesCount || 0);
-              tBallast += Number(r.structure.ballastsCount || 0);
-            }
-            if (r && r.clamps) {
-              tMid += Number(r.clamps.midCount || 0);
-              tEnd += Number(r.clamps.endCount || 0);
-            }
-          });
-        }
-        if (tBars > 0 || tRailsM > 0) {
-          var railM = tRailsM > 0 ? Math.round(tRailsM * 10) / 10 : Math.round(tBars * 3.15 * 10) / 10;
-          var pRail = Number(catPricing.railPerM || 9.80);
-          items.push({ name: 'Perfil carril aluminio EN AW-6063 T6 (' + (tBars > 0 ? tBars + ' barras · ' : '') + railM + ' m)', qty: railM + ' m', qtyNum: railM, unitLabel: '€/m', unitPrice: pRail, unit: pRail.toFixed(2) + ' €/m', total: Math.round(railM * pRail) });
-        }
-        if (tSplices > 0) {
-          var pSpl = Number(catPricing.splice || 3.20);
-          items.push({ name: 'Empalme de carril con tornillos Inox A2', qty: tSplices + ' ud', qtyNum: tSplices, unitLabel: '€/ud', unitPrice: pSpl, unit: pSpl.toFixed(2) + ' €/ud', total: Math.round(tSplices * pSpl) });
-        }
-        if (tFixings > 0) {
-          var pFix = Number(catPricing.fixing || 7.50);
-          items.push({ name: 'Fijaciones / Salvatejas Inox A2', qty: tFixings + ' ud', qtyNum: tFixings, unitLabel: '€/ud', unitPrice: pFix, unit: pFix.toFixed(2) + ' €/ud', total: Math.round(tFixings * pFix) });
-        }
-        if (tTri > 0) {
-          var pTri = Number(catPricing.triangle || 24.50);
-          items.push({ name: 'Escuadra A-Frame aluminio premontada', qty: tTri + ' ud', qtyNum: tTri, unitLabel: '€/ud', unitPrice: pTri, unit: pTri.toFixed(2) + ' €/ud', total: Math.round(tTri * pTri) });
-        }
-        if (tBallast > 0) {
-          var pBal = Number(catPricing.ballast || 9.50);
-          items.push({ name: 'Bloque prefabricado hormigón para lastre', qty: tBallast + ' ud', qtyNum: tBallast, unitLabel: '€/ud', unitPrice: pBal, unit: pBal.toFixed(2) + ' €/ud', total: Math.round(tBallast * pBal) });
-        }
-        if (tMid > 0) {
-          var pMid = Number(catPricing.midClamp || 1.45);
-          items.push({ name: 'Grapa intermedia con puesta a tierra (Mid Clamp)', qty: tMid + ' ud', qtyNum: tMid, unitLabel: '€/ud', unitPrice: pMid, unit: pMid.toFixed(2) + ' €/ud', total: Math.round(tMid * pMid) });
-        }
-        if (tEnd > 0) {
-          var pEnd = Number(catPricing.endClamp || 1.65);
-          items.push({ name: 'Grapa final aluminio anodizado (End Clamp)', qty: tEnd + ' ud', qtyNum: tEnd, unitLabel: '€/ud', unitPrice: pEnd, unit: pEnd.toFixed(2) + ' €/ud', total: Math.round(tEnd * pEnd) });
-        }
-      } catch (_) {}
-      return items;
-    };
   }
   var estBreakBtn = document.getElementById('pricing-btn-toggle-est-breakdown');
   var estBreakBox = document.getElementById('pricing-est-breakdown');
