@@ -4766,8 +4766,25 @@ function wpUpdateLayoutFastMetrics() {
   const _fastMetricsStep = (typeof wpCurrentStep !== 'undefined')
     ? wpCurrentStep
     : ((typeof window !== 'undefined' && typeof window.wpCurrentStep !== 'undefined') ? window.wpCurrentStep : 1);
-  if (_fastMetricsStep >= 3 && typeof recalculateSolarYield === 'function') {
-    recalculateSolarYield(true);
+  if (_fastMetricsStep >= 2 && typeof recalculateSolarYield === 'function') {
+    if (_fastMetricsStep >= 3) {
+      recalculateSolarYield(true);
+    } else {
+      const nowYieldTs = Date.now();
+      if (!wpUpdateLayoutFastMetrics._lastYieldTs || (nowYieldTs - wpUpdateLayoutFastMetrics._lastYieldTs > 120)) {
+        wpUpdateLayoutFastMetrics._lastYieldTs = nowYieldTs;
+        recalculateSolarYield(true);
+      } else {
+        clearTimeout(wpUpdateLayoutFastMetrics._yieldTimer);
+        wpUpdateLayoutFastMetrics._yieldTimer = setTimeout(() => {
+          wpUpdateLayoutFastMetrics._lastYieldTs = Date.now();
+          if (typeof recalculateSolarYield === 'function') recalculateSolarYield(true);
+          if (typeof wpUpdateLiveSweetSpotTelemetry === 'function') {
+            wpUpdateLiveSweetSpotTelemetry(typeof WP !== 'undefined' ? WP.selectedPolyIdx : 0);
+          }
+        }, 130);
+      }
+    }
   }
   if (typeof wpUpdateLiveSweetSpotTelemetry === 'function') {
     wpUpdateLiveSweetSpotTelemetry(WP && WP.selectedPolyIdx);
