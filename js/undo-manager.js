@@ -255,6 +255,7 @@
         if (Array.isArray(data.polygonPoints) && global.polygonPoints) {
           replaceInPlace(global.polygonPoints, revive(data.polygonPoints));
         }
+        if (global.roofPanelsCache) { global.roofPanelsCache.sig = ''; global.roofPanelsCache.data = null; }
         if (typeof global.wpRenderAllPolylines === 'function') global.wpRenderAllPolylines();
         if (typeof global.wpFastRenderSimulatedPanels === 'function') global.wpFastRenderSimulatedPanels();
         if (typeof global.wpUpdateUI === 'function') global.wpUpdateUI();
