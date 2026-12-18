@@ -94,11 +94,20 @@
       (d.payback != null ? d.payback : (fin.payback != null ? fin.payback : d.paybackYears)), 0
     );
 
+    var numPanels = toNum(d.numPanels != null ? d.numPanels : fm.numPanels, 0);
+    var isCel = !!(fm && (fm.isCelActive || fm.celActive));
+    var celStatus = isCel
+      ? ((typeof fm.paybackCEL === 'number' && isFinite(fm.paybackCEL) && fm.paybackCEL > 0)
+          ? ('Sí (' + fm.paybackCEL.toFixed(1) + ' años)')
+          : 'Sí')
+      : 'No';
+
     var defaultName = 'Escenario ' + slot;
     var name = (customName && String(customName).trim()) || (d.projectName && String(d.projectName).trim()) || defaultName;
 
     return {
       name: name,
+      numPanels: numPanels,
       kwp: kwp,
       annualKwh: annualKwh,
       selfConsumptionPct: selfConsumptionPct,
@@ -106,6 +115,7 @@
       van: van,
       tir: tir,
       payback: payback,
+      celStatus: celStatus,
       savedAt: new Date().toISOString()
     };
   }
@@ -239,13 +249,15 @@
 
     var rows = [
       { label: 'Nombre', key: 'name', type: 'text' },
+      { label: 'Nº de Placas', key: 'numPanels', dec: 0, unit: 'uds', better: 'max' },
       { label: 'Potencia Pico', key: 'kwp', dec: 2, unit: 'kWp', better: 'max' },
       { label: 'Producción Anual', key: 'annualKwh', dec: 0, unit: 'kWh/año', better: 'max' },
       { label: 'Autoconsumo', key: 'selfConsumptionPct', dec: 1, unit: '%', better: 'max' },
       { label: 'CAPEX', key: 'capex', dec: 0, unit: '€', better: 'min' },
       { label: 'VAN', key: 'van', dec: 0, unit: '€', better: 'max' },
       { label: 'TIR', key: 'tir', dec: 1, unit: '%', better: 'max' },
-      { label: 'Payback', key: 'payback', dec: 1, unit: 'años', better: 'min' }
+      { label: 'Payback', key: 'payback', dec: 1, unit: 'años', better: 'min' },
+      { label: 'Incorporación CEL', key: 'celStatus', type: 'text' }
     ];
 
     var html = '<table class="ra-sc-table"><thead><tr><th>Métrica</th><th>Escenario A</th><th>Escenario B</th></tr></thead><tbody>';
