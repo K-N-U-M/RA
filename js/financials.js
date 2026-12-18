@@ -1640,7 +1640,10 @@ function wpOpenPricingReviewModal(onConfirm) {
             '<div id="pricing-multi-panel-rows" style="display:none;flex-direction:column;background:#f8fafc;border-bottom:1px solid #dfe3e8;padding:2px 0 4px 16px;"></div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #dfe3e8;">' +
               '<div style="flex:1;min-width:0;padding-right:10px;">' +
-                '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#57606a;">' + _mSvg('wrench', 13, '#57606a') + '</span> Estructura Soporte &amp; Perfilería</div>' +
+                '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                  '<span style="display:inline-flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#57606a;">' + _mSvg('wrench', 13, '#57606a') + '</span> Estructura Soporte &amp; Perfilería</span>' +
+                  '<button type="button" id="pricing-btn-toggle-est-breakdown" style="font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;cursor:pointer;">Ver desglose ▾</button>' +
+                '</div>' +
                 '<div id="pricing-subtext-est" style="font-size: 10px;color:#57606a;">Perfilería continua de aluminio y fijaciones A2</div>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
@@ -1653,6 +1656,7 @@ function wpOpenPricingReviewModal(onConfirm) {
                 '</div>' +
               '</div>' +
             '</div>' +
+            '<div id="pricing-est-breakdown" style="display:none;flex-direction:column;background:#f8fafc;border-bottom:1px solid #dfe3e8;padding:5px 10px 6px 18px;gap:3px;"></div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #dfe3e8;">' +
               '<div style="flex:1;min-width:0;padding-right:10px;">' +
                 '<div style="font-size:11px;font-weight:800;color:#382a21;display:flex;align-items:center;gap:5px;"><span style="display:inline-flex;color:#d97706;">' + _mSvg('bolt', 13, '#d97706') + '</span> Inversor / Microinversores</div>' +
@@ -1976,6 +1980,96 @@ function wpOpenPricingReviewModal(onConfirm) {
     } else {
       subtextEst.textContent = 'Soporte para ' + numPanels + '× módulos (' + barsTxt + ')';
     }
+  }
+  var estBreakBtn = document.getElementById('pricing-btn-toggle-est-breakdown');
+  var estBreakBox = document.getElementById('pricing-est-breakdown');
+  if (estBreakBox) {
+    var _estItems = [];
+    try {
+      var _bomTreeEst = (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.generateTree === 'function') ? BOMTreeEngine.generateTree() : null;
+      var _catPricing = (typeof RAStructureCatalog !== 'undefined' && typeof RAStructureCatalog.getActivePricing === 'function')
+        ? RAStructureCatalog.getActivePricing()
+        : { railPerM: 9.80, splice: 3.20, fixing: 7.50, triangle: 24.50, ballast: 9.50, midClamp: 1.45, endClamp: 1.65 };
+      var _tRailsM = 0, _tBars = 0, _tSplices = 0, _tFixings = 0, _tTri = 0, _tBallast = 0, _tMid = 0, _tEnd = 0;
+      if (_bomTreeEst && Array.isArray(_bomTreeEst.roofs)) {
+        _bomTreeEst.roofs.forEach(function(r) {
+          if (r && r.structure) {
+            _tRailsM += Number(r.structure.railMeters || 0);
+            _tBars += Number(r.structure.standardBarsCount || 0);
+            _tSplices += Number(r.structure.splicesCount || 0);
+            _tFixings += Number(r.structure.fixingsCount || 0);
+            _tTri += Number(r.structure.trianglesCount || 0);
+            _tBallast += Number(r.structure.ballastsCount || 0);
+          }
+          if (r && r.clamps) {
+            _tMid += Number(r.clamps.midCount || 0);
+            _tEnd += Number(r.clamps.endCount || 0);
+          }
+        });
+      }
+      if (_tBars > 0 || _tRailsM > 0) {
+        var railM = _tRailsM > 0 ? Math.round(_tRailsM * 10) / 10 : Math.round(_tBars * 3.15 * 10) / 10;
+        var pRail = Number(_catPricing.railPerM || 9.80);
+        _estItems.push({ name: 'Perfil carril aluminio EN AW-6063 T6 (' + (_tBars > 0 ? _tBars + ' barras · ' : '') + railM + ' m)', qty: railM + ' m', unit: pRail.toFixed(2) + ' €/m', total: Math.round(railM * pRail) });
+      }
+      if (_tSplices > 0) {
+        var pSpl = Number(_catPricing.splice || 3.20);
+        _estItems.push({ name: 'Empalme de carril con tornillos Inox A2', qty: _tSplices + ' ud', unit: pSpl.toFixed(2) + ' €/ud', total: Math.round(_tSplices * pSpl) });
+      }
+      if (_tFixings > 0) {
+        var pFix = Number(_catPricing.fixing || 7.50);
+        _estItems.push({ name: 'Fijaciones / Salvatejas Inox A2', qty: _tFixings + ' ud', unit: pFix.toFixed(2) + ' €/ud', total: Math.round(_tFixings * pFix) });
+      }
+      if (_tTri > 0) {
+        var pTri = Number(_catPricing.triangle || 24.50);
+        _estItems.push({ name: 'Escuadra A-Frame aluminio premontada', qty: _tTri + ' ud', unit: pTri.toFixed(2) + ' €/ud', total: Math.round(_tTri * pTri) });
+      }
+      if (_tBallast > 0) {
+        var pBal = Number(_catPricing.ballast || 9.50);
+        _estItems.push({ name: 'Bloque prefabricado hormigón para lastre', qty: _tBallast + ' ud', unit: pBal.toFixed(2) + ' €/ud', total: Math.round(_tBallast * pBal) });
+      }
+      if (_tMid > 0) {
+        var pMid = Number(_catPricing.midClamp || 1.45);
+        _estItems.push({ name: 'Grapa intermedia con puesta a tierra (Mid Clamp)', qty: _tMid + ' ud', unit: pMid.toFixed(2) + ' €/ud', total: Math.round(_tMid * pMid) });
+      }
+      if (_tEnd > 0) {
+        var pEnd = Number(_catPricing.endClamp || 1.65);
+        _estItems.push({ name: 'Grapa final aluminio anodizado (End Clamp)', qty: _tEnd + ' ud', unit: pEnd.toFixed(2) + ' €/ud', total: Math.round(_tEnd * pEnd) });
+      }
+    } catch (_) {}
+    if (typeof window !== 'undefined') window._raLastStructureBreakdownItems = _estItems;
+
+    var _estHtml = '';
+    if (_estItems.length > 0) {
+      _estItems.forEach(function(it, i) {
+        _estHtml += '<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#334155;padding:2px 0;' + (i > 0 ? 'border-top:1px dashed #e2e8f0;' : '') + '">' +
+          '<span><b>' + it.qty + '</b> · ' + it.name + ' <span style="color:#64748b;">(' + it.unit + ')</span></span>' +
+          '<span style="font-weight:700;color:#b45309;">' + it.total.toLocaleString('es-ES') + ' €</span>' +
+        '</div>';
+      });
+    } else {
+      _estHtml = '<div style="font-size:10px;color:#64748b;">Sin desglose detallado disponible (calculado por estimación global).</div>';
+    }
+    var _chkEstPdf = Boolean(workingCommCfg.includeStructureBreakdownInPdf);
+    _estHtml += '<label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#1e293b;font-weight:700;margin-top:4px;padding-top:4px;border-top:1px solid #e2e8f0;cursor:pointer;user-select:none;">' +
+      '<input type="checkbox" id="pricing-chk-est-pdf" ' + (_chkEstPdf ? 'checked' : '') + ' style="accent-color:#10b981;width:13px;height:13px;cursor:pointer;">' +
+      '<span>📄 Incluir este desglose de estructura en el presupuesto PDF</span>' +
+    '</label>';
+    estBreakBox.innerHTML = _estHtml;
+    var chkEstPdfEl = document.getElementById('pricing-chk-est-pdf');
+    if (chkEstPdfEl) {
+      chkEstPdfEl.onchange = function() {
+        workingCommCfg.includeStructureBreakdownInPdf = !!chkEstPdfEl.checked;
+        syncSessionCommercialConfig();
+      };
+    }
+  }
+  if (estBreakBtn && estBreakBox) {
+    estBreakBtn.onclick = function() {
+      var isOpen = (estBreakBox.style.display === 'flex');
+      estBreakBox.style.display = isOpen ? 'none' : 'flex';
+      estBreakBtn.textContent = isOpen ? 'Ver desglose ▾' : 'Ocultar desglose ▴';
+    };
   }
   var subtextCab = document.getElementById('pricing-subtext-cab');
   if (subtextCab && designCosts) {
@@ -6643,6 +6737,11 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             }
             // Cap 2: Estructura
             html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Estructura de Soporte y Fijación Certificada (' + m.numPanels + '× soportes Aluminio / Inox A2)</td><td class="text-right ra-econ-item-price">' + _cEst.toLocaleString('es-ES') + ' €</td></tr>';
+            if (cfg && cfg.includeStructureBreakdownInPdf && typeof window !== 'undefined' && Array.isArray(window._raLastStructureBreakdownItems) && window._raLastStructureBreakdownItems.length > 0) {
+              window._raLastStructureBreakdownItems.forEach(function(stIt) {
+                html += '<tr style="background:#f8fafc;font-size:9px;color:#475569;"><td style="padding-left:18px;">↳</td><td style="padding-left:14px;"><b>' + _escProp(stIt.qty) + '</b> · ' + _escProp(stIt.name) + ' (' + _escProp(stIt.unit) + ')</td><td class="text-right" style="color:#64748b;">' + Math.round(stIt.total || 0).toLocaleString('es-ES') + ' €</td></tr>';
+              });
+            }
             // Cap 3: Inversor o Microinversores
             if (_eqp.topology === 'microinverter') {
               var _micCntPdf = Math.max(1, Number(_eqp.microCount) || 1);
