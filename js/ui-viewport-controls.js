@@ -37,6 +37,10 @@
 
   // ── 1. SISTEMA DE TOASTS INTERACTIVOS ──────────────────────────────────────
   function showToast(title, message, type = 'info', duration = 3800) {
+    if (typeof window !== 'undefined' && window._raToastEnabled === false) return;
+    if (typeof window !== 'undefined' && typeof window._raToastDurationMs === 'number' && window._raToastDurationMs > 0) {
+      duration = window._raToastDurationMs;
+    }
     if (typeof message === 'undefined') {
       message = title;
       title = 'NOTIFICACIÓN';
