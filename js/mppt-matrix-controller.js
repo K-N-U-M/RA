@@ -1265,6 +1265,11 @@
           <button type="button" data-action="toggle-lock" style="padding:2px 6px;border-radius:4px;font-size:8.5px;font-weight:900;cursor:pointer;${lockBtnStyle}">
             ${lockLabel}
           </button>
+          ${hw.invCount > 1 ? `
+          <button type="button" data-action="balance-inverters" title="Equilibrar la carga de strings/placas entre los ${hw.invCount} inversores"
+                  style="padding:2px 6px;border-radius:4px;font-size:8.5px;font-weight:800;cursor:pointer;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);color:#047857;">
+            ⚖️ Balancear
+          </button>` : ''}
           <button type="button" data-action="reset-auto" title="Restaurar reparto automático equilibrado"
                   style="padding:2px 6px;border-radius:4px;font-size:8.5px;font-weight:800;cursor:pointer;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.16);color:#CBD5E1;">
             ↺ Auto
@@ -1294,6 +1299,16 @@
 
       if (act === 'toggle-lock') toggleLock();
       else if (act === 'reset-auto') resetToAuto();
+      else if (act === 'balance-inverters') {
+        const mc = getManualConfig();
+        mc.locked = false;
+        mc.stringToMppt = {};
+        mc.customStrings = [];
+        if (typeof root.wpFastRenderSimulatedPanels === 'function') {
+          try { root.wpFastRenderSimulatedPanels(true); } catch (_) {}
+        }
+        syncAndRefresh('Carga equilibrada entre inversores');
+      }
       else if (act === 'merge-selected') mergeSelectedStrings();
       else if (act === 'clear-custom') clearCustomStrings();
       else if (act === 'stop-brush') { _brushString = null; clearHighlight3D(); render(); }

@@ -535,7 +535,24 @@
       });
     });
 
-    const numStrings = Math.max(1, Math.ceil(total / maxPerString));
+    let numStrings = Math.max(1, Math.ceil(total / maxPerString));
+    // Balanceo multi-inversor: si hay >=2 inversores, repartir strings en múltiplo de invCount
+    // cuando cada string siga cumpliendo la tensión mínima MPPT y quepa en los MPPTs totales.
+    if (typeof window !== 'undefined' && window.solarProjectConfig) {
+      const _cfg = window.solarProjectConfig;
+      const _invCount = (_cfg.autoSizing && _cfg.autoSizing.inverters && Number.isFinite(_cfg.autoSizing.inverters.count))
+        ? Math.max(1, _cfg.autoSizing.inverters.count)
+        : Math.max(1, Number(_cfg.inverterCount) || 1);
+      const _invObj = _cfg.calculatedLimits && _cfg.calculatedLimits.inverter;
+      const _mpptPerInv = (_invObj && Number.isFinite(_invObj.mppt) && _invObj.mppt > 0) ? _invObj.mppt : 2;
+      const _totalMppt = _invCount * _mpptPerInv;
+      if (_invCount >= 2 && (numStrings % _invCount !== 0)) {
+        const candidate = Math.ceil(numStrings / _invCount) * _invCount;
+        if (candidate <= _totalMppt && Math.floor(total / candidate) >= minPerString) {
+          numStrings = candidate;
+        }
+      }
+    }
     const targetSize = total / numStrings;
 
     // 2. Particionamiento guiado por hileras completas
@@ -1811,12 +1828,22 @@
             }
           }
 
-          // Prioridad 2: Canal completamente vacío
+          // Prioridad 2: Canal completamente vacío (priorizando el inversor con menor carga de placas)
           if (bestChannel === -1) {
+            let minInvPanels = Infinity;
             for (let c = 0; c < mpptCount; c++) {
               if (channelStrings[c].length === 0) {
-                bestChannel = c;
-                break;
+                const invIdx = Math.floor(c / Math.max(1, mpptPerInv));
+                let invLoad = 0;
+                const chStart = invIdx * mpptPerInv;
+                const chEnd = Math.min(mpptCount, chStart + mpptPerInv);
+                for (let k = chStart; k < chEnd; k++) {
+                  channelStrings[k].forEach(sn => { invLoad += (stringPanels.get(sn) || []).length; });
+                }
+                if (invLoad < minInvPanels) {
+                  minInvPanels = invLoad;
+                  bestChannel = c;
+                }
               }
             }
           }
