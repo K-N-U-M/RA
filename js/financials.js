@@ -6361,7 +6361,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             <div class="tech-info">
               <div class="tech-label">CABLEADO Y CUADROS DE PROTECCIÓN</div>
               <div class="tech-name">Líneas ZZ-F 1.5kV + Cuadro DC/AC</div>
-              <div class="tech-sub">Sobretensiones SPD Tipo II + Magnetotérmico IGA</div>
+              <div class="tech-sub">Sobretensiones SPD Tipo II + Protección punto de conexión</div>
             </div>
             <div class="tech-badge">
               1 lote
@@ -6800,7 +6800,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
               html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Sistema de Generación Minieólica Certificada (' + (windTurbineCount || 1) + '× ' + (_eqp.windName || 'Aerogenerador') + ' con control MPPT y mástil)</td><td class="text-right ra-econ-item-price">' + _cWind.toLocaleString('es-ES') + ' €</td></tr>';
             }
             // Cap Cableado y protecciones
-            html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Líneas Eléctricas DC/AC Solar ZZ-F y Cuadros con SPD Tipo II e IGA (1× lote REBT)</td><td class="text-right ra-econ-item-price">' + _cCab.toLocaleString('es-ES') + ' €</td></tr>';
+            html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Líneas Eléctricas DC/AC Solar ZZ-F y Cuadros con SPD Tipo II y Protección punto de conexión (1× lote REBT)</td><td class="text-right ra-econ-item-price">' + _cCab.toLocaleString('es-ES') + ' €</td></tr>';
             // Cap Mano de obra y montaje
             html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Montaje Mecánico, Mano de Obra Cualificada y Puesta en Servicio (1× equipo)</td><td class="text-right ra-econ-item-price">' + _cMo.toLocaleString('es-ES') + ' €</td></tr>';
             // Cap Legalización e ingeniería (Opción 2 Llave en Mano)
