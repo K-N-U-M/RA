@@ -1389,12 +1389,14 @@ function wpSetProposalFormat(fmt) {
   var heroBtn = document.getElementById('step5-btn-download-commercial');
   var isL = (fmt === 'landscape');
   if (btnL && btnP) {
-    btnL.style.background = isL ? 'rgba(16,185,129,0.22)' : 'transparent';
-    btnL.style.borderColor = isL ? '#10B981' : 'transparent';
-    btnL.style.color = isL ? '#34D399' : '#94a3b8';
-    btnP.style.background = !isL ? 'rgba(14,165,233,0.22)' : 'transparent';
-    btnP.style.borderColor = !isL ? '#0284c7' : 'transparent';
-    btnP.style.color = !isL ? '#38BDF8' : '#94a3b8';
+    btnL.classList.toggle('active', isL);
+    btnP.classList.toggle('active', !isL);
+    btnL.style.background = isL ? 'rgba(16,185,129,0.14)' : 'transparent';
+    btnL.style.borderColor = isL ? '#10b981' : 'transparent';
+    btnL.style.color = isL ? '#059669' : '#382a21';
+    btnP.style.background = !isL ? 'rgba(16,185,129,0.14)' : 'transparent';
+    btnP.style.borderColor = !isL ? '#10b981' : 'transparent';
+    btnP.style.color = !isL ? '#059669' : '#382a21';
   }
   if (heroBtn) {
     heroBtn.innerHTML = isL
