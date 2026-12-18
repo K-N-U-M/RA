@@ -666,18 +666,25 @@
         ? ('Pasillo ' + Number(benchmark.appliedWalkwayM).toFixed(2).replace('.', ',') + ' m')
         : 'Sin pasillo';
 
-      // Guardar snapshot del Top 3 listo para el informe PDF
+      // Guardar snapshot del Top 3 (sin duplicados) listo para el informe PDF
+      const rawTop3 = [
+        { badge: 'Máx. Energía', key: bE.scenarioId + ':' + bE.orientation, title: bE.title, orientLabel: bE.orientLabel, modules: bE.modules, kwp: bE.kwp, kwhYear: bE.kwhYear, specificYield: bE.specificYield, eurPerKwhYear: bE.eurPerKwhYear },
+        { badge: 'Máx. Potencia', key: bP.scenarioId + ':' + bP.orientation, title: bP.title, orientLabel: bP.orientLabel, modules: bP.modules, kwp: bP.kwp, kwhYear: bP.kwhYear, specificYield: bP.specificYield, eurPerKwhYear: bP.eurPerKwhYear },
+        { badge: 'Máx. Rendimiento', key: bEf.scenarioId + ':' + bEf.orientation, title: bEf.title, orientLabel: bEf.orientLabel, modules: bEf.modules, kwp: bEf.kwp, kwhYear: bEf.kwhYear, specificYield: bEf.specificYield, eurPerKwhYear: bEf.eurPerKwhYear }
+      ];
+      const seenKeys = new Set();
+      const uniqueTop3 = rawTop3.filter(it => {
+        if (seenKeys.has(it.key)) return false;
+        seenKeys.add(it.key);
+        return true;
+      });
       const top3Snapshot = {
         polyName: benchmark.polyName,
         faldonAreaM2: benchmark.faldonAreaM2,
         appliedSetbackM: benchmark.appliedSetbackM,
         appliedWalkwayM: benchmark.appliedWalkwayM,
         appliedKey: (window.solarProjectConfig && window.solarProjectConfig.optimizerTop3ForPdf && window.solarProjectConfig.optimizerTop3ForPdf.appliedKey) || (bE.scenarioId + ':' + bE.orientation),
-        items: [
-          { badge: 'Máx. Energía', key: bE.scenarioId + ':' + bE.orientation, title: bE.title, orientLabel: bE.orientLabel, modules: bE.modules, kwp: bE.kwp, kwhYear: bE.kwhYear, specificYield: bE.specificYield, eurPerKwhYear: bE.eurPerKwhYear },
-          { badge: 'Máx. Potencia', key: bP.scenarioId + ':' + bP.orientation, title: bP.title, orientLabel: bP.orientLabel, modules: bP.modules, kwp: bP.kwp, kwhYear: bP.kwhYear, specificYield: bP.specificYield, eurPerKwhYear: bP.eurPerKwhYear },
-          { badge: 'Máx. Rendimiento', key: bEf.scenarioId + ':' + bEf.orientation, title: bEf.title, orientLabel: bEf.orientLabel, modules: bEf.modules, kwp: bEf.kwp, kwhYear: bEf.kwhYear, specificYield: bEf.specificYield, eurPerKwhYear: bEf.eurPerKwhYear }
-        ]
+        items: uniqueTop3
       };
       if (typeof window !== 'undefined') {
         if (!window.solarProjectConfig) window.solarProjectConfig = {};
@@ -807,15 +814,15 @@
             </div>
 
             <!-- MATRIZ DETALLADA DE ESCENARIOS EVALUADOS -->
-            <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.10);border-radius:8px;overflow:hidden;">
-              <div style="padding:8px 12px;background:rgba(255,255,255,0.04);border-bottom:1px solid rgba(255,255,255,0.10);font-size:10.5px;font-weight:bold;color:#CBD5E1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+              <div style="padding:8px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:10.5px;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
                 <span>MATRIZ COMPARATIVA DE COMBINACIONES EVALUADAS (${benchmark.allScenarios.length} CASOS)</span>
-                <span style="color:#94A3B8;font-weight:normal;">Ordenado por kWh/año · Verde = mejor €/kWh·año</span>
+                <span style="color:#475569;font-weight:600;">Ordenado por kWh/año · Verde = mejor €/kWh·año</span>
               </div>
               <div style="max-height:260px;overflow-y:auto;">
-                <table style="width:100%;border-collapse:collapse;font-size: 10px;text-align:left;">
+                <table style="width:100%;border-collapse:collapse;font-size: 10px;text-align:left;color:#0f172a;">
                   <thead>
-                    <tr style="color:#94A3B8;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.25);">
+                    <tr style="color:#475569;border-bottom:1px solid #cbd5e1;background:#f8fafc;">
                       <th style="padding:6px 8px;">#</th>
                       <th style="padding:6px 8px;">Configuración</th>
                       <th style="padding:6px 8px;">Orientación</th>
@@ -832,22 +839,22 @@
                     ${benchmark.allScenarios.map((s, idx) => {
                       const isBestEcon = (s === bEc);
                       return `
-                      <tr style="border-bottom:1px solid rgba(255,255,255,0.05);background:${idx === 0 ? 'rgba(16,185,129,0.10)' : (idx % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent')};">
-                        <td style="padding:6px 8px;color:${idx === 0 ? '#10B981' : '#94A3B8'};font-weight:bold;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
-                        <td style="padding:6px 8px;font-weight:${idx === 0 ? 'bold' : 'normal'};color:${idx === 0 ? '#A7F3D0' : '#F1F5F9'};">${s.title}</td>
+                      <tr style="border-bottom:1px solid #e2e8f0;background:${idx === 0 ? 'rgba(16,185,129,0.14)' : (idx % 2 === 0 ? '#ffffff' : '#f8fafc')};">
+                        <td style="padding:6px 8px;color:${idx === 0 ? '#047857' : '#475569'};font-weight:800;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
+                        <td style="padding:6px 8px;font-weight:${idx === 0 ? '800' : '600'};color:${idx === 0 ? '#065f46' : '#0f172a'};">${s.title}</td>
                         <td style="padding:6px 8px;">
-                          <span style="padding:2px 5px;border-radius:4px;font-size: 9.5px;background:${s.isHybrid ? 'rgba(168,85,247,0.22)' : 'rgba(255,255,255,0.08)'};color:${s.isHybrid ? '#E9D5FF' : '#E2E8F0'};font-weight:${s.isHybrid ? 'bold' : 'normal'};">
+                          <span style="padding:2px 6px;border-radius:4px;font-size: 9.5px;background:${s.isHybrid ? 'rgba(126,34,206,0.12)' : '#e2e8f0'};color:${s.isHybrid ? '#6b21a8' : '#1e293b'};font-weight:700;">
                             ${s.orientLabel}
                           </span>
                         </td>
-                        <td style="padding:6px 8px;text-align:right;color:#CBD5E1;">${s.rowPitchM > 0 ? s.rowPitchM + ' m' : 'Coplanar'}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#F8FAFC;">${s.modules}</td>
-                        <td style="padding:6px 8px;text-align:right;color:#FBBF24;">${s.kwp}</td>
-                        <td style="padding:6px 8px;text-align:right;color:#38BDF8;">${s.specificYield}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:${isBestEcon ? '900' : '600'};color:${isBestEcon ? '#34D399' : '#CBD5E1'};" title="Inversión directa estimada: ~${s.estCostEur.toLocaleString('es-ES')} €">${s.eurPerKwhYear.toFixed(2).replace('.', ',')} €${isBestEcon ? ' ★' : ''}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:bold;color:${idx === 0 ? '#10B981' : '#F8FAFC'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString('es-ES')}</td>
+                        <td style="padding:6px 8px;text-align:right;color:#334155;">${s.rowPitchM > 0 ? s.rowPitchM + ' m' : 'Coplanar'}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:800;color:#0f172a;">${s.modules}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:700;color:#b45309;">${s.kwp}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:700;color:#0369a1;">${s.specificYield}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:${isBestEcon ? '900' : '600'};color:${isBestEcon ? '#047857' : '#334155'};" title="Inversión directa estimada: ~${s.estCostEur.toLocaleString('es-ES')} €">${s.eurPerKwhYear.toFixed(2).replace('.', ',')} €${isBestEcon ? ' ★' : ''}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:800;color:${idx === 0 ? '#047857' : '#0f172a'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString('es-ES')}</td>
                         <td style="padding:6px 8px;text-align:center;">
-                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.20);color:#F8FAFC;border-radius:4px;padding:2px 7px;font-size: 10px;cursor:pointer;">
+                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:#f1f5f9;border:1px solid #94a3b8;color:#0f172a;border-radius:4px;padding:2px 8px;font-size: 10px;font-weight:700;cursor:pointer;">
                             Aplicar
                           </button>
                         </td>
@@ -861,12 +868,12 @@
           </div>
 
           <!-- Pie de Modal -->
-          <div style="padding:10px 18px;border-top:1px solid rgba(255,255,255,0.10);background:rgba(0,0,0,0.25);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:#E2E8F0;cursor:pointer;user-select:none;">
-              <input type="checkbox" ${isPdfTop3Checked ? 'checked' : ''} onchange="RASolarOptimizer.toggleIncludeTop3InPdf(this.checked)" style="accent-color:#10B981;width:14px;height:14px;cursor:pointer;">
+          <div style="padding:10px 18px;border-top:1px solid #cbd5e1;background:#f1f5f9;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;">
+              <input type="checkbox" ${isPdfTop3Checked ? 'checked' : ''} onchange="RASolarOptimizer.toggleIncludeTop3InPdf(this.checked)" style="accent-color:#059669;width:14px;height:14px;cursor:pointer;">
               <span>📄 Incluir Top 3 de alternativas evaluadas en el informe comercial PDF</span>
             </label>
-            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(255,255,255,0.10);color:#F8FAFC;border:1px solid rgba(255,255,255,0.20);border-radius:6px;padding:6px 14px;font-size:10.5px;font-weight:600;cursor:pointer;">
+            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#ffffff;color:#0f172a;border:1px solid #94a3b8;border-radius:6px;padding:6px 14px;font-size:10.5px;font-weight:700;cursor:pointer;">
               Cerrar
             </button>
           </div>

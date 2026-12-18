@@ -1981,62 +1981,70 @@ function wpOpenPricingReviewModal(onConfirm) {
       subtextEst.textContent = 'Soporte para ' + numPanels + '× módulos (' + barsTxt + ')';
     }
   }
+  if (typeof RAPricing !== 'undefined' && typeof RAPricing.computeStructureBreakdownItems !== 'function') {
+    RAPricing.computeStructureBreakdownItems = function() {
+      var items = [];
+      try {
+        var bomTreeEst = (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.generateTree === 'function') ? BOMTreeEngine.generateTree() : null;
+        var catPricing = (typeof RAStructureCatalog !== 'undefined' && typeof RAStructureCatalog.getActivePricing === 'function')
+          ? RAStructureCatalog.getActivePricing()
+          : { railPerM: 9.80, splice: 3.20, fixing: 7.50, triangle: 24.50, ballast: 9.50, midClamp: 1.45, endClamp: 1.65 };
+        var tRailsM = 0, tBars = 0, tSplices = 0, tFixings = 0, tTri = 0, tBallast = 0, tMid = 0, tEnd = 0;
+        if (bomTreeEst && Array.isArray(bomTreeEst.roofs)) {
+          bomTreeEst.roofs.forEach(function(r) {
+            if (r && r.structure) {
+              tRailsM += Number(r.structure.railMeters || 0);
+              tBars += Number(r.structure.standardBarsCount || 0);
+              tSplices += Number(r.structure.splicesCount || 0);
+              tFixings += Number(r.structure.fixingsCount || 0);
+              tTri += Number(r.structure.trianglesCount || 0);
+              tBallast += Number(r.structure.ballastsCount || 0);
+            }
+            if (r && r.clamps) {
+              tMid += Number(r.clamps.midCount || 0);
+              tEnd += Number(r.clamps.endCount || 0);
+            }
+          });
+        }
+        if (tBars > 0 || tRailsM > 0) {
+          var railM = tRailsM > 0 ? Math.round(tRailsM * 10) / 10 : Math.round(tBars * 3.15 * 10) / 10;
+          var pRail = Number(catPricing.railPerM || 9.80);
+          items.push({ name: 'Perfil carril aluminio EN AW-6063 T6 (' + (tBars > 0 ? tBars + ' barras · ' : '') + railM + ' m)', qty: railM + ' m', qtyNum: railM, unitLabel: '€/m', unitPrice: pRail, unit: pRail.toFixed(2) + ' €/m', total: Math.round(railM * pRail) });
+        }
+        if (tSplices > 0) {
+          var pSpl = Number(catPricing.splice || 3.20);
+          items.push({ name: 'Empalme de carril con tornillos Inox A2', qty: tSplices + ' ud', qtyNum: tSplices, unitLabel: '€/ud', unitPrice: pSpl, unit: pSpl.toFixed(2) + ' €/ud', total: Math.round(tSplices * pSpl) });
+        }
+        if (tFixings > 0) {
+          var pFix = Number(catPricing.fixing || 7.50);
+          items.push({ name: 'Fijaciones / Salvatejas Inox A2', qty: tFixings + ' ud', qtyNum: tFixings, unitLabel: '€/ud', unitPrice: pFix, unit: pFix.toFixed(2) + ' €/ud', total: Math.round(tFixings * pFix) });
+        }
+        if (tTri > 0) {
+          var pTri = Number(catPricing.triangle || 24.50);
+          items.push({ name: 'Escuadra A-Frame aluminio premontada', qty: tTri + ' ud', qtyNum: tTri, unitLabel: '€/ud', unitPrice: pTri, unit: pTri.toFixed(2) + ' €/ud', total: Math.round(tTri * pTri) });
+        }
+        if (tBallast > 0) {
+          var pBal = Number(catPricing.ballast || 9.50);
+          items.push({ name: 'Bloque prefabricado hormigón para lastre', qty: tBallast + ' ud', qtyNum: tBallast, unitLabel: '€/ud', unitPrice: pBal, unit: pBal.toFixed(2) + ' €/ud', total: Math.round(tBallast * pBal) });
+        }
+        if (tMid > 0) {
+          var pMid = Number(catPricing.midClamp || 1.45);
+          items.push({ name: 'Grapa intermedia con puesta a tierra (Mid Clamp)', qty: tMid + ' ud', qtyNum: tMid, unitLabel: '€/ud', unitPrice: pMid, unit: pMid.toFixed(2) + ' €/ud', total: Math.round(tMid * pMid) });
+        }
+        if (tEnd > 0) {
+          var pEnd = Number(catPricing.endClamp || 1.65);
+          items.push({ name: 'Grapa final aluminio anodizado (End Clamp)', qty: tEnd + ' ud', qtyNum: tEnd, unitLabel: '€/ud', unitPrice: pEnd, unit: pEnd.toFixed(2) + ' €/ud', total: Math.round(tEnd * pEnd) });
+        }
+      } catch (_) {}
+      return items;
+    };
+  }
   var estBreakBtn = document.getElementById('pricing-btn-toggle-est-breakdown');
   var estBreakBox = document.getElementById('pricing-est-breakdown');
   if (estBreakBox) {
-    var _estItems = [];
-    try {
-      var _bomTreeEst = (typeof BOMTreeEngine !== 'undefined' && typeof BOMTreeEngine.generateTree === 'function') ? BOMTreeEngine.generateTree() : null;
-      var _catPricing = (typeof RAStructureCatalog !== 'undefined' && typeof RAStructureCatalog.getActivePricing === 'function')
-        ? RAStructureCatalog.getActivePricing()
-        : { railPerM: 9.80, splice: 3.20, fixing: 7.50, triangle: 24.50, ballast: 9.50, midClamp: 1.45, endClamp: 1.65 };
-      var _tRailsM = 0, _tBars = 0, _tSplices = 0, _tFixings = 0, _tTri = 0, _tBallast = 0, _tMid = 0, _tEnd = 0;
-      if (_bomTreeEst && Array.isArray(_bomTreeEst.roofs)) {
-        _bomTreeEst.roofs.forEach(function(r) {
-          if (r && r.structure) {
-            _tRailsM += Number(r.structure.railMeters || 0);
-            _tBars += Number(r.structure.standardBarsCount || 0);
-            _tSplices += Number(r.structure.splicesCount || 0);
-            _tFixings += Number(r.structure.fixingsCount || 0);
-            _tTri += Number(r.structure.trianglesCount || 0);
-            _tBallast += Number(r.structure.ballastsCount || 0);
-          }
-          if (r && r.clamps) {
-            _tMid += Number(r.clamps.midCount || 0);
-            _tEnd += Number(r.clamps.endCount || 0);
-          }
-        });
-      }
-      if (_tBars > 0 || _tRailsM > 0) {
-        var railM = _tRailsM > 0 ? Math.round(_tRailsM * 10) / 10 : Math.round(_tBars * 3.15 * 10) / 10;
-        var pRail = Number(_catPricing.railPerM || 9.80);
-        _estItems.push({ name: 'Perfil carril aluminio EN AW-6063 T6 (' + (_tBars > 0 ? _tBars + ' barras · ' : '') + railM + ' m)', qty: railM + ' m', unit: pRail.toFixed(2) + ' €/m', total: Math.round(railM * pRail) });
-      }
-      if (_tSplices > 0) {
-        var pSpl = Number(_catPricing.splice || 3.20);
-        _estItems.push({ name: 'Empalme de carril con tornillos Inox A2', qty: _tSplices + ' ud', unit: pSpl.toFixed(2) + ' €/ud', total: Math.round(_tSplices * pSpl) });
-      }
-      if (_tFixings > 0) {
-        var pFix = Number(_catPricing.fixing || 7.50);
-        _estItems.push({ name: 'Fijaciones / Salvatejas Inox A2', qty: _tFixings + ' ud', unit: pFix.toFixed(2) + ' €/ud', total: Math.round(_tFixings * pFix) });
-      }
-      if (_tTri > 0) {
-        var pTri = Number(_catPricing.triangle || 24.50);
-        _estItems.push({ name: 'Escuadra A-Frame aluminio premontada', qty: _tTri + ' ud', unit: pTri.toFixed(2) + ' €/ud', total: Math.round(_tTri * pTri) });
-      }
-      if (_tBallast > 0) {
-        var pBal = Number(_catPricing.ballast || 9.50);
-        _estItems.push({ name: 'Bloque prefabricado hormigón para lastre', qty: _tBallast + ' ud', unit: pBal.toFixed(2) + ' €/ud', total: Math.round(_tBallast * pBal) });
-      }
-      if (_tMid > 0) {
-        var pMid = Number(_catPricing.midClamp || 1.45);
-        _estItems.push({ name: 'Grapa intermedia con puesta a tierra (Mid Clamp)', qty: _tMid + ' ud', unit: pMid.toFixed(2) + ' €/ud', total: Math.round(_tMid * pMid) });
-      }
-      if (_tEnd > 0) {
-        var pEnd = Number(_catPricing.endClamp || 1.65);
-        _estItems.push({ name: 'Grapa final aluminio anodizado (End Clamp)', qty: _tEnd + ' ud', unit: pEnd.toFixed(2) + ' €/ud', total: Math.round(_tEnd * pEnd) });
-      }
-    } catch (_) {}
+    var _estItems = (typeof RAPricing !== 'undefined' && typeof RAPricing.computeStructureBreakdownItems === 'function')
+      ? RAPricing.computeStructureBreakdownItems()
+      : [];
     if (typeof window !== 'undefined') window._raLastStructureBreakdownItems = _estItems;
 
     var _estHtml = '';
@@ -6737,10 +6745,25 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             }
             // Cap 2: Estructura
             html += '<tr class="ra-econ-item-row"><td>Cap. ' + (cNum++) + '</td><td>Estructura de Soporte y Fijación Certificada (' + m.numPanels + '× soportes Aluminio / Inox A2)</td><td class="text-right ra-econ-item-price">' + _cEst.toLocaleString('es-ES') + ' €</td></tr>';
-            if (cfg && cfg.includeStructureBreakdownInPdf && typeof window !== 'undefined' && Array.isArray(window._raLastStructureBreakdownItems) && window._raLastStructureBreakdownItems.length > 0) {
-              window._raLastStructureBreakdownItems.forEach(function(stIt) {
-                html += '<tr style="background:#f8fafc;font-size:9px;color:#475569;"><td style="padding-left:18px;">↳</td><td style="padding-left:14px;"><b>' + _escProp(stIt.qty) + '</b> · ' + _escProp(stIt.name) + ' (' + _escProp(stIt.unit) + ')</td><td class="text-right" style="color:#64748b;">' + Math.round(stIt.total || 0).toLocaleString('es-ES') + ' €</td></tr>';
-              });
+            if (cfg && cfg.includeStructureBreakdownInPdf) {
+              var _pdfEstItems = (typeof window !== 'undefined' && Array.isArray(window._raLastStructureBreakdownItems) && window._raLastStructureBreakdownItems.length > 0)
+                ? window._raLastStructureBreakdownItems
+                : ((typeof RAPricing !== 'undefined' && typeof RAPricing.computeStructureBreakdownItems === 'function') ? RAPricing.computeStructureBreakdownItems() : []);
+              if (_pdfEstItems.length > 0) {
+                var _rawEstSum = _pdfEstItems.reduce(function(acc, x) { return acc + (Number(x.total) || 0); }, 0);
+                var _estScale = (_rawEstSum > 0 && _cEst > 0) ? (_cEst / _rawEstSum) : 1;
+                var _accScaledEst = 0;
+                _pdfEstItems.forEach(function(stIt, sIdx) {
+                  var scaledTot = (sIdx === _pdfEstItems.length - 1 && _cEst > 0)
+                    ? Math.max(0, Math.round(_cEst - _accScaledEst))
+                    : Math.round((Number(stIt.total) || 0) * _estScale);
+                  if (sIdx < _pdfEstItems.length - 1) _accScaledEst += scaledTot;
+                  var unitDisp = (stIt.qtyNum > 0 && stIt.unitLabel)
+                    ? ((scaledTot / stIt.qtyNum).toFixed(2) + ' ' + stIt.unitLabel)
+                    : stIt.unit;
+                  html += '<tr style="background:#f8fafc;font-size:9px;color:#475569;"><td style="padding-left:18px;">↳</td><td style="padding-left:14px;"><b>' + _escProp(stIt.qty) + '</b> · ' + _escProp(stIt.name) + ' (' + _escProp(unitDisp) + ')</td><td class="text-right" style="color:#64748b;">' + scaledTot.toLocaleString('es-ES') + ' €</td></tr>';
+                });
+              }
             }
             // Cap 3: Inversor o Microinversores
             if (_eqp.topology === 'microinverter') {
