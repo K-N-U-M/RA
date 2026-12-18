@@ -1958,6 +1958,7 @@ function wpOpenPricingReviewModal(onConfirm) {
     document.body.appendChild(wrapper.firstChild);
     pModal = document.getElementById('ra-pricing-review-modal');
   }
+  if (pModal) pModal.style.display = 'flex';
 
   var pricing = RAPricing.getDefaults();
   var initialPricing = Object.assign({}, pricing);
