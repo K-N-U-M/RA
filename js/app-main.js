@@ -5937,7 +5937,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
         ewSide: c.ewSide || null,
         moduleId: effectiveModId,
         tiltDeg: best.moduleTiltDeg,
-        azimuthDeg: c.isEastWest ? (c.ewSide === 'E' ? -90 : 90) : best.moduleAzimuthSur,
+        azimuthDeg: c.isEastWest ? (c.ewSide === 'E' ? best.moduleAzimuthSur : (((best.moduleAzimuthSur + 180) % 360 + 540) % 360 - 180)) : best.moduleAzimuthSur,
         hasMLPE: !!(c.isShaded && (shadingStrategy === "mlpe" || shadingStrategy === "microinverter")),
         frame: best.frame,
         uVec: pa.uVec,
