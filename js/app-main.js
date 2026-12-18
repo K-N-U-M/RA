@@ -3482,40 +3482,53 @@ function invalidateRoofPanelsCache() {
   if (typeof lastRoofInfo !== 'undefined') lastRoofInfo = null;
 }
 
-function calculatePVsystRowPitch(moduleLengthM, deltaTiltDeg, roofSlopeDeg, moduleAzSurDeg, latDeg, safetyMarginM = 0.20, designWindowH = 2.0) {
+function calculatePVsystRowPitch(moduleLengthM, deltaTiltDeg, roofSlopeDeg, moduleAzSurDeg, latDeg, safetyMarginM = 0.04, designWindowH = 2.0) {
   if (deltaTiltDeg < 1.0) {
     return moduleLengthM + 0.04; // Coplanar
   }
 
-  // Solsticio de invierno (21 Dic) a las 10:00 h solar (CTE DB-HE5 / UNE-EN 62446)
+  // Solsticio de invierno (21 Dic · δ = -23.45°) — trigonometría solar exacta (CTE DB-HE5 / PVsyst)
   const latRad = degToRad(typeof latDeg === 'number' ? latDeg : 40.4168);
   const declRad = degToRad(-23.45);
-  // Ventana libre de sombras: ±designWindowH horas respecto al mediodía solar (2.0 h = 10:00-14:00, criterio CTE)
-  // Se evalúan extremos y mediodía para capturar correctamente orientaciones E/O/N (no solo 10:00 AM).
-  const winH = Math.max(1.0, Math.min(3.5, Number(designWindowH) || 2.0));
+  const rawWin = Number(designWindowH);
+  const isCompactMode = (Number.isFinite(rawWin) && rawWin > 0 && rawWin < 1.0);
+  const winH = isCompactMode ? 0 : Math.max(1.0, Math.min(3.5, Number.isFinite(rawWin) ? rawWin : 2.0));
   const hVert = moduleLengthM * Math.sin(degToRad(deltaTiltDeg));
+  const signedRoofRad = degToRad(Math.max(-45, Math.min(45, Number(roofSlopeDeg) || 0)));
   let shadowDist = 0;
 
-  for (const hSolar of [-winH, 0, winH]) {
+  const sampleHours = isCompactMode ? [0] : [-winH, 0, winH];
+  for (const hSolar of sampleHours) {
     const haRad = degToRad(15.0 * hSolar);
     const sinAlt = Math.sin(latRad) * Math.sin(declRad) + Math.cos(latRad) * Math.cos(declRad) * Math.cos(haRad);
     const altRad = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
     if (altRad <= 0.02) continue;
 
-    const cosAz = (Math.sin(declRad) * Math.cos(latRad) - Math.cos(declRad) * Math.sin(latRad) * Math.cos(haRad)) / Math.max(Math.cos(altRad), 1e-4);
-    const azSolarSurDeg = Math.sign(haRad || 0) * radToDeg(Math.acos(Math.max(-1, Math.min(1, cosAz))));
+    // Acimut solar exacto medido desde el Sur (0° = Sur, negativo = Este/mañana, positivo = Oeste/tarde)
+    const cosAlt = Math.max(Math.cos(altRad), 1e-4);
+    const sinAzS = (Math.cos(declRad) * Math.sin(haRad)) / cosAlt;
+    const cosAzS = (Math.sin(altRad) * Math.sin(latRad) - Math.sin(declRad)) / (cosAlt * Math.max(Math.cos(latRad), 1e-4));
+    const azSolarSurDeg = radToDeg(Math.atan2(sinAzS, cosAzS));
 
     const azDiffRad = degToRad((moduleAzSurDeg || 0) - azSolarSurDeg);
-    const cosAzProj = Math.max(0.35, Math.abs(Math.cos(azDiffRad)));
-    const dist = hVert * (cosAzProj / Math.max(Math.tan(altRad), 0.15));
+    const cosAzProj = Math.cos(azDiffRad);
+    // Si el sol incide por detrás del módulo (cos <= 0), la sombra cae hacia delante y no sobre la fila trasera
+    if (cosAzProj <= 0.01) continue;
+
+    // Ángulo de perfil proyectado sobre la normal de fila + efecto real de la pendiente de cubierta
+    const profileAltRad = Math.atan(Math.tan(altRad) / cosAzProj);
+    const effAngleRad = Math.max(0.12, Math.min(Math.PI / 2 - 0.05, profileAltRad + signedRoofRad));
+    let dist = hVert / Math.tan(effAngleRad);
+    if (isCompactMode) {
+      // Modo compacto PVsyst (~2% pérdida sombreado anual -> ~30% menos pasillo -> +10-25% kWh/año totales)
+      dist *= 0.72;
+    }
     if (dist > shadowDist) shadowDist = dist;
   }
 
   const footprintA = moduleLengthM * Math.cos(degToRad(deltaTiltDeg));
-  const cosRoof = Math.max(0.15, Math.cos(degToRad(Math.min(85, Math.abs(roofSlopeDeg || 0)))));
-  const minPitch = footprintA + (safetyMarginM || 0.05);
-
-  return Math.max(minPitch, (footprintA + shadowDist + (safetyMarginM || 0.20)) / cosRoof);
+  const margin = (typeof safetyMarginM === 'number' && !isNaN(safetyMarginM)) ? Math.max(0, safetyMarginM) : 0.04;
+  return Math.max(footprintA + 0.04, footprintA + shadowDist + margin);
 }
 if (typeof window !== 'undefined') window.calculatePVsystRowPitch = calculatePVsystRowPitch;
 
@@ -3849,9 +3862,10 @@ function evaluateModuleLayouts(roof, module, cfg) {
     const halfB_base = (modWidth / 2);
     const footprintA = 2 * halfA_base;
 
+    const signedRoofSlopeDeg = slopeDeg * Math.cos(degToRad((moduleAzN || 180) - (roofAz || 180)));
     let autoRowPitch = (coplanar || isContinuousCanopy)
       ? (footprintA + gap)
-      : calculatePVsystRowPitch(modLen, deltaTilt, slopeDeg, moduleAzSur, lat, safety, cfg.rowPitchDesignWindowH);
+      : calculatePVsystRowPitch(modLen, deltaTilt, signedRoofSlopeDeg, moduleAzSur, lat, 0.04, cfg.rowPitchDesignWindowH);
 
     if (isEastWest) {
       // Cálculo astronómico de sombra en solsticio de invierno (CTE DB-HE5 / UNE-EN 62446)

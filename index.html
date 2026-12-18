@@ -62,7 +62,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/viewer.js?v=20261127_aaa5"></script>
   <script defer src="js/solar-engine.js?v=20261201_svg1"></script>
   <script defer src="js/production-source.js?v=20261127_aaa1"></script>
-  <script defer src="js/solar-optimizer.js?v=20261217-01"></script>
+  <script defer src="js/solar-optimizer.js?v=20261217-02"></script>
   <script defer src="js/obstacles.js?v=20261216-05"></script>
   <script defer src="js/wind-turbine.js?v=20261127_aaa1"></script>
   <script defer src="js/wind/wind-constants.js?v=20261127_aaa1"></script>
@@ -93,7 +93,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261216-23"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261217-04"></script>
+  <script defer src="js/working-plane.js?v=20261217-05"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -133,7 +133,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/mobile-ux.js?v=20261129_mob3"></script>
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
-  <script defer src="js/app-main.js?v=20261216-04"></script>
+  <script defer src="js/app-main.js?v=20261217-01"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261210_cat3">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
@@ -1457,9 +1457,10 @@ window.RA_App = window.RA_App || {};
                           <span><i data-lucide="lock" class="icon-sm"></i> Fijar nº placas al inclinar</span>
                         </label>
                         <select aria-label="Ventana libre de sombra entre filas" id="faldon-row-pitch-window-sel" style="font-size:9px;padding:1px 3px;background:#0f172a;color:#CBD5E1;border:1px solid rgba(255,255,255,0.15);border-radius:4px;" title="Ventana horaria libre de sombra entre filas el 21 de diciembre (más horas = más pasillo, menos placas y menos pérdidas)" onchange="if (typeof wpSetPolyRowPitchWindow === 'function') wpSetPolyRowPitchWindow(WP.selectedPolyIdx, parseFloat(this.value));">
-                          <option value="2"><i data-lucide="sun" class="icon-sm"></i> 10-14 h (CTE)</option>
-                          <option value="2.5"><i data-lucide="sun" class="icon-sm"></i> 9:30-14:30 h</option>
-                          <option value="3"><i data-lucide="sun" class="icon-sm"></i> 9-15 h</option>
+                          <option value="0.5">⚡ Máx. Producción (compacto)</option>
+                          <option value="2">☀️ 10-14 h (CTE)</option>
+                          <option value="2.5">☀️ 9:30-14:30 h</option>
+                          <option value="3">☀️ 9-15 h</option>
                         </select>
                       </div>
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:3px;border-top:1px solid rgba(255,255,255,0.06);">

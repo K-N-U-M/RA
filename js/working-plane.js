@@ -6479,7 +6479,7 @@ function wpSetPolyRowPitchWindow(polyIdx, hours) {
   if (typeof window !== 'undefined' && window.RAundo && typeof window.RAundo.snapPolylines === 'function') {
     window.RAundo.snapPolylines('Cambiar ventana horaria CTE entre filas');
   }
-  poly.rowPitchDesignWindowH = (hours >= 1 && hours <= 3.5) ? hours : 2.0;
+  poly.rowPitchDesignWindowH = (hours >= 0.5 && hours <= 3.5) ? hours : 2.0;
   if (roofPanelsCache) roofPanelsCache.sig = "";
   delete poly._calcSig;
   if (typeof computeSinglePolylineRoofInfo === "function") {
