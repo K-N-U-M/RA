@@ -143,10 +143,13 @@
       const footprintA = 2 * resHalfA;
 
       // Paso inter-filas para la orientación residual
+      const resRoofAzN = (typeof roof.azimuthDeg === 'number') ? roof.azimuthDeg : 180;
+      const resModAzN = 180 + (Number(baseLayout.moduleAzimuthSur) || 0);
+      const resSignedSlope = (roof.slopeDeg || 0) * Math.cos(((resModAzN - resRoofAzN) * Math.PI) / 180);
       let resRowPitch = baseLayout.coplanar
         ? (footprintA + gap)
         : (typeof global.calculatePVsystRowPitch === 'function'
-            ? global.calculatePVsystRowPitch(resModLen, deltaTilt, roof.slopeDeg || 0, baseLayout.moduleAzimuthSur, roof.latDeg, safety)
+            ? global.calculatePVsystRowPitch(resModLen, deltaTilt, resSignedSlope, baseLayout.moduleAzimuthSur, roof.latDeg, 0.04)
             : (footprintA + 1.20));
 
       const resColPitch = resModWid + gap;

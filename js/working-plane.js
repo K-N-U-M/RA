@@ -9248,7 +9248,10 @@ function _wpResolveRowPitchMetrics(poly) {
       autoClearM = valley;
       autoPitchM = (2 * footprintA) + valley;
     } else if (typeof window !== 'undefined' && typeof window.calculatePVsystRowPitch === 'function') {
-      autoPitchM = window.calculatePVsystRowPitch(modDimension, deltaTilt, slopeDeg, azSurDeg, latVal, 0, winH);
+      const roofAzN = (pInfo && typeof pInfo.azimuthDeg === 'number') ? pInfo.azimuthDeg : 180;
+      const modAzN = (typeof poly.modAzimuth === 'number') ? poly.modAzimuth : (180 + azSurDeg);
+      const signedSlope = slopeDeg * Math.cos(((modAzN - roofAzN) * Math.PI) / 180);
+      autoPitchM = window.calculatePVsystRowPitch(modDimension, deltaTilt, signedSlope, azSurDeg, latVal, 0.04, winH);
       autoClearM = Math.max(0.02, autoPitchM - footprintA);
     } else {
       autoPitchM = footprintA + 0.20;
@@ -9362,7 +9365,7 @@ function wpUpdateFaldonRowPitchUI(polyIdx) {
   const sliderVal = document.getElementById('faldon-row-pitch-slider-val');
   const autoMarker = document.getElementById('faldon-row-pitch-auto-marker');
 
-  if (autoMarker) autoMarker.textContent = `CTE: ${m.autoClearM.toFixed(2)} m`;
+  if (autoMarker) autoMarker.textContent = (m.winH < 1.0 ? 'Compacto: ' : 'CTE: ') + `${m.autoClearM.toFixed(2)} m`;
   if (slider) {
     const dynMax = Math.max(6.00, Math.ceil(Math.max(m.autoClearM, clearVal) + 1.0));
     slider.max = dynMax.toFixed(2);
@@ -9386,6 +9389,10 @@ function wpUpdateFaldonRowPitchUI(polyIdx) {
         statusBadge.style.background = 'rgba(16,185,129,0.15)';
         statusBadge.style.color = '#34D399';
       }
+    } else if (m.winH < 1.0) {
+      statusBadge.textContent = '⚡ Compacto (Máx. kWh)';
+      statusBadge.style.background = 'rgba(245,158,11,0.18)';
+      statusBadge.style.color = '#FBBF24';
     } else {
       statusBadge.textContent = 'Sin sombras (Invierno)';
       statusBadge.style.background = 'rgba(16,185,129,0.15)';
@@ -9401,6 +9408,8 @@ function wpUpdateFaldonRowPitchUI(polyIdx) {
       noteEl.innerHTML = `${_WP_PITCH_ICONS.alert} <span>Pasillo manual menor al CTE (${m.autoClearM.toFixed(2)} m): mayor densidad de placas con posibles sombras en solsticio</span>`;
     } else if (isManualLocked) {
       noteEl.innerHTML = `${_WP_PITCH_ICONS.checkCircle} <span>Pasillo manual fijado a ${clearVal.toFixed(2)} m: holgado sin sombras de invierno</span>`;
+    } else if (m.winH < 1.0) {
+      noteEl.innerHTML = `${_WP_PITCH_ICONS.shieldCheck} <span>${labelPrefix} en ${orientTxt} (${Math.round(m.tiltVal)}°): modo compacto (máx. producción anual, ~2 % sombreado invernal)</span>`;
     } else {
       noteEl.innerHTML = `${_WP_PITCH_ICONS.shieldCheck} <span>${labelPrefix} en ${orientTxt} (${Math.round(m.tiltVal)}°): ${winTotalH}h sol libre en solsticio (CTE/IDAE)</span>`;
     }
