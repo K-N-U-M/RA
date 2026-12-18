@@ -312,6 +312,20 @@
     updateUI();
   }
 
+  function setAmbientOcclusion(enabled) {
+    currentSettings.aoEnabled = !!enabled;
+    saveSettings(currentSettings);
+    applySettings();
+    updateUI();
+  }
+
+  function setVisualEnhance(enabled) {
+    currentSettings.enhanceEnabled = !!enabled;
+    saveSettings(currentSettings);
+    applySettings();
+    updateUI();
+  }
+
   function setSimResolution(resKey) {
     if (resKey !== 'sketch' && resKey !== 'fast' && resKey !== 'medium' && resKey !== 'ultra') return;
     currentSettings.simResolution = resKey;
@@ -377,6 +391,12 @@
 
     var chkTerrain = document.getElementById('ra-shadow-terrain-toggle');
     if (chkTerrain) chkTerrain.checked = currentSettings.terrainShadows;
+
+    var chkAo = document.getElementById('ra-shadow-ao-toggle');
+    if (chkAo) chkAo.checked = (currentSettings.aoEnabled !== false);
+
+    var chkEnhance = document.getElementById('ra-shadow-enhance-toggle');
+    if (chkEnhance) chkEnhance.checked = (currentSettings.enhanceEnabled !== false);
 
     // 5. Badge en cabecera
     var badge = document.getElementById('shadow-quality-status-badge');
@@ -486,6 +506,16 @@
       '      <input type="checkbox" id="ra-shadow-terrain-toggle" style="accent-color:var(--amber-500);cursor:pointer;"',
       '        onchange="window.ShadowSettings.setTerrainShadows(this.checked);">',
       '    </label>',
+      '    <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">',
+      '      <span style="font-size:11px;color:#e2e8f0;">Oclusión Ambiental (AO / Contacto)</span>',
+      '      <input type="checkbox" id="ra-shadow-ao-toggle" style="accent-color:var(--amber-500);cursor:pointer;"',
+      '        onchange="window.ShadowSettings.setAmbientOcclusion(this.checked);">',
+      '    </label>',
+      '    <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">',
+      '      <span style="font-size:11px;color:#e2e8f0;">Nitidez y Contraste (3D Tiles)</span>',
+      '      <input type="checkbox" id="ra-shadow-enhance-toggle" style="accent-color:var(--amber-500);cursor:pointer;"',
+      '        onchange="window.ShadowSettings.setVisualEnhance(this.checked);">',
+      '    </label>',
       '  </div>',
       '  <div style="height:1px;background:rgba(255,255,255,0.06);"></div>',
       '  <!-- Estudio Solar Anual (Heatmap & Sombras) -->',
@@ -559,6 +589,8 @@
     setSimResolution: setSimResolution,
     setDetailedBypass: setDetailedBypass,
     setRelativeColorScale: setRelativeColorScale,
+    setAmbientOcclusion: setAmbientOcclusion,
+    setVisualEnhance: setVisualEnhance,
     apply: applySettings,
     configureShadowMap: configureCesiumShadowMap,
     requestSettleFrames: requestShadowSettleFrames,

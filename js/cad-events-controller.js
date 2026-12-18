@@ -1336,6 +1336,9 @@
               if (typeof showStatus === 'function') {
                 showStatus('<i data-lucide="copy" class="icon-sm"></i> ' + (_newIndices.length > 1 ? _newIndices.length + ' PANELES DUPLICADOS' : 'PANEL DUPLICADO'), 2000);
               }
+              if (window.RAundo && typeof window.RAundo.beginDrag === 'function') {
+                window.RAundo.beginDrag('panel');
+              }
             }
           }
         }
