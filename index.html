@@ -1464,15 +1464,18 @@ window.RA_App = window.RA_App || {};
                           <option value="3">☀️ 9-15 h</option>
                         </select>
                       </div>
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:3px;border-top:1px solid rgba(255,255,255,0.06);">
-                        <span style="font-size:10px;color:#CBD5E1;">Margen Retranqueo Obstáculos (m):</span>
-                        <input type="number" id="cfg-obstacle-setback" value="0.50" step="0.10" min="0.1" max="2.0" class="field-input" style="width:58px;font-size:10px;" oninput="if(typeof recalculateLayoutAndObstacles==='function') recalculateLayoutAndObstacles();">
-                      </div>
-                      <label for="cfg-apply-edge-setback" style="display:flex;align-items:center;gap:5px;font-size:10px;color:#CBD5E1;cursor:pointer;user-select:none;padding-top:2px;" title="Aplica el margen de retranqueo también al perímetro exterior del faldón para no colocar placas dentro de la banda de seguridad">
-                        <input type="checkbox" id="cfg-apply-edge-setback" style="accent-color:#F59E0B;cursor:pointer;margin:0;" onchange="if(typeof wpToggleEdgeSetback==='function') wpToggleEdgeSetback(WP.selectedPolyIdx, this.checked);">
-                        <span>Aplicar margen al perímetro (no poner placas dentro)</span>
-                      </label>
                     </div>
+                  </div>
+                  <!-- MARGEN DE RETRANQUEO Y PERÍMETRO (Siempre visible en Coplanar, Cara al Sol y Manual) -->
+                  <div style="background:rgba(15,23,42,0.55);border:1px solid rgba(245,158,11,0.22);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <span style="font-size:10px;color:#CBD5E1;">Margen Retranqueo Obstáculos (m):</span>
+                      <input type="number" id="cfg-obstacle-setback" value="0.50" step="0.10" min="0.1" max="2.0" class="field-input" style="width:58px;font-size:10px;" oninput="if(typeof recalculateLayoutAndObstacles==='function') recalculateLayoutAndObstacles();">
+                    </div>
+                    <label for="cfg-apply-edge-setback" style="display:flex;align-items:center;gap:5px;font-size:10px;color:#CBD5E1;cursor:pointer;user-select:none;padding-top:2px;" title="Aplica el margen de retranqueo también al perímetro exterior del faldón para no colocar placas dentro de la banda de seguridad">
+                      <input type="checkbox" id="cfg-apply-edge-setback" style="accent-color:#F59E0B;cursor:pointer;margin:0;" onchange="if(typeof wpToggleEdgeSetback==='function') wpToggleEdgeSetback(WP.selectedPolyIdx, this.checked);">
+                      <span>Aplicar margen al perímetro (no poner placas dentro)</span>
+                    </label>
                   </div>
                   <!-- FILTRO SOMBRAS MALLA 3D TILES (Siempre visible en Coplanar, Cara al Sol y Manual) -->
                   <div style="background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.22);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;margin-top:4px;">
