@@ -4803,6 +4803,17 @@ function wpUpdateLayoutFastMetrics() {
 }
 window.wpUpdateLayoutFastMetrics = wpUpdateLayoutFastMetrics;
 
+function wpToggleEdgeSetback(polyIdx, checked) {
+  if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines[polyIdx]) {
+    WP.polylines[polyIdx].applyEdgeSetback = !!checked;
+    delete WP.polylines[polyIdx]._calcSig;
+  }
+  if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = '';
+  if (typeof recalculateLayoutAndObstacles === 'function') recalculateLayoutAndObstacles();
+  if (typeof wpUpdateStep2SafetyAdvisory === 'function') wpUpdateStep2SafetyAdvisory(polyIdx);
+}
+window.wpToggleEdgeSetback = wpToggleEdgeSetback;
+
 function wpApplySafetySetback(polyIdx, val) {
   const inp = document.getElementById('cfg-obstacle-setback');
   if (inp) inp.value = Number(val).toFixed(2);

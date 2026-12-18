@@ -5737,10 +5737,12 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
   const panelH = (modItem && typeof modItem.l === 'number') ? modItem.l : (panelConfig.largo || 2.10);
   const panelP = (modItem && typeof modItem.wp === 'number') ? modItem.wp : (panelConfig.potencia || 450);
   const gap = 0.02;
-  const setback = (typeof opts.setback === "number") ? opts.setback : 0;
-  const roofOffset = 0.20;
-
   const obsSetback = parseFloat((document.getElementById("cfg-obstacle-setback") || { value: "0.50" }).value) || 0.50;
+  const applyEdgeChk = (typeof document !== 'undefined') ? document.getElementById('cfg-apply-edge-setback') : null;
+  const applyEdgeSetback = (typeof opts.applyEdgeSetback === 'boolean') ? opts.applyEdgeSetback : (applyEdgeChk ? !!applyEdgeChk.checked : false);
+  const setback = (typeof opts.setback === "number" && opts.setback > 0)
+    ? opts.setback
+    : (applyEdgeSetback ? obsSetback : 0);
 
   // Posicion solar critica (solsticio de invierno 21-dic 12h solar - CTE DB-HE5)
   const doyShadow = 355;
@@ -6010,6 +6012,7 @@ function computeRoofPanelsData() {
     + "|obs:" + obstacles.map(o => o.id + ":" + (o.u || 0).toFixed(3) + ":" + (o.v || 0).toFixed(3) + ":" + (o.w || 0) + ":" + (o.l || 0) + ":" + (o.h || 0) + ":" + (o.rot || 0) + (o.cartesian ? ":" + (o.cartesian.x || 0).toFixed(2) + "," + (o.cartesian.y || 0).toFixed(2) + "," + (o.cartesian.z || 0).toFixed(2) : "")).join(",")
     + "|shd:" + shadingStrategy
     + "|sb:" + ((document.getElementById("cfg-obstacle-setback") || { value: "0.50" }).value)
+    + "|esb:" + ((document.getElementById("cfg-apply-edge-setback") && document.getElementById("cfg-apply-edge-setback").checked) ? 1 : 0)
     + "|mt:" + ((document.getElementById("cfg-mod-tilt") || { value: "auto" }).value)
     + "|ma:" + ((typeof getModuleAzimuthSur === "function") ? getModuleAzimuthSur() : ((document.getElementById("cfg-mod-azimuth") || { value: "auto" }).value))
     + "|pref:" + orientPref

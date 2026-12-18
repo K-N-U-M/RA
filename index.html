@@ -93,7 +93,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/geometry-validate.js?v=20261127_aaa1"></script>
   <script defer src="js/docs-generator.js?v=20261216-23"></script>
   <script defer src="js/workflow-orchestrator.js?v=20261127_aaa1"></script>
-  <script defer src="js/working-plane.js?v=20261218-01"></script>
+  <script defer src="js/working-plane.js?v=20261218-02"></script>
   <script defer src="js/solar-yield-controller.js?v=20261127_aaa1"></script>
   <script defer src="js/electrical-ui-bridge.js?v=20261201_cad9"></script>
   <script defer src="js/panel-renderer-3d.js?v=20261127_aaa1"></script>
@@ -134,7 +134,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/scenario-comparator.js"></script>
   <script defer src="js/searchable-select.js?v=20261218-02"></script>
   <script defer src="js/ui-motion.js?v=20261127_aaa1"></script>
-  <script defer src="js/app-main.js?v=20261217-01"></script>
+  <script defer src="js/app-main.js?v=20261218-01"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261218-02">
   <style>
     .icon-sm { width: 1.15em; height: 1.15em; vertical-align: -0.2em; stroke-width: 2.3; margin-right: 0.1em; }
@@ -1468,6 +1468,10 @@ window.RA_App = window.RA_App || {};
                         <span style="font-size:10px;color:#CBD5E1;">Margen Retranqueo Obstáculos (m):</span>
                         <input type="number" id="cfg-obstacle-setback" value="0.50" step="0.10" min="0.1" max="2.0" class="field-input" style="width:58px;font-size:10px;" oninput="if(typeof recalculateLayoutAndObstacles==='function') recalculateLayoutAndObstacles();">
                       </div>
+                      <label for="cfg-apply-edge-setback" style="display:flex;align-items:center;gap:5px;font-size:10px;color:#CBD5E1;cursor:pointer;user-select:none;padding-top:2px;" title="Aplica el margen de retranqueo también al perímetro exterior del faldón para no colocar placas dentro de la banda de seguridad">
+                        <input type="checkbox" id="cfg-apply-edge-setback" style="accent-color:#F59E0B;cursor:pointer;margin:0;" onchange="if(typeof wpToggleEdgeSetback==='function') wpToggleEdgeSetback(WP.selectedPolyIdx, this.checked);">
+                        <span>Aplicar margen al perímetro (no poner placas dentro)</span>
+                      </label>
                     </div>
                   </div>
                   <!-- FILTRO SOMBRAS MALLA 3D TILES (Siempre visible en Coplanar, Cara al Sol y Manual) -->
