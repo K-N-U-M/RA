@@ -1957,6 +1957,9 @@ function wpOpenPricingReviewModal(onConfirm) {
     wrapper.innerHTML = modalHtml;
     document.body.appendChild(wrapper.firstChild);
     pModal = document.getElementById('ra-pricing-review-modal');
+    var _closeEarlyBtn = document.getElementById('btn-close-pricing-review');
+    if (_closeEarlyBtn) _closeEarlyBtn.onclick = function() { if (pModal) pModal.style.display = 'none'; };
+    if (pModal) pModal.addEventListener('click', function(ev) { if (ev.target === pModal) pModal.style.display = 'none'; });
   }
   if (pModal) pModal.style.display = 'flex';
 
