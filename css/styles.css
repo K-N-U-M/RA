@@ -3163,3 +3163,17 @@ div[id$="-modal"] {
 }
 
 
+
+/* Step 5.2 segmented toggle buttons: unmistakable active state on light theme */
+#step5-fmt-landscape.active,
+#step5-fmt-portrait.active,
+#step5-yield-simulated.active,
+#step5-yield-theoretical.active,
+#step5-loan-5y.active,
+#step5-loan-10y.active {
+  background: linear-gradient(135deg, #059669, #047857) !important;
+  border-color: #047857 !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35) !important;
+}
