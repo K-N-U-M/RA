@@ -3699,7 +3699,7 @@ function evaluateModuleLayouts(roof, module, cfg) {
   const slopeDeg = roof.slopeDeg || 0;
   const flatThreshold = cfg.flatThreshold || 8;
   const gap = cfg.gap || 0.02;
-  const setback = 0;
+  const setback = (cfg && typeof cfg.setback === "number" && cfg.setback > 0) ? cfg.setback : 0;
   const safety = 0;
   const altWinter = cfg.solarElevationDeg;
 
