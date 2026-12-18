@@ -56,8 +56,8 @@
     const pop = document.createElement('div');
     pop.className = 'ra-ss-popover';
     const topPos = Math.min(window.innerHeight - 340, rect.bottom + 4);
-    const leftPos = Math.max(8, Math.min(window.innerWidth - 330, rect.left));
-    const widthPx = Math.max(300, Math.min(380, rect.width + 40));
+    const widthPx = Math.max(360, Math.min(window.innerWidth - 16, Math.max(rect.width + 140, 480)));
+    const leftPos = Math.max(8, Math.min(window.innerWidth - widthPx - 8, rect.left));
 
     pop.style.cssText =
       'position:fixed;top:' + topPos + 'px;left:' + leftPos + 'px;width:' + widthPx + 'px;' +
@@ -146,7 +146,7 @@
           'background:' + (isCur ? '#e0f2fe' : '#ffffff') + ';color:' + (isCur ? '#0369a1' : '#0f172a') + ';font-weight:' + (isCur ? '800' : '600') + ';';
         const txtSpan = document.createElement('span');
         txtSpan.textContent = o.text;
-        txtSpan.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        txtSpan.style.cssText = 'flex:1;min-width:0;white-space:normal;word-break:break-word;line-height:1.3;';
         item.appendChild(txtSpan);
         if (o.price > 0) {
           const prSpan = document.createElement('span');
