@@ -83,13 +83,15 @@
           renderTriad2D();
           return;
         }
+        const _isShiftDownG = !!(window._raShiftKeyDown || (typeof window.event !== 'undefined' && window.event && window.event.shiftKey));
         const isShiftCloneDrag = !!(
-          uTarget.type === 'obstacle' &&
+          (uTarget.type === 'obstacle' || uTarget.type === 'panel') &&
           uTarget.rawObj &&
           !String(hitUGizmo).startsWith('rotate') &&
-          (window._raShiftKeyDown || (typeof window.event !== 'undefined' && window.event && window.event.shiftKey))
+          _isShiftDownG
         );
-        universalGizmoState.pendingShiftClone = isShiftCloneDrag ? uTarget.rawObj : null;
+        universalGizmoState.pendingShiftClone = (isShiftCloneDrag && uTarget.type === 'obstacle') ? uTarget.rawObj : null;
+        universalGizmoState.pendingShiftClonePanel = (isShiftCloneDrag && uTarget.type === 'panel') ? uTarget.rawObj : null;
         universalGizmoState.active = true;
         universalGizmoState.wasDragging = false;
         universalGizmoState.mode = hitUGizmo;
@@ -256,6 +258,34 @@
             scene.screenSpaceCameraController.enableZoom = false;
           }
           return;
+        }
+      }
+      if (scene && typeof scene.pick === 'function' && typeof selectPanel === 'function') {
+        const pickedPan = scene.pick(down.position);
+        const panEnt = pickedPan && pickedPan.id;
+        if (panEnt && panEnt._isSolarPanel && typeof panEnt._panelIndex === 'number' && panEnt._panelIndex >= 0) {
+          selectPanel(panEnt._panelIndex);
+          const panTarget = (typeof getUniversalSelectedTarget === 'function') ? getUniversalSelectedTarget() : null;
+          if (panTarget && panTarget.type === 'panel' && panTarget.pos && panTarget.rawObj && panTarget.rawObj.corners) {
+            universalGizmoState.pendingShiftClonePanel = panTarget.rawObj;
+            universalGizmoState.active = true;
+            universalGizmoState.wasDragging = false;
+            universalGizmoState.mode = 'center-drag';
+            universalGizmoState.targetType = 'panel';
+            universalGizmoState.startMouse = { x: down.position.x, y: down.position.y };
+            universalGizmoState.startPos = Cesium.Cartesian3.clone(panTarget.pos);
+            universalGizmoState.startCorners = panTarget.rawObj.corners.map(c => Cesium.Cartesian3.clone(c));
+            universalGizmoState.wp = panTarget.wp || null;
+            universalGizmoState.startScreen = null;
+            if (scene && scene.screenSpaceCameraController) {
+              scene.screenSpaceCameraController.enableRotate = false;
+              scene.screenSpaceCameraController.enableTranslate = false;
+              scene.screenSpaceCameraController.enableTilt = false;
+              scene.screenSpaceCameraController.enableLook = false;
+              scene.screenSpaceCameraController.enableZoom = false;
+            }
+            return;
+          }
         }
       }
     }
@@ -1248,6 +1278,65 @@
             const _srcClone = universalGizmoState.pendingShiftClone;
             universalGizmoState.pendingShiftClone = null;
             window.duplicateObstacle(_srcClone, { deferLayout: true });
+          }
+          if (universalGizmoState.pendingShiftClonePanel) {
+            const _srcPan = universalGizmoState.pendingShiftClonePanel;
+            universalGizmoState.pendingShiftClonePanel = null;
+            const _pArr = (window.allRenderedPanels && window.allRenderedPanels.length > 0)
+              ? window.allRenderedPanels
+              : (typeof lastRoofInfo !== 'undefined' && lastRoofInfo && Array.isArray(lastRoofInfo.panels) ? lastRoofInfo.panels : []);
+            const _indicesToClone = (Array.isArray(window.selectedPanelIndices) && window.selectedPanelIndices.length > 1)
+              ? window.selectedPanelIndices.slice()
+              : [_pArr.indexOf(_srcPan) >= 0 ? _pArr.indexOf(_srcPan) : (typeof selectedPanelIndex === 'number' ? selectedPanelIndex : -1)].filter(i => i >= 0);
+            const _newIndices = [];
+            const _newMulti = [];
+            const _ts = Date.now();
+            _indicesToClone.forEach((idx, k) => {
+              const orig = _pArr[idx];
+              if (!orig || !orig.center || !orig.corners) return;
+              const clone = Object.assign({}, orig, {
+                panelId: 'pan_clone_' + _ts + '_' + k + '_' + Math.floor(Math.random() * 1000),
+                center: Cesium.Cartesian3.clone(orig.center),
+                corners: orig.corners.map(c => Cesium.Cartesian3.clone(c)),
+                manualMoved: true,
+                deleted: false,
+                disabled: false
+              });
+              const pPoly = (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && typeof orig.polyIdx === 'number') ? WP.polylines[orig.polyIdx] : null;
+              if (pPoly && pPoly.roofInfo && Array.isArray(pPoly.roofInfo.panels)) {
+                pPoly.roofInfo.panels.push(clone);
+              }
+              if (Array.isArray(window.allRenderedPanels) && window.allRenderedPanels !== (pPoly && pPoly.roofInfo && pPoly.roofInfo.panels)) {
+                window.allRenderedPanels.push(clone);
+              } else if (_pArr && _pArr !== (pPoly && pPoly.roofInfo && pPoly.roofInfo.panels)) {
+                _pArr.push(clone);
+              }
+              const newIdx = _pArr.indexOf(clone);
+              if (newIdx >= 0) {
+                _newIndices.push(newIdx);
+                _newMulti.push({
+                  panel: clone,
+                  startCenter: Cesium.Cartesian3.clone(clone.center),
+                  startCorners: clone.corners.map(c => Cesium.Cartesian3.clone(c)),
+                  startRot: clone.rot || 0
+                });
+              }
+            });
+            if (_newIndices.length > 0) {
+              selectedPanelIndex = _newIndices[0];
+              if (typeof window !== 'undefined') {
+                window.selectedPanelIndex = _newIndices[0];
+                window.selectedPanelIndices = _newIndices;
+              }
+              if (_newMulti.length > 1) {
+                universalGizmoState.startMultiPanels = _newMulti;
+              } else if (_newMulti.length === 1) {
+                universalGizmoState.startCorners = _newMulti[0].startCorners.map(c => Cesium.Cartesian3.clone(c));
+              }
+              if (typeof showStatus === 'function') {
+                showStatus('<i data-lucide="copy" class="icon-sm"></i> ' + (_newIndices.length > 1 ? _newIndices.length + ' PANELES DUPLICADOS' : 'PANEL DUPLICADO'), 2000);
+              }
+            }
           }
         }
       }
