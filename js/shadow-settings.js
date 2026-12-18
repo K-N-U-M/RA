@@ -94,7 +94,7 @@
   function configureCesiumShadowMap(shadowMap) {
     if (!shadowMap) return;
     var preset = QUALITY_PRESETS[currentSettings.quality] || QUALITY_PRESETS.high;
-    var radiusMeters = Math.max(50.0, Math.min(2500.0, Number(currentSettings.radius) || 400.0));
+    var radiusMeters = Math.max(50.0, Math.min(2500.0, Number(currentSettings.radius) || 350.0));
     var biasMeters = Math.max(0.01, Math.min(2.0, Number(currentSettings.biasMeters) || Number(global.wpShadowBiasMeters) || 0.08));
     global.wpShadowBiasMeters = biasMeters;
 
@@ -109,7 +109,7 @@
     shadowMap._fitNearFar = false;
     shadowMap.fadingEnabled = true;
     shadowMap.cascadesEnabled = true;
-    shadowMap.numberOfCascades = 2;
+    shadowMap.numberOfCascades = 4;
     shadowMap.enabled = true;
     shadowMap._raShadowConfigured = true;
 
@@ -137,6 +137,53 @@
     }
   }
 
+  function applyPostProcessing(scene) {
+    if (!scene || !scene.postProcessStages || typeof Cesium === 'undefined') return;
+    var pps = scene.postProcessStages;
+
+    // 1. Oclusión Ambiental (SSAO) para sombra de contacto y profundidad en 3D Tiles y paneles
+    if (pps.ambientOcclusion) {
+      var aoOn = (currentSettings.aoEnabled !== false);
+      pps.ambientOcclusion.enabled = aoOn;
+      if (aoOn && pps.ambientOcclusion.uniforms) {
+        pps.ambientOcclusion.uniforms.ambientOcclusionOnly = false;
+        pps.ambientOcclusion.uniforms.intensity = 1.8;
+        pps.ambientOcclusion.uniforms.bias = 0.08;
+        pps.ambientOcclusion.uniforms.lengthCap = 0.45;
+        pps.ambientOcclusion.uniforms.stepSize = 1.2;
+        pps.ambientOcclusion.uniforms.frustumLength = 250.0;
+      }
+    }
+
+    // 2. Pase ligero de Nitidez (Unsharp Mask) + Micro-contraste para fotogrametría y módulos FV
+    var enhanceOn = (currentSettings.enhanceEnabled !== false);
+    if (!scene._raEnhanceStage && enhanceOn && typeof Cesium.PostProcessStage === 'function') {
+      var fs = [
+        'uniform sampler2D colorTexture;',
+        'in vec2 v_textureCoordinates;',
+        'void main(void) {',
+        '  vec2 texel = 1.0 / czm_viewport.zw;',
+        '  vec4 c = texture(colorTexture, v_textureCoordinates);',
+        '  vec3 n = texture(colorTexture, v_textureCoordinates + vec2(0.0, texel.y)).rgb;',
+        '  vec3 s = texture(colorTexture, v_textureCoordinates - vec2(0.0, texel.y)).rgb;',
+        '  vec3 e = texture(colorTexture, v_textureCoordinates + vec2(texel.x, 0.0)).rgb;',
+        '  vec3 w = texture(colorTexture, v_textureCoordinates - vec2(texel.x, 0.0)).rgb;',
+        '  vec3 blur = (n + s + e + w) * 0.25;',
+        '  vec3 sharp = c.rgb + (c.rgb - blur) * 0.22;',
+        '  vec3 contrasted = clamp((sharp - 0.5) * 1.06 + 0.5, 0.0, 1.0);',
+        '  out_FragColor = vec4(contrasted, c.a);',
+        '}'
+      ].join('\n');
+      scene._raEnhanceStage = pps.add(new Cesium.PostProcessStage({
+        name: 'ra_visual_enhance',
+        fragmentShader: fs
+      }));
+    }
+    if (scene._raEnhanceStage) {
+      scene._raEnhanceStage.enabled = enhanceOn;
+    }
+  }
+
   function applySettings() {
     var v = (typeof global.viewer !== 'undefined' && global.viewer) ? global.viewer : null;
     if (!v || !v.scene) return;
@@ -150,6 +197,12 @@
       } catch (eMap) {
         if (global.RA && global.RA.log) global.RA.log.warn('[ShadowSettings] Error configurando shadowMap:', eMap);
       }
+    }
+
+    try {
+      applyPostProcessing(scene);
+    } catch (ePP) {
+      if (global.RA && global.RA.log) global.RA.log.warn('[ShadowSettings] Error configurando post-procesado:', ePP);
     }
 
     // 2. Proyección de terreno y sombras de globo
