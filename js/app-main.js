@@ -3758,8 +3758,8 @@ function evaluateModuleLayouts(roof, module, cfg) {
       moduleTiltDeg = slopeDeg;
     } else {
       moduleTiltDeg = (rawUserTilt !== null)
-        ? (isEastWest ? 12 : rawUserTilt)
-        : (slopeDeg >= flatThreshold ? slopeDeg : optimalTilt);
+        ? (isEastWest ? Math.max(5, Math.min(35, rawUserTilt || 15)) : rawUserTilt)
+        : (isEastWest ? 15 : (slopeDeg >= flatThreshold ? slopeDeg : optimalTilt));
     }
 
     let rawAz = isEastWest ? 90 : 180;
@@ -3779,7 +3779,7 @@ function evaluateModuleLayouts(roof, module, cfg) {
   const isContinuousCanopy = isPergola && (pergolaSubtype !== 'spaced_rows');
 
   const isZeroTiltOnSlope = (rawUserTilt === 0 && slopeDeg >= flatThreshold);
-  const deltaTilt = (isCoplanar || isZeroTiltOnSlope || isContinuousCanopy) ? 0 : (isEastWest ? 12 : Math.max(moduleTiltDeg - slopeDeg, 0));
+  const deltaTilt = (isCoplanar || isZeroTiltOnSlope || isContinuousCanopy) ? 0 : (isEastWest ? moduleTiltDeg : Math.max(moduleTiltDeg - slopeDeg, 0));
   const coplanar = (deltaTilt < 1);
 
   const nMod = normalFromTiltAzimuth(moduleTiltDeg, moduleAzN);
@@ -5739,11 +5739,12 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
   const gap = 0.02;
   const roofOffset = 0.20;
   const obsSetback = parseFloat((document.getElementById("cfg-obstacle-setback") || { value: "0.50" }).value) || 0.50;
-  const applyEdgeChk = (typeof document !== 'undefined') ? document.getElementById('cfg-apply-edge-setback') : null;
-  const applyEdgeSetback = (typeof opts.applyEdgeSetback === 'boolean') ? opts.applyEdgeSetback : (applyEdgeChk ? !!applyEdgeChk.checked : false);
-  const setback = (typeof opts.setback === "number" && opts.setback > 0)
-    ? opts.setback
-    : (applyEdgeSetback ? obsSetback : 0);
+  const applyEdgeSetback = (typeof opts.applyEdgeSetback === 'boolean')
+    ? opts.applyEdgeSetback
+    : (typeof opts.setback === "number" && opts.setback > 0);
+  const setback = applyEdgeSetback
+    ? ((typeof opts.setback === "number" && opts.setback > 0) ? opts.setback : obsSetback)
+    : 0;
 
   // Posicion solar critica (solsticio de invierno 21-dic 12h solar - CTE DB-HE5)
   const doyShadow = 355;
@@ -5938,7 +5939,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
         ewSide: c.ewSide || null,
         moduleId: effectiveModId,
         tiltDeg: best.moduleTiltDeg,
-        azimuthDeg: c.isEastWest ? (c.ewSide === 'E' ? best.moduleAzimuthSur : (((best.moduleAzimuthSur + 180) % 360 + 540) % 360 - 180)) : best.moduleAzimuthSur,
+        azimuthDeg: c.isEastWest ? (c.ewSide === 'W' ? best.moduleAzimuthSur : (((best.moduleAzimuthSur + 180) % 360 + 540) % 360 - 180)) : best.moduleAzimuthSur,
         hasMLPE: !!(c.isShaded && (shadingStrategy === "mlpe" || shadingStrategy === "microinverter")),
         frame: best.frame,
         uVec: pa.uVec,
@@ -6013,7 +6014,7 @@ function computeRoofPanelsData() {
     + "|obs:" + obstacles.map(o => o.id + ":" + (o.u || 0).toFixed(3) + ":" + (o.v || 0).toFixed(3) + ":" + (o.w || 0) + ":" + (o.l || 0) + ":" + (o.h || 0) + ":" + (o.rot || 0) + (o.cartesian ? ":" + (o.cartesian.x || 0).toFixed(2) + "," + (o.cartesian.y || 0).toFixed(2) + "," + (o.cartesian.z || 0).toFixed(2) : "")).join(",")
     + "|shd:" + shadingStrategy
     + "|sb:" + ((document.getElementById("cfg-obstacle-setback") || { value: "0.50" }).value)
-    + "|esb:" + ((document.getElementById("cfg-apply-edge-setback") && document.getElementById("cfg-apply-edge-setback").checked) ? 1 : 0)
+    + "|esb:" + ((typeof WP !== "undefined" && Array.isArray(WP.polylines)) ? WP.polylines.map(p => (p && p.applyEdgeSetback ? 1 : 0) + ":" + (p && typeof p.setback === "number" ? p.setback : 0)).join(",") : "0")
     + "|mt:" + ((document.getElementById("cfg-mod-tilt") || { value: "auto" }).value)
     + "|ma:" + ((typeof getModuleAzimuthSur === "function") ? getModuleAzimuthSur() : ((document.getElementById("cfg-mod-azimuth") || { value: "auto" }).value))
     + "|pref:" + orientPref

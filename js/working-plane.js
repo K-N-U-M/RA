@@ -4804,24 +4804,32 @@ function wpUpdateLayoutFastMetrics() {
 window.wpUpdateLayoutFastMetrics = wpUpdateLayoutFastMetrics;
 
 function wpToggleEdgeSetback(polyIdx, checked) {
-  if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines[polyIdx]) {
-    WP.polylines[polyIdx].applyEdgeSetback = !!checked;
-    delete WP.polylines[polyIdx]._calcSig;
+  const idx = (typeof polyIdx === 'number' && polyIdx >= 0) ? polyIdx : (typeof WP !== 'undefined' && WP.selectedPolyIdx >= 0 ? WP.selectedPolyIdx : 0);
+  if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines[idx]) {
+    WP.polylines[idx].applyEdgeSetback = !!checked;
+    delete WP.polylines[idx].setback;
+    delete WP.polylines[idx]._calcSig;
   }
   if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = '';
   if (typeof recalculateLayoutAndObstacles === 'function') recalculateLayoutAndObstacles();
-  if (typeof wpUpdateStep2SafetyAdvisory === 'function') wpUpdateStep2SafetyAdvisory(polyIdx);
+  if (typeof wpUpdateStep2SafetyAdvisory === 'function') wpUpdateStep2SafetyAdvisory(idx);
 }
 window.wpToggleEdgeSetback = wpToggleEdgeSetback;
 
 function wpApplySafetySetback(polyIdx, val) {
+  const idx = (typeof polyIdx === 'number' && polyIdx >= 0) ? polyIdx : (typeof WP !== 'undefined' && WP.selectedPolyIdx >= 0 ? WP.selectedPolyIdx : 0);
   const inp = document.getElementById('cfg-obstacle-setback');
   if (inp) inp.value = Number(val).toFixed(2);
-  if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines[polyIdx]) {
-    WP.polylines[polyIdx].setback = Number(val);
+  const edgeChk = document.getElementById('cfg-apply-edge-setback');
+  if (edgeChk) edgeChk.checked = true;
+  if (typeof WP !== 'undefined' && Array.isArray(WP.polylines) && WP.polylines[idx]) {
+    WP.polylines[idx].applyEdgeSetback = true;
+    delete WP.polylines[idx].setback;
+    delete WP.polylines[idx]._calcSig;
   }
+  if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = '';
   if (typeof recalculateLayoutAndObstacles === 'function') recalculateLayoutAndObstacles();
-  if (typeof wpUpdateStep2SafetyAdvisory === 'function') wpUpdateStep2SafetyAdvisory(polyIdx);
+  if (typeof wpUpdateStep2SafetyAdvisory === 'function') wpUpdateStep2SafetyAdvisory(idx);
 }
 window.wpApplySafetySetback = wpApplySafetySetback;
 
@@ -5150,6 +5158,14 @@ function wpPopulateFaldonCard() {
   var structSelect = document.getElementById('faldon-structure-select');
   var effStruct = poly.structureType || (poly.estructura && poly.estructura.tipo === 'pergola' ? 'pergola' : 'coplanar_teja');
   if (structSelect) structSelect.value = effStruct;
+
+  // ── Sincronizar checkbox de retranqueo perimetral por faldón ──
+  var edgeSetbackChk = document.getElementById('cfg-apply-edge-setback');
+  if (edgeSetbackChk) {
+    edgeSetbackChk.checked = (typeof poly.applyEdgeSetback === 'boolean')
+      ? poly.applyEdgeSetback
+      : (typeof poly.setback === 'number' && poly.setback > 0);
+  }
 
   var pergolaRow = document.getElementById('faldon-pergola-row');
   if (pergolaRow) {
@@ -9232,7 +9248,7 @@ function _wpResolveRowPitchMetrics(poly) {
   const tiltVal = (pInfo && typeof pInfo.moduleTiltDeg === 'number')
     ? pInfo.moduleTiltDeg
     : ((typeof poly.modTilt === 'number') ? poly.modTilt : ((stType === 'triangles_30') ? 30 : 15));
-  const deltaTilt = isEastWest ? 12 : Math.max(0, tiltVal - slopeDeg);
+  const deltaTilt = isEastWest ? Math.max(5, tiltVal || 15) : Math.max(0, tiltVal - slopeDeg);
   const azSurDeg = (pInfo && typeof pInfo.moduleAzimuthDeg === 'number')
     ? pInfo.moduleAzimuthDeg
     : ((typeof poly.modAzimuth === 'number') ? (((poly.modAzimuth - 180) % 360 + 540) % 360 - 180) : 0);
@@ -9251,7 +9267,7 @@ function _wpResolveRowPitchMetrics(poly) {
 
   if (autoPitchM <= 0 || autoClearM < 0) {
     if (isEastWest) {
-      const ridgeH = modDimension * Math.sin((deltaTilt || 12) * Math.PI / 180);
+      const ridgeH = modDimension * Math.sin((deltaTilt || 15) * Math.PI / 180);
       const latR = latVal * Math.PI / 180;
       const sinEW = Math.sin(latR) * Math.sin(-23.45 * Math.PI / 180) + Math.cos(latR) * Math.cos(-23.45 * Math.PI / 180) * Math.cos(30 * Math.PI / 180);
       const elevR = Math.max(0.174, Math.asin(Math.max(0.01, sinEW)));

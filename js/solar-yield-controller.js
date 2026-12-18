@@ -302,9 +302,9 @@ function recalculateSolarYield(force = false) {
         const hr = hourlyRad[hi];
         let gPoaRawH = 0;
         if (sa.isEastWest) {
-          let azE = sa.azSurDeg - 90; while (azE < -180) azE += 360;
-          let azW = sa.azSurDeg + 90; while (azW > 180) azW -= 360;
-          gPoaRawH = 0.5 * (evalRawPoaHour(hr, sa.tiltDeg, azE) + evalRawPoaHour(hr, sa.tiltDeg, azW));
+          const azFace1 = sa.azSurDeg;
+          const azFace2 = (((sa.azSurDeg + 180) % 360) + 540) % 360 - 180;
+          gPoaRawH = 0.5 * (evalRawPoaHour(hr, sa.tiltDeg, azFace1) + evalRawPoaHour(hr, sa.tiltDeg, azFace2));
         } else {
           gPoaRawH = evalRawPoaHour(hr, sa.tiltDeg, sa.azSurDeg);
         }
