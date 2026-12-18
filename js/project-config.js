@@ -2365,6 +2365,15 @@ function step4UpdateObjective() {
   if (!window.solarProjectConfig) window.solarProjectConfig = {};
   if (prevObj === newObj) return; // Si no ha cambiado, no invalidar ni recalcular
   window.solarProjectConfig.selectedObjective = newObj;
+  if (newObj === 'target_kwh' && (!window.solarProjectConfig.targetKwp || window.solarProjectConfig.targetKwp <= 0)) {
+    const ba = (typeof window.RABillAuditor !== 'undefined' && typeof window.RABillAuditor.getState === 'function') ? window.RABillAuditor.getState() : null;
+    const annualCons = (ba && ba.currentBill && ba.currentBill.annualConsumptionKwh > 0)
+      ? ba.currentBill.annualConsumptionKwh
+      : ((ba && ba.currentBill && ba.currentBill.monthlyConsumptionKwh > 0) ? ba.currentBill.monthlyConsumptionKwh * 12 : 0);
+    if (annualCons > 0) {
+      window.solarProjectConfig.targetKwp = Math.max(0.5, Number((annualCons / 1450).toFixed(2)));
+    }
+  }
   showStatus('CRITERIO TÉCNICO FV ACTUALIZADO: ' + newObj.toUpperCase(), 2000);
   if (typeof window.wpInvalidateHeatmap === 'function') {
     window.wpInvalidateHeatmap('Criterio técnico FV modificado (' + newObj + ')');
