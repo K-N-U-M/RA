@@ -55,14 +55,44 @@
       }
     }
 
-    var fin = (d && d.financials) || {};
-    var kwp = toNum(d.kwp, 0);
-    var annualKwh = toNum(d.annualKwh != null ? d.annualKwh : (d.annualProductionKwh != null ? d.annualProductionKwh : d.totalKwh), 0);
-    var selfConsumptionPct = toNum(d.selfConsumptionPct != null ? d.selfConsumptionPct : (fin.selfConsumptionPct != null ? fin.selfConsumptionPct : d.autoconsumoPct), 0);
-    var capex = toNum(d.capex != null ? d.capex : (fin.capex != null ? fin.capex : d.totalCapex), 0);
-    var van = toNum(d.van != null ? d.van : (fin.van != null ? fin.van : d.npv), 0);
-    var tir = toNum(d.tir != null ? d.tir : (fin.tir != null ? fin.tir : d.irr), 0);
-    var payback = toNum(d.payback != null ? d.payback : (fin.payback != null ? fin.payback : d.paybackYears), 0);
+    var fm = {};
+    if (typeof global.calculateFinancialModel === 'function') {
+      try {
+        fm = global.calculateFinancialModel() || {};
+      } catch (e2) {
+        fm = global._lastFinModel || {};
+      }
+    } else if (global._lastFinModel) {
+      fm = global._lastFinModel;
+    }
+
+    var fin = (d && d.financials) || fm || {};
+    var kwp = toNum(d.kwp != null ? d.kwp : fm.kwp, 0);
+    var annualKwh = toNum(
+      d.annualKWh != null ? d.annualKWh :
+      (d.annualKwh != null ? d.annualKwh :
+      (d.annualProductionKwh != null ? d.annualProductionKwh :
+      (fm.annualYield != null ? fm.annualYield : d.totalKwh))), 0
+    );
+    var selfConsumptionPct = toNum(
+      d.selfConsumptionPct != null ? d.selfConsumptionPct :
+      (fin.pctAutoconsumo != null ? fin.pctAutoconsumo :
+      (fin.selfConsumptionPct != null ? fin.selfConsumptionPct :
+      (fin.autoconsumoPct != null ? fin.autoconsumoPct : d.autoconsumoPct))), 0
+    );
+    var capex = toNum(
+      fin.capex != null ? fin.capex :
+      (fin.capexBruto != null ? fin.capexBruto :
+      (d.capex != null ? d.capex :
+      (d.total_pres != null ? d.total_pres :
+      (d.total != null ? d.total : d.totalCapex)))), 0
+    );
+    var van = toNum(d.van != null ? d.van : (fin.van != null ? fin.van : (fin.npv != null ? fin.npv : d.npv)), 0);
+    var tir = toNum(d.tir != null ? d.tir : (fin.tir != null ? fin.tir : (fin.irr != null ? fin.irr : d.irr)), 0);
+    var payback = toNum(
+      fin.paybackYears != null ? fin.paybackYears :
+      (d.payback != null ? d.payback : (fin.payback != null ? fin.payback : d.paybackYears)), 0
+    );
 
     var defaultName = 'Escenario ' + slot;
     var name = (customName && String(customName).trim()) || (d.projectName && String(d.projectName).trim()) || defaultName;
