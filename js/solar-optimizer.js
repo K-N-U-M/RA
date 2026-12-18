@@ -343,11 +343,22 @@
       const results = [];
 
       let modWp = 450;
+      let modPrice = 115;
       const effModId = poly.moduleId || (window.solarProjectConfig && window.solarProjectConfig.selectedModuleId) || '';
       if (typeof equipmentCatalog !== 'undefined' && equipmentCatalog && Array.isArray(equipmentCatalog.modules)) {
         const foundM = equipmentCatalog.modules.find(m => m.id === effModId);
         if (foundM && foundM.wp) modWp = foundM.wp;
+        if (foundM && Number(foundM.price) > 0) modPrice = Number(foundM.price);
       }
+
+      // Respetar explícitamente margen de seguridad y pasillo activo del faldón
+      const setbackInpEl = (typeof document !== 'undefined') ? document.getElementById('cfg-obstacle-setback') : null;
+      const effSetback = (typeof poly.setback === 'number' && !isNaN(poly.setback))
+        ? poly.setback
+        : (setbackInpEl ? (parseFloat(setbackInpEl.value) || 0.50) : 0.50);
+      const effWalkwayM = (Number(poly.walkwayWidth) >= 0.5 && Number(poly.walkwayInterval) > 0)
+        ? Number(poly.walkwayWidth)
+        : 0;
 
       // Radiación base anual adaptada a la localización geográfica (kWh/kWp) con transposición POA estimada
       let baseSolarResource = 1520;
@@ -411,7 +422,8 @@
               modTilt: sc.tilt,
               modAzimuth: sc.azimuth,
               orientationPref: orient,
-              structureType: sc.structureType
+              structureType: sc.structureType,
+              setback: effSetback
             });
 
             const info = fnInfo(poly.points, testPolyOpts);
@@ -446,6 +458,11 @@
             const specificKwhPerKwp = Math.round(baseSolarResource * yieldFactor);
             const totalKwhYear = Math.round(effectiveKwp * specificKwhPerKwp);
 
+            // Criterio económico comparativo: coste directo estimado por escenario (€/kWh·año)
+            const structPerMod = (sc.id === 'coplanar') ? 35 : ((sc.id === 'east_west_15') ? 65 : 75);
+            const estCostEur = Math.round(count * (modPrice + structPerMod) + kwp * 320);
+            const eurPerKwhYear = totalKwhYear > 0 ? parseFloat((estCostEur / totalKwhYear).toFixed(2)) : 0;
+
             const orientLabel = orient === 'portrait' ? 'Vertical' : (orient === 'landscape' ? 'Horizontal' : 'Híbrido (V+H)');
 
             results.push({
@@ -463,6 +480,8 @@
               specificYield: specificKwhPerKwp,
               yieldFactorPct: parseFloat((yieldFactor * 100).toFixed(1)),
               kwhYear: totalKwhYear,
+              estCostEur: estCostEur,
+              eurPerKwhYear: eurPerKwhYear,
               isHybrid: (orient === 'hybrid' && info.isHybrid)
             });
           } catch(eBench) {
@@ -509,14 +528,23 @@
         bestEfficiency = (bestPower !== bestEnergy) ? bestPower : bestEnergy;
       }
 
+      // Mejor relación económica (€/kWh·año más bajo)
+      const validEcon = results.filter(s => s.eurPerKwhYear > 0);
+      const bestEconomy = validEcon.length > 0
+        ? validEcon.reduce((best, cur) => (cur.eurPerKwhYear < best.eurPerKwhYear ? cur : best), validEcon[0])
+        : bestEnergy;
+
       return {
         polyIdx: polyIdx,
         polyName: poly.name || ('Faldón #' + (polyIdx + 1)),
         faldonAreaM2: poly.area ? poly.area.toFixed(1) : '--',
         optimalTilt: optimalTilt,
+        appliedSetbackM: effSetback,
+        appliedWalkwayM: effWalkwayM,
         bestEnergy: bestEnergy,
         bestPower: bestPower,
         bestEfficiency: bestEfficiency,
+        bestEconomy: bestEconomy,
         allScenarios: results
       };
     },
@@ -544,26 +572,56 @@
       const bE = benchmark.bestEnergy;
       const bP = benchmark.bestPower;
       const bEf = benchmark.bestEfficiency;
+      const bEc = benchmark.bestEconomy || bE;
 
       const bEIndex = benchmark.allScenarios.indexOf(bE);
       const bPIndex = benchmark.allScenarios.indexOf(bP);
       const bEfIndex = benchmark.allScenarios.indexOf(bEf);
 
+      const isPdfTop3Checked = Boolean(
+        typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.includeOptimizerTop3InPdf
+      );
+      const sbTxt = Number(benchmark.appliedSetbackM || 0.5).toFixed(2).replace('.', ',') + ' m';
+      const wkTxt = benchmark.appliedWalkwayM > 0
+        ? ('Pasillo ' + Number(benchmark.appliedWalkwayM).toFixed(2).replace('.', ',') + ' m')
+        : 'Sin pasillo';
+
+      // Guardar snapshot del Top 3 listo para el informe PDF
+      const top3Snapshot = {
+        polyName: benchmark.polyName,
+        faldonAreaM2: benchmark.faldonAreaM2,
+        appliedSetbackM: benchmark.appliedSetbackM,
+        appliedWalkwayM: benchmark.appliedWalkwayM,
+        appliedKey: (window.solarProjectConfig && window.solarProjectConfig.optimizerTop3ForPdf && window.solarProjectConfig.optimizerTop3ForPdf.appliedKey) || (bE.scenarioId + ':' + bE.orientation),
+        items: [
+          { badge: 'Máx. Energía', key: bE.scenarioId + ':' + bE.orientation, title: bE.title, orientLabel: bE.orientLabel, modules: bE.modules, kwp: bE.kwp, kwhYear: bE.kwhYear, specificYield: bE.specificYield, eurPerKwhYear: bE.eurPerKwhYear },
+          { badge: 'Máx. Potencia', key: bP.scenarioId + ':' + bP.orientation, title: bP.title, orientLabel: bP.orientLabel, modules: bP.modules, kwp: bP.kwp, kwhYear: bP.kwhYear, specificYield: bP.specificYield, eurPerKwhYear: bP.eurPerKwhYear },
+          { badge: 'Máx. Rendimiento', key: bEf.scenarioId + ':' + bEf.orientation, title: bEf.title, orientLabel: bEf.orientLabel, modules: bEf.modules, kwp: bEf.kwp, kwhYear: bEf.kwhYear, specificYield: bEf.specificYield, eurPerKwhYear: bEf.eurPerKwhYear }
+        ]
+      };
+      if (typeof window !== 'undefined') {
+        if (!window.solarProjectConfig) window.solarProjectConfig = {};
+        window.solarProjectConfig.optimizerTop3ForPdf = top3Snapshot;
+      }
+
       modal.innerHTML = `
-        <div style="background:linear-gradient(135deg, rgba(15,23,42,0.98), rgba(30,41,59,0.98));border:1px solid rgba(56,189,248,0.3);box-shadow:0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(56,189,248,0.15);border-radius:12px;width:100%;max-width:880px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#E2E8F0;">
+        <div style="background:linear-gradient(135deg, rgba(15,23,42,0.98), rgba(30,41,59,0.98));border:1px solid rgba(56,189,248,0.35);box-shadow:0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(56,189,248,0.15);border-radius:12px;width:100%;max-width:920px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#F1F5F9;">
           
           <!-- Cabecera Modal -->
-          <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.02);">
+          <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);">
             <div style="display:flex;align-items:center;gap:10px;">
               <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg, #0284c7, #0369a1);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">
-                ⚡
+                🏆
               </div>
               <div>
-                <div style="font-size:14px;font-weight:bold;color:#F8FAFC;letter-spacing:0.3px;">AUTO-OPTIMIZADOR MULTIVARIABLE SOLAR</div>
-                <div style="font-size:10px;color:#94A3B8;">Análisis comparativo de combinaciones para <b style="color:#38BDF8;">${benchmark.polyName}</b> (${benchmark.faldonAreaM2} m²)</div>
+                <div style="font-size:14px;font-weight:800;color:#F8FAFC;letter-spacing:0.3px;">RANKING DE CONFIGURACIONES (INCLINACIÓN × ORIENTACIÓN)</div>
+                <div style="font-size:10.5px;color:#CBD5E1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                  <span>Faldón: <b style="color:#38BDF8;">${benchmark.polyName}</b> (${benchmark.faldonAreaM2} m²)</span>
+                  <span style="background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.4);color:#FDE68A;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:700;">Margen: ${sbTxt} · ${wkTxt}</span>
+                </div>
               </div>
             </div>
-            <button onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#94A3B8;width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">✕</button>
+            <button onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#E2E8F0;width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">✕</button>
           </div>
 
           <!-- Contenido Scrolleable -->
@@ -573,17 +631,20 @@
             <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;">
               
               <!-- 🥇 1º MÁXIMA PRODUCCIÓN TOTAL (GANADOR RECOMENDADO) -->
-              <div style="background:linear-gradient(135deg, rgba(16,185,129,0.15), rgba(6,78,59,0.25));border:1.5px solid #10B981;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 0 20px rgba(16,185,129,0.2);">
+              <div style="background:linear-gradient(135deg, rgba(16,185,129,0.18), rgba(6,78,59,0.28));border:1.5px solid #10B981;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 0 20px rgba(16,185,129,0.2);">
                 <div style="position:absolute;top:-8px;right:10px;background:#10B981;color:#0F172A;font-size: 10px;font-weight:900;padding:2px 8px;border-radius:10px;letter-spacing:0.5px;">🥇 MÁXIMA ENERGÍA ANUAL</div>
                 <div>
                   <div style="font-size:11px;font-weight:bold;color:#A7F3D0;margin-top:4px;">${bE.title}</div>
-                  <div style="font-size: 10px;color:#6EE7B7;margin-bottom:8px;">Disposición: <b>${bE.orientLabel}</b> · Paso: <b>${bE.rowPitchM}m</b></div>
+                  <div style="font-size: 10px;color:#6EE7B7;margin-bottom:8px;">Disposición: <b>${bE.orientLabel}</b> · Paso: <b>${bE.rowPitchM > 0 ? bE.rowPitchM + ' m' : 'Coplanar'}</b></div>
                   <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
-                    <span style="font-size:24px;font-weight:900;color:#FFFFFF;font-family:'JetBrains Mono',monospace;">${bE.kwhYear.toLocaleString()}</span>
+                    <span style="font-size:24px;font-weight:900;color:#FFFFFF;font-family:'JetBrains Mono',monospace;">${bE.kwhYear.toLocaleString('es-ES')}</span>
                     <span style="font-size:10px;color:#A7F3D0;font-weight:bold;">kWh/año</span>
                   </div>
                   <div style="font-size:10px;color:#E2E8F0;">
                     <b>${bE.modules} placas</b> · <b style="color:#FBBF24;">${bE.kwp} kWp</b> · ${bE.specificYield} kWh/kWp
+                  </div>
+                  <div style="font-size:9.5px;color:#A7F3D0;margin-top:3px;">
+                    Ratio económico: <b>${bE.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b> (~${bE.estCostEur.toLocaleString('es-ES')} €)
                   </div>
                 </div>
                 <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEIndex >= 0 ? bEIndex : 0})" style="margin-top:10px;background:#10B981;color:#0F172A;border:none;border-radius:6px;padding:7px;font-size:10px;font-weight:900;cursor:pointer;width:100%;transition:all 0.2s;">
@@ -592,7 +653,7 @@
               </div>
 
               <!-- 🥈 2º MÁXIMA POTENCIA (kWp) -->
-              <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
+              <div style="background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
                 <div style="position:absolute;top:-8px;right:10px;background:#0284C7;color:#fff;font-size: 10px;font-weight:bold;padding:1px 6px;border-radius:10px;">🥈 MÁX POTENCIA (kWp)</div>
                 <div>
                   <div style="font-size:10.5px;font-weight:bold;color:#BAE6FD;margin-top:4px;">${bP.title}</div>
@@ -601,17 +662,20 @@
                     <span style="font-size:20px;font-weight:bold;color:#FFFFFF;font-family:'JetBrains Mono',monospace;">${bP.kwp}</span>
                     <span style="font-size:10px;color:#38BDF8;font-weight:bold;">kWp</span>
                   </div>
-                  <div style="font-size: 10px;color:#94A3B8;">
-                    <b>${bP.modules} placas</b> · ${bP.kwhYear.toLocaleString()} kWh/año
+                  <div style="font-size: 10px;color:#CBD5E1;">
+                    <b>${bP.modules} placas</b> · ${bP.kwhYear.toLocaleString('es-ES')} kWh/año
+                  </div>
+                  <div style="font-size:9.5px;color:#BAE6FD;margin-top:3px;">
+                    Ratio: <b>${bP.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b>
                   </div>
                 </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bPIndex >= 0 ? bPIndex : 0})" style="margin-top:8px;background:rgba(56,189,248,0.2);color:#38BDF8;border:1px solid rgba(56,189,248,0.4);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
+                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bPIndex >= 0 ? bPIndex : 0})" style="margin-top:8px;background:rgba(56,189,248,0.22);color:#E0F2FE;border:1px solid rgba(56,189,248,0.45);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
                   Aplicar esta
                 </button>
               </div>
 
               <!-- 🥉 3º MÁXIMA EFICIENCIA UNITARIA (kWh/kWp) -->
-              <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
+              <div style="background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
                 <div style="position:absolute;top:-8px;right:10px;background:#D97706;color:#fff;font-size: 10px;font-weight:bold;padding:1px 6px;border-radius:10px;">🥉 MÁX RENDIMIENTO</div>
                 <div>
                   <div style="font-size:10.5px;font-weight:bold;color:#FDE68A;margin-top:4px;">${bEf.title}</div>
@@ -620,11 +684,14 @@
                     <span style="font-size:20px;font-weight:bold;color:#FFFFFF;font-family:'JetBrains Mono',monospace;">${bEf.specificYield}</span>
                     <span style="font-size:10px;color:#F59E0B;font-weight:bold;">kWh/kWp</span>
                   </div>
-                  <div style="font-size: 10px;color:#94A3B8;">
-                    <b>${bEf.modules} placas</b> (${bEf.kwp} kWp) · ${bEf.kwhYear.toLocaleString()} kWh/a
+                  <div style="font-size: 10px;color:#CBD5E1;">
+                    <b>${bEf.modules} placas</b> (${bEf.kwp} kWp) · ${bEf.kwhYear.toLocaleString('es-ES')} kWh/a
+                  </div>
+                  <div style="font-size:9.5px;color:#FDE68A;margin-top:3px;">
+                    Ratio: <b>${bEf.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b>
                   </div>
                 </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEfIndex >= 0 ? bEfIndex : 0})" style="margin-top:8px;background:rgba(245,158,11,0.2);color:#F59E0B;border:1px solid rgba(245,158,11,0.4);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
+                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEfIndex >= 0 ? bEfIndex : 0})" style="margin-top:8px;background:rgba(245,158,11,0.22);color:#FEF3C7;border:1px solid rgba(245,158,11,0.45);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
                   Aplicar esta
                 </button>
               </div>
@@ -632,48 +699,52 @@
             </div>
 
             <!-- MATRIZ DETALLADA DE ESCENARIOS EVALUADOS -->
-            <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.08);border-radius:8px;overflow:hidden;">
-              <div style="padding:8px 12px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.08);font-size:10.5px;font-weight:bold;color:#94A3B8;display:flex;justify-content:space-between;">
+            <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.10);border-radius:8px;overflow:hidden;">
+              <div style="padding:8px 12px;background:rgba(255,255,255,0.04);border-bottom:1px solid rgba(255,255,255,0.10);font-size:10.5px;font-weight:bold;color:#CBD5E1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
                 <span>MATRIZ COMPARATIVA DE COMBINACIONES EVALUADAS (${benchmark.allScenarios.length} CASOS)</span>
-                <span style="color:#64748B;font-weight:normal;">Ordenado por Producción Neta Total</span>
+                <span style="color:#94A3B8;font-weight:normal;">Ordenado por kWh/año · Verde = mejor €/kWh·año</span>
               </div>
               <div style="max-height:260px;overflow-y:auto;">
                 <table style="width:100%;border-collapse:collapse;font-size: 10px;text-align:left;">
                   <thead>
-                    <tr style="color:#64748B;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.2);">
-                      <th style="padding:6px 10px;">#</th>
-                      <th style="padding:6px 10px;">Configuración</th>
-                      <th style="padding:6px 10px;">Orientación</th>
-                      <th style="padding:6px 10px;text-align:right;">Paso Fila</th>
-                      <th style="padding:6px 10px;text-align:right;">Módulos</th>
-                      <th style="padding:6px 10px;text-align:right;">kWp</th>
-                      <th style="padding:6px 10px;text-align:right;">kWh/kWp</th>
-                      <th style="padding:6px 10px;text-align:right;">kWh/año Total</th>
-                      <th style="padding:6px 10px;text-align:center;">Acción</th>
+                    <tr style="color:#94A3B8;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.25);">
+                      <th style="padding:6px 8px;">#</th>
+                      <th style="padding:6px 8px;">Configuración</th>
+                      <th style="padding:6px 8px;">Orientación</th>
+                      <th style="padding:6px 8px;text-align:right;">Paso</th>
+                      <th style="padding:6px 8px;text-align:right;">Placas</th>
+                      <th style="padding:6px 8px;text-align:right;">kWp</th>
+                      <th style="padding:6px 8px;text-align:right;">kWh/kWp</th>
+                      <th style="padding:6px 8px;text-align:right;">€/kWh·a</th>
+                      <th style="padding:6px 8px;text-align:right;">kWh/año</th>
+                      <th style="padding:6px 8px;text-align:center;">Acción</th>
                     </tr>
                   </thead>
                   <tbody>
-                    ${benchmark.allScenarios.map((s, idx) => `
-                      <tr style="border-bottom:1px solid rgba(255,255,255,0.04);background:${idx === 0 ? 'rgba(16,185,129,0.08)' : (idx % 2 === 0 ? 'rgba(255,255,255,0.01)' : 'transparent')};">
-                        <td style="padding:6px 10px;color:${idx === 0 ? '#10B981' : '#64748B'};font-weight:bold;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
-                        <td style="padding:6px 10px;font-weight:${idx === 0 ? 'bold' : 'normal'};color:${idx === 0 ? '#A7F3D0' : '#E2E8F0'};">${s.title}</td>
-                        <td style="padding:6px 10px;">
-                          <span style="padding:2px 5px;border-radius:4px;font-size: 10px;background:${s.isHybrid ? 'rgba(168,85,247,0.2)' : 'rgba(255,255,255,0.06)'};color:${s.isHybrid ? '#C084FC' : '#CBD5E1'};font-weight:${s.isHybrid ? 'bold' : 'normal'};">
+                    ${benchmark.allScenarios.map((s, idx) => {
+                      const isBestEcon = (s === bEc);
+                      return `
+                      <tr style="border-bottom:1px solid rgba(255,255,255,0.05);background:${idx === 0 ? 'rgba(16,185,129,0.10)' : (idx % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent')};">
+                        <td style="padding:6px 8px;color:${idx === 0 ? '#10B981' : '#94A3B8'};font-weight:bold;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
+                        <td style="padding:6px 8px;font-weight:${idx === 0 ? 'bold' : 'normal'};color:${idx === 0 ? '#A7F3D0' : '#F1F5F9'};">${s.title}</td>
+                        <td style="padding:6px 8px;">
+                          <span style="padding:2px 5px;border-radius:4px;font-size: 9.5px;background:${s.isHybrid ? 'rgba(168,85,247,0.22)' : 'rgba(255,255,255,0.08)'};color:${s.isHybrid ? '#E9D5FF' : '#E2E8F0'};font-weight:${s.isHybrid ? 'bold' : 'normal'};">
                             ${s.orientLabel}
                           </span>
                         </td>
-                        <td style="padding:6px 10px;text-align:right;color:#94A3B8;">${s.rowPitchM > 0 ? s.rowPitchM + ' m' : 'Coplanar'}</td>
-                        <td style="padding:6px 10px;text-align:right;font-weight:bold;">${s.modules}</td>
-                        <td style="padding:6px 10px;text-align:right;color:#FBBF24;">${s.kwp}</td>
-                        <td style="padding:6px 10px;text-align:right;color:#38BDF8;">${s.specificYield}</td>
-                        <td style="padding:6px 10px;text-align:right;font-weight:bold;color:${idx === 0 ? '#10B981' : '#F8FAFC'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString()}</td>
-                        <td style="padding:6px 10px;text-align:center;">
-                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#E2E8F0;border-radius:4px;padding:2px 6px;font-size: 10px;cursor:pointer;">
+                        <td style="padding:6px 8px;text-align:right;color:#CBD5E1;">${s.rowPitchM > 0 ? s.rowPitchM + ' m' : 'Coplanar'}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:bold;color:#F8FAFC;">${s.modules}</td>
+                        <td style="padding:6px 8px;text-align:right;color:#FBBF24;">${s.kwp}</td>
+                        <td style="padding:6px 8px;text-align:right;color:#38BDF8;">${s.specificYield}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:${isBestEcon ? '900' : '600'};color:${isBestEcon ? '#34D399' : '#CBD5E1'};" title="Inversión directa estimada: ~${s.estCostEur.toLocaleString('es-ES')} €">${s.eurPerKwhYear.toFixed(2).replace('.', ',')} €${isBestEcon ? ' ★' : ''}</td>
+                        <td style="padding:6px 8px;text-align:right;font-weight:bold;color:${idx === 0 ? '#10B981' : '#F8FAFC'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString('es-ES')}</td>
+                        <td style="padding:6px 8px;text-align:center;">
+                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.20);color:#F8FAFC;border-radius:4px;padding:2px 7px;font-size: 10px;cursor:pointer;">
                             Aplicar
                           </button>
                         </td>
                       </tr>
-                    `).join('')}
+                    `; }).join('')}
                   </tbody>
                 </table>
               </div>
@@ -682,11 +753,12 @@
           </div>
 
           <!-- Pie de Modal -->
-          <div style="padding:10px 18px;border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.2);display:flex;justify-content:space-between;align-items:center;">
-            <div style="font-size: 10px;color:#64748B;">
-              Cálculo del paso inter-filas según normativa CTE DB-HE5 (Solsticio 21 Dic, 10:00-14:00 h).
-            </div>
-            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(255,255,255,0.08);color:#E2E8F0;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:6px 14px;font-size:10px;cursor:pointer;">
+          <div style="padding:10px 18px;border-top:1px solid rgba(255,255,255,0.10);background:rgba(0,0,0,0.25);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:#E2E8F0;cursor:pointer;user-select:none;">
+              <input type="checkbox" ${isPdfTop3Checked ? 'checked' : ''} onchange="RASolarOptimizer.toggleIncludeTop3InPdf(this.checked)" style="accent-color:#10B981;width:14px;height:14px;cursor:pointer;">
+              <span>📄 Incluir Top 3 de alternativas evaluadas en el informe comercial PDF</span>
+            </label>
+            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(255,255,255,0.10);color:#F8FAFC;border:1px solid rgba(255,255,255,0.20);border-radius:6px;padding:6px 14px;font-size:10.5px;font-weight:600;cursor:pointer;">
               Cerrar
             </button>
           </div>
@@ -700,12 +772,21 @@
       modal.style.display = 'flex';
     },
 
+    toggleIncludeTop3InPdf(checked) {
+      if (typeof window === 'undefined') return;
+      if (!window.solarProjectConfig) window.solarProjectConfig = {};
+      window.solarProjectConfig.includeOptimizerTop3InPdf = !!checked;
+    },
+
     // ── 5. APLICAR ESCENARIO SELECCIONADO ───────────────────────────────────
 
     applyByIndex(polyIdx, scenarioIndex) {
       if (!RASolarOptimizer._lastBenchmark || !RASolarOptimizer._lastBenchmark.allScenarios) return;
       const scenario = RASolarOptimizer._lastBenchmark.allScenarios[scenarioIndex];
       if (scenario) {
+        if (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.optimizerTop3ForPdf) {
+          window.solarProjectConfig.optimizerTop3ForPdf.appliedKey = scenario.scenarioId + ':' + scenario.orientation;
+        }
         RASolarOptimizer.applyScenario(polyIdx, scenario);
       }
     },

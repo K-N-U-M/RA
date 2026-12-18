@@ -58,11 +58,11 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/doc-popup-runtime.js"></script>
   <script defer src="js/financial-model.js?v=20261201_fin4"></script>
   <script defer src="js/fiscal-eligibility-annex.js?v=20261210_anx3"></script>
-  <script defer src="js/financials.js?v=20261217-06"></script>
+  <script defer src="js/financials.js?v=20261217-07"></script>
   <script defer src="js/viewer.js?v=20261127_aaa5"></script>
   <script defer src="js/solar-engine.js?v=20261201_svg1"></script>
   <script defer src="js/production-source.js?v=20261127_aaa1"></script>
-  <script defer src="js/solar-optimizer.js?v=20261127_aaa1"></script>
+  <script defer src="js/solar-optimizer.js?v=20261217-01"></script>
   <script defer src="js/obstacles.js?v=20261216-05"></script>
   <script defer src="js/wind-turbine.js?v=20261127_aaa1"></script>
   <script defer src="js/wind/wind-constants.js?v=20261127_aaa1"></script>
@@ -1290,9 +1290,9 @@ window.RA_App = window.RA_App || {};
                     <div id="faldon-arr-legend" style="font-size: 10px;color:#94A3B8;display:flex;justify-content:space-between;margin-top:2px;"></div>
                   </div>
 
-                  <!-- Botón de Auto-Optimización Multivariable Solar (kWh/año) -->
-                  <button type="button" class="btn-action-primary" onclick="if(window.RASolarOptimizer) window.RASolarOptimizer.openOptimizerModal(WP.selectedPolyIdx);" style="width:100%;margin-bottom:6px;padding:6px 8px;font-size: 10px;background:linear-gradient(135deg, rgba(16,185,129,0.25), rgba(6,78,59,0.35));border:1px solid #10B981;color:#A7F3D0;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;box-shadow:0 2px 10px rgba(16,185,129,0.15);" title="Sondeo automático de combinaciones (Inclinación × Orientación × Pitch) para maximizar la producción neta anual en kWh">
-                    <i data-lucide="zap" class="icon-sm"></i> <i data-lucide="zap" class="icon-sm"></i> AUTO-OPTIMIZAR CAMPO SOLAR (kWh/año)
+                  <!-- Botón de Ranking Comparativo de Configuraciones (Inclinación × Orientación) -->
+                  <button type="button" class="btn-action-primary" onclick="if(window.RASolarOptimizer) window.RASolarOptimizer.openOptimizerModal(WP.selectedPolyIdx);" style="width:100%;margin-bottom:6px;padding:6px 8px;font-size: 10px;background:linear-gradient(135deg, rgba(16,185,129,0.25), rgba(6,78,59,0.35));border:1px solid #10B981;color:#A7F3D0;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;box-shadow:0 2px 10px rgba(16,185,129,0.15);" title="Abrir ranking comparativo de inclinaciones, orientaciones, placas que caben, kWh/año y ratio €/kWh">
+                    <i data-lucide="trophy" class="icon-sm"></i> RANKING DE CONFIGURACIONES (INCLINACIÓN × ORIENTACIÓN)
                   </button>
 
                   <!-- Comparador de Orientación Vertical / Horizontal / Híbrido Mixto -->

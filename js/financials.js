@@ -6492,6 +6492,33 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
           </div>
           ${histogramSVG}
         </div>
+        ${(() => {
+          const cfgTop3 = (typeof window !== 'undefined' && window.solarProjectConfig) ? window.solarProjectConfig : null;
+          if (!cfgTop3 || !cfgTop3.includeOptimizerTop3InPdf || !cfgTop3.optimizerTop3ForPdf || !Array.isArray(cfgTop3.optimizerTop3ForPdf.items) || cfgTop3.optimizerTop3ForPdf.items.length === 0) return '';
+          const snap = cfgTop3.optimizerTop3ForPdf;
+          const rows = snap.items.map(it => {
+            const isChosen = snap.appliedKey && (it.key === snap.appliedKey);
+            return `<tr style="${isChosen ? 'background:#ecfdf5;font-weight:700;' : ''}">` +
+              `<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;">${_escProp(it.badge)}${isChosen ? ' <span style="background:#10b981;color:#fff;font-size:7.5px;padding:1px 4px;border-radius:999px;margin-left:3px;">ELEGIDA</span>' : ''}</td>` +
+              `<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;">${_escProp(it.title)} · ${_escProp(it.orientLabel)}</td>` +
+              `<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;text-align:right;">${it.modules} uds (${Number(it.kwp || 0).toFixed(2)} kWp)</td>` +
+              `<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;text-align:right;">${Math.round(it.specificYield || 0).toLocaleString('es-ES')} kWh/kWp</td>` +
+              `<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;text-align:right;">${Number(it.eurPerKwhYear || 0).toFixed(2).replace('.', ',')} €/kWh·a</td>` +
+              `<td style="padding:4px 6px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:800;color:${isChosen ? '#047857' : '#0f172a'};">${Math.round(it.kwhYear || 0).toLocaleString('es-ES')} kWh/año</td>` +
+            `</tr>`;
+          }).join('');
+          const sbLbl = Number(snap.appliedSetbackM || 0.5).toFixed(2).replace('.', ',') + ' m';
+          return `<div style="margin:8px 0 10px 0;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px;">` +
+            `<div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;font-weight:800;color:#334155;margin-bottom:4px;text-transform:uppercase;">` +
+              `<span>Alternativas evaluadas en cubierta · ${_escProp(snap.polyName || 'Faldón principal')} (Top 3)</span>` +
+              `<span style="font-weight:600;color:#64748b;text-transform:none;">Margen seguridad: ${sbLbl}${snap.appliedWalkwayM > 0 ? (' · Pasillo ' + Number(snap.appliedWalkwayM).toFixed(2).replace('.', ',') + ' m') : ''}</span>` +
+            `</div>` +
+            `<table style="width:100%;border-collapse:collapse;font-size:8.5px;color:#1e293b;">` +
+              `<thead><tr style="color:#64748b;border-bottom:1px solid #cbd5e1;text-align:left;"><th style="padding:3px 6px;">Criterio</th><th style="padding:3px 6px;">Configuración</th><th style="padding:3px 6px;text-align:right;">Campo</th><th style="padding:3px 6px;text-align:right;">Rendimiento</th><th style="padding:3px 6px;text-align:right;">Ratio</th><th style="padding:3px 6px;text-align:right;">Producción</th></tr></thead>` +
+              `<tbody>${rows}</tbody>` +
+            `</table>` +
+          `</div>`;
+        })()}
 
         <h2>Curva de amortización y retorno de inversión acumulado (25 años)</h2>
         <div class="chart-box">
