@@ -3165,15 +3165,23 @@ div[id$="-modal"] {
 
 
 /* Step 5.2 segmented toggle buttons: green text on active button */
-#step5-fmt-landscape.active,
-#step5-fmt-portrait.active,
-#step5-yield-simulated.active,
-#step5-yield-theoretical.active,
-#step5-loan-5y.active,
-#step5-loan-10y.active {
+body #step5-fmt-landscape.active,
+body #step5-fmt-portrait.active,
+body #step5-yield-simulated.active,
+body #step5-yield-theoretical.active,
+body #step5-loan-5y.active,
+body #step5-loan-10y.active {
   background: rgba(16, 185, 129, 0.14) !important;
   border-color: #10b981 !important;
   color: #059669 !important;
   font-weight: 900 !important;
   box-shadow: 0 1px 4px rgba(16, 185, 129, 0.25) !important;
+}
+body #step5-fmt-landscape.active *,
+body #step5-fmt-portrait.active *,
+body #step5-yield-simulated.active *,
+body #step5-yield-theoretical.active *,
+body #step5-loan-5y.active *,
+body #step5-loan-10y.active * {
+  color: #059669 !important;
 }
