@@ -832,8 +832,14 @@
     Object.keys(BUILTIN_PRESETS).forEach(function(k) {
       list.push(BUILTIN_PRESETS[k]);
     });
+    var seenCustomNames = {};
     Object.keys(st.customPresets || {}).forEach(function(k) {
-      list.push(st.customPresets[k]);
+      var item = st.customPresets[k];
+      if (!item) return;
+      var norm = String(item.name || '').replace(/^⭐\s*/, '').trim().toLowerCase();
+      if (norm && seenCustomNames[norm]) return;
+      if (norm) seenCustomNames[norm] = true;
+      list.push(item);
     });
     return list;
   }
@@ -849,10 +855,16 @@
   }
 
   function saveCustomPreset(name) {
-    var cleanName = String(name || '').trim();
+    var cleanName = String(name || '').replace(/^⭐\s*/, '').trim();
     if (!cleanName) return null;
+    var normTarget = cleanName.toLowerCase();
     var st = loadState();
-    var id = 'custom_' + Date.now();
+    if (!st.customPresets) st.customPresets = {};
+    var existingId = Object.keys(st.customPresets).find(function(k) {
+      var p = st.customPresets[k];
+      return p && String(p.name || '').replace(/^⭐\s*/, '').trim().toLowerCase() === normTarget;
+    });
+    var id = existingId || ('custom_' + Date.now());
     st.customPresets[id] = {
       id: id,
       name: '⭐ ' + cleanName,
