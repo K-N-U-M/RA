@@ -47,12 +47,19 @@
 
   function _extractHourly(series) {
     if (!series || !series.attributes || !Array.isArray(series.attributes.values)) return [];
-    return series.attributes.values.map((v, idx) => {
+    const buckets = Array.from({ length: 24 }, () => []);
+    series.attributes.values.forEach((v, idx) => {
       const dt = v && v.datetime ? new Date(v.datetime) : null;
-      const h = dt && !isNaN(dt.getTime()) ? String(dt.getHours()).padStart(2, '0') + 'h' : String(idx).padStart(2, '0') + 'h';
+      const hIdx = (dt && !isNaN(dt.getTime())) ? dt.getHours() : (idx % 24);
       const valMwh = Number(v && v.value);
-      return { hour: h, eurKwh: Number.isFinite(valMwh) ? Number((valMwh / 1000).toFixed(4)) : null };
+      if (Number.isFinite(valMwh) && hIdx >= 0 && hIdx < 24) {
+        buckets[hIdx].push(valMwh / 1000);
+      }
     });
+    return buckets.map((arr, hIdx) => ({
+      hour: String(hIdx).padStart(2, '0') + 'h',
+      eurKwh: arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(4)) : null
+    }));
   }
 
   async function fetchLivePrices(forceRefresh) {
@@ -182,9 +189,9 @@
     let modal = document.getElementById('ra-ree-24h-modal');
     if (modal) modal.remove();
 
-    const pvpcArr = data.hourlyPvpc || [];
-    const spotArr = data.hourlySpot || [];
-    const len = Math.max(pvpcArr.length, spotArr.length, 24);
+    const pvpcArr = (data.hourlyPvpc || []).slice(0, 24);
+    const spotArr = (data.hourlySpot || []).slice(0, 24);
+    const len = 24;
     const allVals = [...pvpcArr.map(x => x.eurKwh), ...spotArr.map(x => x.eurKwh)].filter(v => v != null);
     const maxV = Math.max(...allVals, 0.25);
     const pvpcVals = pvpcArr.map(x => x.eurKwh).filter(v => v != null);
@@ -215,9 +222,10 @@
       if (i % 3 === 0 || isNow) {
         bars += `<text x="${(x + colW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.5" font-weight="${isNow ? '800' : '600'}" fill="${isNow ? '#0284c7' : '#64748b'}">${String(i).padStart(2, '0')}h</text>`;
       }
+      bars += `<rect class="ra-ree-hover-col" data-h="${i}" data-pv="${pv.toFixed(3)}" data-sp="${sp.toFixed(3)}" x="${x.toFixed(1)}" y="${PAD_T}" width="${colW.toFixed(1)}" height="${ch}" fill="transparent" style="cursor:crosshair;"/>`;
     }
 
-    const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;width:100%;height:auto;aspect-ratio:${W}/${H};">
+    const svg = `<svg id="ra-ree-24h-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;width:100%;height:auto;aspect-ratio:${W}/${H};">
       <line x1="${PAD_L}" y1="${PAD_T}" x2="${W - PAD_R}" y2="${PAD_T}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
       <line x1="${PAD_L}" y1="${PAD_T + ch / 2}" x2="${W - PAD_R}" y2="${PAD_T + ch / 2}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
       <line x1="${PAD_L}" y1="${PAD_T + ch}" x2="${W - PAD_R}" y2="${PAD_T + ch}" stroke="#cbd5e1"/>
@@ -232,7 +240,7 @@
     modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
     modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
     modal.innerHTML = `
-      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;max-width:680px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(15,23,42,0.28);font-family:Inter,system-ui,sans-serif;">
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;max-width:680px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(15,23,42,0.28);font-family:Inter,system-ui,sans-serif;position:relative;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">
           <div>
             <div style="font-size:13px;font-weight:900;color:#0f172a;">⚡ Precios de la Energía · Últimas 24h (REE)</div>
@@ -250,9 +258,35 @@
             <div style="font-size:11px;color:#064e3b;margin-top:2px;">Mín: <b>${minSpot} €</b> · Medio: <b>${data.spotEurKwh != null ? data.spotEurKwh.toFixed(3).replace('.', ',') : 'N/D'} €</b> · Máx: <b>${maxSpot} €</b></div>
           </div>
         </div>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">${svg}</div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;position:relative;">
+          ${svg}
+          <div id="ra-ree-24h-tooltip" style="display:none;position:fixed;z-index:100000;pointer-events:none;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:10.5px;box-shadow:0 8px 20px rgba(15,23,42,0.35);line-height:1.45;"></div>
+        </div>
       </div>`;
     document.body.appendChild(modal);
+
+    const tip = modal.querySelector('#ra-ree-24h-tooltip');
+    modal.querySelectorAll('.ra-ree-hover-col').forEach(col => {
+      col.addEventListener('mouseenter', () => {
+        col.setAttribute('fill', 'rgba(15,23,42,0.06)');
+        const h = String(col.getAttribute('data-h')).padStart(2, '0');
+        const hNext = String((Number(h) + 1) % 24).padStart(2, '0');
+        const pv = Number(col.getAttribute('data-pv')).toFixed(3).replace('.', ',');
+        const sp = Number(col.getAttribute('data-sp')).toFixed(3).replace('.', ',');
+        tip.innerHTML = `<div style="font-weight:800;color:#38bdf8;margin-bottom:2px;">🕒 ${h}:00 – ${hNext}:00</div>` +
+          `<div>🟨 Compra PVPC: <b style="color:#fbbf24;">${pv} €/kWh</b></div>` +
+          `<div>🟩 Excedente Spot: <b style="color:#34d399;">${sp} €/kWh</b></div>`;
+        tip.style.display = 'block';
+      });
+      col.addEventListener('mousemove', (ev) => {
+        tip.style.left = (ev.clientX + 14) + 'px';
+        tip.style.top = (ev.clientY - 48) + 'px';
+      });
+      col.addEventListener('mouseleave', () => {
+        col.setAttribute('fill', 'transparent');
+        tip.style.display = 'none';
+      });
+    });
   }
 
   const SPAIN_RETAILERS_BENCHMARK = [
