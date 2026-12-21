@@ -4318,7 +4318,7 @@ if (typeof window !== 'undefined') {
                 '<span style="font-size: 8px; background: #e2e8f0; color: #475569; padding: 2px 6px; border-radius: 4px; font-weight: 700;">RED GENERAL</span>' +
               '</div>' +
               '<div style="font-size: 12px; font-weight: 900; color: #1e293b;">Compensación Simplificada en Factura</div>' +
-              '<div style="font-size: 19px; font-weight: 900; color: #64748b; margin: 3px 0;">0,05 €/kWh <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8;">(precio medio pool)</span></div>' +
+              '<div style="font-size: 19px; font-weight: 900; color: #64748b; margin: 3px 0;">' + (typeof cel.precioPool === 'number' ? cel.precioPool : 0.05).toFixed(3).replace('.', ',') + ' €/kWh <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8;">(compensación mercado)</span></div>' +
               '<div style="font-size: 9.5px; color: #475569; line-height: 1.35; margin-top: 3px;">' +
                 'Ingreso anual estimado: <b>~' + cel.ingresoPoolAnual.toLocaleString('es-ES') + ' €/año</b>.' +
               '</div>' +
@@ -4329,7 +4329,7 @@ if (typeof window !== 'undefined') {
           '</div>' +
 
           '<div class="tech-card cel-card" style="border: 2px solid ' + pal.primary + '; border-radius: 8px; padding: 16px 18px; background: #ffffff; box-shadow: 0 4px 14px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between; position: relative;">' +
-            '<div style="position: absolute; top: -9px; right: 12px; background: ' + pal.primary + '; color: #fff; font-size: 8px; font-weight: 900; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px;">¡+120% MÁS RENTABLE!</div>' +
+            '<div style="position: absolute; top: -9px; right: 12px; background: ' + pal.primary + '; color: #fff; font-size: 8px; font-weight: 900; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.5px;">' + (cel.ingresoPoolAnual > 0 && cel.ingresoCELAnual > cel.ingresoPoolAnual ? ('¡+' + Math.round(((cel.ingresoCELAnual - cel.ingresoPoolAnual) / cel.ingresoPoolAnual) * 100) + '% MÁS RENTABLE!') : 'OPCIÓN CEL P2P') + '</div>' +
             '<div>' +
               '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">' +
                 '<span style="font-size: 8.5px; font-weight: 800; color: ' + pal.dark + '; text-transform: uppercase;">MARCO REGULATORIO RDL 7/2026</span>' +
