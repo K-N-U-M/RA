@@ -263,8 +263,10 @@
   };
 
   if (typeof document !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => { refresh(false); });
+    } else {
       refresh(false);
-    });
+    }
   }
 })(typeof window !== 'undefined' ? window : globalThis);
