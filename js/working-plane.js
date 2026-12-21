@@ -6791,10 +6791,10 @@ function wpSetPolyStructure(polyIdx, val) {
   WP.selectedPolyIdx = polyIdx;
 
   const isTri30 = (val === 'triangles_30');
-  const isTri15EW = (val === 'triangles_15_ew');
+  const isTri15EW = (val === 'triangles_15_ew' || val === 'pergola_ew');
   const isTriCustom = (val === 'triangles_custom');
   const isTri = isTri30 || isTri15EW || isTriCustom || val.includes('triangle');
-  const isPergola = (val === 'pergola');
+  const isPergola = (val === 'pergola' || val === 'pergola_ew');
   const isBallastBlocks = (val === 'ballast_blocks');
   const isCoplanar = !isTri && !isPergola && !isBallastBlocks;
 
@@ -9224,7 +9224,7 @@ function _wpResolveRowPitchMetrics(poly) {
   const isPergola = (stType === 'pergola' || !!(poly.estructura && poly.estructura.tipo === 'pergola'));
   const pergSubtype = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
   const isContinuousCanopy = isPergola && (pergSubtype !== 'spaced_rows');
-  const isEastWest = !!(pInfo && pInfo.isEastWest) || (stType === 'triangles_15_ew' || stType === 'east_west' || !!(poly.estructura && poly.estructura.subtype === 'east_west'));
+  const isEastWest = !!(pInfo && pInfo.isEastWest) || (stType === 'triangles_15_ew' || stType === 'pergola_ew' || stType === 'east_west' || !!(poly.estructura && poly.estructura.subtype === 'east_west'));
 
   const hasLayouts = !!(pInfo && Array.isArray(pInfo.layouts) && pInfo.layouts.length > 0);
   const isCoplanar = hasLayouts

@@ -425,6 +425,7 @@
       'coplanar_chapa': 'Coplanar Chapa',
       'triangles_30': 'Triángulos 30º',
       'triangles_15_ew': 'Estructura 15º E-O',
+      'pergola_ew': 'Pérgola + E-O',
       'triangles_custom': 'Triángulos Adaptables',
       'pergola': 'Pérgola Elevada'
     };

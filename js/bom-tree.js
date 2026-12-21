@@ -248,6 +248,7 @@
           'ballast_blocks': 0.5,
           'triangles_30': 6.5,
           'triangles_15_ew': 7.0,
+          'pergola_ew': 18.0,
           'triangles_custom': 6.5,
           'pergola': 12.0
         };

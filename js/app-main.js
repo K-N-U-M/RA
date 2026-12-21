@@ -3716,7 +3716,7 @@ function evaluateModuleLayouts(roof, module, cfg) {
 
   const isOptimal = (cfg.arrangementMode === 'solar_optimal' || cfg.moduleTiltDeg === 'optimal');
   const isCoplanar = (cfg.arrangementMode === 'coplanar' || cfg.moduleTiltDeg === 'coplanar' || cfg.moduleTiltDeg === 'auto');
-  const isEastWest = !isOptimal && (cfg.moduleAzimuthSur === "east_west" || cfg.structureType === "east_west" || cfg.structureType === "triangles_15_ew" || (cfg.estructura && cfg.estructura.subtype === "east_west"));
+  const isEastWest = !isOptimal && (cfg.moduleAzimuthSur === "east_west" || cfg.structureType === "east_west" || cfg.structureType === "triangles_15_ew" || cfg.structureType === "pergola_ew" || (cfg.estructura && cfg.estructura.subtype === "east_west"));
 
   let moduleTiltDeg;
   let moduleAzN;
@@ -5987,7 +5987,7 @@ function computeSinglePolylineRoofInfo(ptsIn, polyOpts) {
     rowPitch: best ? best.rowPitch : 0,
     autoRowPitch: best ? (best.autoRowPitch || best.rowPitch || 0) : 0,
     autoClearSpacingM: best ? (typeof best.autoClearSpacingM === 'number' ? best.autoClearSpacingM : (best.gapBetweenRowsM || 0)) : 0,
-    isEastWest: best ? !!best.isEastWest : (opts.structureType === 'triangles_15_ew' || opts.structureType === 'east_west' || !!(opts.estructura && opts.estructura.subtype === 'east_west')),
+    isEastWest: best ? !!best.isEastWest : (opts.structureType === 'triangles_15_ew' || opts.structureType === 'pergola_ew' || opts.structureType === 'east_west' || !!(opts.estructura && opts.estructura.subtype === 'east_west')),
     colPitch: best ? best.colPitch : 0,
     footprintA: best ? best.footprintA : 0,
     gapBetweenRowsM: best ? best.gapBetweenRowsM : 0,
