@@ -4003,7 +4003,13 @@ if (typeof window !== 'undefined') {
       excKWh = Math.round(genKWh * 0.35); // Estimación canónica de vertido estacional
     }
 
-    var precioPool = 0.05; // Pool Mayorista / compensación de mercado de referencia
+    var _cfgSurplus = (typeof window !== 'undefined' && window.solarProjectConfig && typeof window.solarProjectConfig.customSurplusPriceEur === 'number' && window.solarProjectConfig.customSurplusPriceEur > 0)
+      ? window.solarProjectConfig.customSurplusPriceEur
+      : null;
+    var _reeSpot = (typeof window !== 'undefined' && window.RAReeLivePrices && window.RAReeLivePrices.lastData && typeof window.RAReeLivePrices.lastData.spotEurKwh === 'number' && window.RAReeLivePrices.lastData.spotEurKwh > 0)
+      ? window.RAReeLivePrices.lastData.spotEurKwh
+      : null;
+    var precioPool = _cfgSurplus != null ? _cfgSurplus : (_reeSpot != null ? _reeSpot : 0.05); // Fuente única de verdad: mercado real Paso 3 (REE Spot)
     var precioCEL = (typeof customCelPrice === 'number' && customCelPrice > 0) ? customCelPrice : 0.11; // €/kWh Venta local P2P CEL
 
     var ingresoPoolAnual = Math.round(excKWh * precioPool);
