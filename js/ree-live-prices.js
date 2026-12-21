@@ -83,17 +83,22 @@
     const box = document.getElementById('ra-ree-live-prices-box');
     if (!box) return;
 
+    box.style.background = '#f8fafc';
+    box.style.border = '1px solid #cbd5e1';
+    box.style.borderRadius = '6px';
+    box.style.padding = '7px 8px';
+
     if (errMsg) {
       box.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;color:#94a3b8;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;color:#64748b;">
           <span>⚡ Mercado REE: no disponible ahora</span>
-          <button type="button" onclick="window.RAReeLivePrices.refresh(true)" style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;border-radius:4px;padding:2px 6px;font-size:9px;font-weight:700;cursor:pointer;">Reintentar</button>
+          <button type="button" onclick="window.RAReeLivePrices.refresh(true)" style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;border-radius:4px;padding:2px 6px;font-size:9px;font-weight:700;cursor:pointer;">Reintentar</button>
         </div>`;
       return;
     }
 
     if (!data || (data.spotEurKwh == null && data.pvpcEurKwh == null)) {
-      box.innerHTML = `<div style="font-size:9.5px;color:#94a3b8;">Consultando precios oficiales de Red Eléctrica (REE)...</div>`;
+      box.innerHTML = `<div style="font-size:9.5px;color:#64748b;">Consultando precios oficiales de Red Eléctrica (REE)...</div>`;
       return;
     }
 
@@ -105,16 +110,21 @@
     const isApplied = appliedVal != null && data.spotEurKwh != null && Math.abs(appliedVal - data.spotEurKwh) < 0.0005;
 
     box.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-        <div style="font-size:9.5px;line-height:1.35;color:#cbd5e1;">
-          <span style="color:#38bdf8;font-weight:800;">⚡ REE Hoy (${data.date}):</span>
-          <span>Excedentes PVPC/Spot <b style="color:#34d399;">${spotStr}</b></span>
-          <span style="color:#64748b;"> · </span>
-          <span>PVPC <b style="color:#fbbf24;">${pvpcStr}</b></span>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+        <span style="font-size:9px;font-weight:800;color:#0369a1;text-transform:uppercase;">⚡ Mercado Hoy · REE (${data.date})</span>
+        <button type="button" onclick="window.RAReeLivePrices.refresh(true)" title="Actualizar precios REE" style="background:#e2e8f0;border:none;color:#334155;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700;cursor:pointer;">↻</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:5px;padding:5px 6px;">
+          <div style="font-size:8px;color:#64748b;font-weight:700;text-transform:uppercase;">Compra PVPC</div>
+          <div style="font-size:11px;font-weight:900;color:#b45309;margin-top:1px;">${pvpcStr}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:4px;">
-          ${data.spotEurKwh != null ? `<button type="button" onclick="window.RAReeLivePrices.applySpotPrice()" style="background:${isApplied ? '#059669' : 'rgba(16,185,129,0.16)'};border:1px solid ${isApplied ? '#059669' : 'rgba(16,185,129,0.45)'};color:${isApplied ? '#fff' : '#34d399'};border-radius:4px;padding:2px 7px;font-size:9px;font-weight:800;cursor:pointer;">${isApplied ? '✓ Aplicado' : 'Aplicar'}</button>` : ''}
-          <button type="button" onclick="window.RAReeLivePrices.refresh(true)" title="Actualizar precios REE" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;border-radius:4px;padding:2px 6px;font-size:9px;cursor:pointer;">↻</button>
+        <div style="background:#ffffff;border:1px solid #bbf7d0;border-radius:5px;padding:5px 6px;display:flex;align-items:center;justify-content:space-between;gap:4px;">
+          <div>
+            <div style="font-size:8px;color:#047857;font-weight:700;text-transform:uppercase;">Excedente Spot</div>
+            <div style="font-size:11px;font-weight:900;color:#059669;margin-top:1px;">${spotStr}</div>
+          </div>
+          ${data.spotEurKwh != null ? `<button type="button" onclick="window.RAReeLivePrices.applySpotPrice()" style="background:${isApplied ? '#059669' : '#ecfdf5'};border:1px solid #10b981;color:${isApplied ? '#fff' : '#047857'};border-radius:4px;padding:2px 6px;font-size:8.5px;font-weight:800;cursor:pointer;">${isApplied ? '✓' : 'Aplicar'}</button>` : ''}
         </div>
       </div>`;
   }
@@ -136,6 +146,8 @@
     if (!data || data.spotEurKwh == null) return;
     if (!global.solarProjectConfig) global.solarProjectConfig = {};
     global.solarProjectConfig.customSurplusPriceEur = data.spotEurKwh;
+    const inp = document.getElementById('step3-bill-surplus-price');
+    if (inp) inp.value = data.spotEurKwh.toFixed(3);
     renderWidget(data, null);
     if (typeof global.recalculateFinancials === 'function') {
       try { global.recalculateFinancials(); } catch (e) {}

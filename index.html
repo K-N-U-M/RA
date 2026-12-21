@@ -1667,7 +1667,7 @@ window.RA_App = window.RA_App || {};
                   <!-- Precio Medio Energía -->
                   <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:5px;padding:5px 6px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
-                      <label style="font-size:8.5px;color:#94A3B8;display:block;text-transform:uppercase;font-weight:700;">Precio Red:</label>
+                      <label style="font-size:8.5px;color:#94A3B8;display:block;text-transform:uppercase;font-weight:700;">Energía (Compra):</label>
                       <button type="button" onclick="wpFetchOfficialReePrice()" title="Obtener precio medio oficial PVPC de Red Eléctrica de España (REE)" style="background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.35);border-radius:3px;color:#38BDF8;font-size:8px;font-weight:bold;padding:1px 4px;cursor:pointer;display:flex;align-items:center;gap:3px;">
                         <i data-lucide="refresh-cw" class="icon-sm" id="step3-ree-refresh-icon" style="width:10px;height:10px;"></i> REE
                       </button>
@@ -1676,6 +1676,16 @@ window.RA_App = window.RA_App || {};
                       <input type="number" id="step3-bill-price-kwh" min="0.05" max="1.50" step="0.005" value="0.18" oninput="wpSyncStep3BillParams()" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.15);border-radius:4px;color:#FBBF24;font-size:10.5px;font-weight:700;padding:2px 5px;text-align:right;outline:none;">
                       <span style="font-size:9px;color:#FBBF24;white-space:nowrap;">€/kWh</span>
                     </div>
+                  </div>
+                </div>
+
+                <!-- Precio Excedente Pagado (separado del precio de compra) -->
+                <div style="margin-top:5px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);border-radius:5px;padding:5px 6px;display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <label for="step3-bill-surplus-price" style="font-size:8.5px;color:#047857;text-transform:uppercase;font-weight:800;white-space:nowrap;">Excedente Pagado:</label>
+                  <div style="display:flex;align-items:center;gap:4px;">
+                    <input type="number" id="step3-bill-surplus-price" min="0.01" max="0.50" step="0.005" value="0.07" oninput="if(window.solarProjectConfig){window.solarProjectConfig.customSurplusPriceEur=parseFloat(this.value)||0.07;} if(typeof recalculateFinancials==='function')try{recalculateFinancials();}catch(e){}" style="width:68px;box-sizing:border-box;background:#ffffff;border:1px solid #86efac;border-radius:4px;color:#065f46;font-size:10.5px;font-weight:800;padding:2px 5px;text-align:right;outline:none;">
+                    <span style="font-size:9px;color:#047857;font-weight:700;white-space:nowrap;">€/kWh</span>
+                    <button type="button" onclick="if(window.RAReeLivePrices)window.RAReeLivePrices.applySpotPrice()" title="Aplicar precio medio oficial de excedentes Spot/PVPC de Red Eléctrica (REE)" style="background:#059669;border:none;border-radius:3px;color:#fff;font-size:8px;font-weight:800;padding:2px 5px;cursor:pointer;white-space:nowrap;">REE</button>
                   </div>
                 </div>
 
