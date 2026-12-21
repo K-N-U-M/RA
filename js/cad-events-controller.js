@@ -1629,6 +1629,7 @@
           movedPoly._calcSig = null;
           movedPoly._geometryDirty = false;
         }
+        if (typeof wpRenderActivePlaneGizmo === 'function') wpRenderActivePlaneGizmo();
         if (typeof wpRenderAllPolylines === 'function') wpRenderAllPolylines();
         if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = "";
         // Renderizado incremental inmediato ESTRICTO solo para movedIdx (0 ms debounce, sin tocar otros faldones)

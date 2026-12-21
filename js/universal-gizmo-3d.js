@@ -1222,7 +1222,7 @@ function checkUniversalGizmoHit(mx, my) {
   }
 
   // B. Centroide (Arrastre Libre 3D)
-  if (distCenter <= 20 * s.scale) {
+  if (distCenter <= 14 * s.scale) {
     return 'center-drag';
   }
 
@@ -1265,32 +1265,27 @@ function checkUniversalGizmoHit(mx, my) {
     return null;
   }
 
-  // D. MODO TRASLACIÓN: Hit testing de flechas U, V, Z
-  // Eje U
-  const duX = s.pU.x - s.ox, duY = s.pU.y - s.oy;
-  const lenU = Math.sqrt(duX * duX + duY * duY);
-  if (lenU > 1) {
-    const projU = (dx * duX + dy * duY) / lenU;
-    const perpU = Math.abs(-dx * duY + dy * duX) / lenU;
-    if (projU >= 0 && projU <= lenU + 12 && perpU <= 14 * s.scale) return 'u-axis';
+  // D. MODO TRASLACIÓN: Hit testing de flechas U, V, Z (gana el eje más cercano al cursor)
+  const axisCandidates = [];
+  function testAxisHit(pTip, name) {
+    if (!pTip) return;
+    const ax = pTip.x - s.ox, ay = pTip.y - s.oy;
+    const len = Math.sqrt(ax * ax + ay * ay);
+    if (len > 1) {
+      const proj = (dx * ax + dy * ay) / len;
+      const perp = Math.abs(-dx * ay + dy * ax) / len;
+      if (proj >= 8 * s.scale && proj <= len + 14 && perp <= 14 * s.scale) {
+        axisCandidates.push({ name, perp });
+      }
+    }
   }
+  testAxisHit(s.pZ, 'z-axis');
+  testAxisHit(s.pU, 'u-axis');
+  testAxisHit(s.pV, 'v-axis');
 
-  // Eje V
-  const dvX = s.pV.x - s.ox, dvY = s.pV.y - s.oy;
-  const lenV = Math.sqrt(dvX * dvX + dvY * dvY);
-  if (lenV > 1) {
-    const projV = (dx * dvX + dy * dvY) / lenV;
-    const perpV = Math.abs(-dx * dvY + dy * dvX) / lenV;
-    if (projV >= 0 && projV <= lenV + 12 && perpV <= 14 * s.scale) return 'v-axis';
-  }
-
-  // Eje Z (Libre)
-  const dzX = s.pZ.x - s.ox, dzY = s.pZ.y - s.oy;
-  const lenZ = Math.sqrt(dzX * dzX + dzY * dzY);
-  if (lenZ > 1) {
-    const projZ = (dx * dzX + dy * dzY) / lenZ;
-    const perpZ = Math.abs(-dx * dzY + dy * dzX) / lenZ;
-    if (projZ >= 0 && projZ <= lenZ + 12 && perpZ <= 14 * s.scale) return 'z-axis';
+  if (axisCandidates.length > 0) {
+    axisCandidates.sort((a, b) => a.perp - b.perp);
+    return axisCandidates[0].name;
   }
 
   return null;
@@ -1992,8 +1987,9 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
     } else if (target.type === 'polyline' && target.rawObj) {
       const poly = target.rawObj;
       let delta = Cesium.Cartesian3.subtract(newPos, target.pos, new Cesium.Cartesian3());
-      // Bloqueo coplanar estricto: eliminar cualquier componente perpendicular al plano de trabajo
-      if (target.wp && target.wp.normal) {
+      const isZDrag = (universalGizmoState.mode === 'z-axis');
+      // Bloqueo coplanar estricto solo en traslación U/V/libre; en z-axis permitimos desplazamiento vertical
+      if (!isZDrag && target.wp && target.wp.normal) {
         const perp = Cesium.Cartesian3.dot(delta, target.wp.normal);
         delta = Cesium.Cartesian3.subtract(
           delta,
@@ -2006,6 +2002,35 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
       if (Array.isArray(poly.points)) {
         poly.points = poly.points.map(pt => Cesium.Cartesian3.add(pt, delta, new Cesium.Cartesian3()));
         poly._geometryDirty = true;
+      }
+      if (isZDrag && typeof poly.planeIdx === 'number' && typeof WP !== 'undefined' && WP && Array.isArray(WP.planes) && WP.planes[poly.planeIdx]) {
+        const plParent = WP.planes[poly.planeIdx];
+        if (Array.isArray(plParent.pts3D)) {
+          plParent.pts3D = plParent.pts3D.map(pt => Cesium.Cartesian3.add(pt, delta, new Cesium.Cartesian3()));
+        }
+        if (plParent.origin) {
+          plParent.origin = Cesium.Cartesian3.add(plParent.origin, delta, new Cesium.Cartesian3());
+        }
+        if (poly.planeIdx === WP.activePlaneIdx && WP.ents && Array.isArray(WP.ents.activePlaneMarker)) {
+          WP.ents.activePlaneMarker.forEach(ent => {
+            if (!ent) return;
+            try {
+              const eid = typeof ent.id === 'string' ? ent.id : '';
+              if (eid === 'wp_active_plane_border' && ent.polyline && Array.isArray(plParent.pts3D) && plParent.pts3D.length >= 3) {
+                ent.polyline.positions = [...plParent.pts3D, plParent.pts3D[0]];
+              } else if (eid === 'wp_active_plane_mesh' && ent.polygon && Array.isArray(plParent.pts3D) && plParent.pts3D.length >= 3) {
+                ent.polygon.hierarchy = new Cesium.PolygonHierarchy(plParent.pts3D);
+              } else if (eid.startsWith('wp_active_plane_vtx_')) {
+                const vIdx = parseInt(eid.split('_').pop(), 10);
+                if (!isNaN(vIdx) && plParent.pts3D && plParent.pts3D[vIdx]) {
+                  ent.position = plParent.pts3D[vIdx];
+                }
+              } else if ((eid === 'wp_active_plane_origin_dot' || ent.label) && plParent.origin) {
+                ent.position = plParent.origin;
+              }
+            } catch (_) {}
+          });
+        }
       }
       if (Array.isArray(poly.deletedPanels) && poly.deletedPanels.length > 0) {
         poly.deletedPanels = poly.deletedPanels.map(dp => ({
