@@ -9483,18 +9483,18 @@ window.wpSetProposalYieldMode = function(mode) {
   if (btnSim) {
     const active = (next === 'simulated');
     btnSim.classList.toggle('active', active);
-    btnSim.style.background = active ? 'rgba(56,189,248,0.2)' : 'transparent';
-    btnSim.style.borderColor = active ? '#38BDF8' : 'transparent';
-    btnSim.style.color = active ? '#38BDF8' : '#94a3b8';
-    btnSim.style.fontWeight = active ? '800' : '700';
+    btnSim.style.setProperty('background', active ? 'rgba(16,185,129,0.16)' : 'transparent', 'important');
+    btnSim.style.setProperty('border-color', active ? '#10b981' : 'transparent', 'important');
+    btnSim.style.setProperty('color', active ? '#059669' : '#382a21', 'important');
+    btnSim.style.fontWeight = active ? '900' : '700';
   }
   if (btnTheo) {
     const active = (next === 'theoretical');
     btnTheo.classList.toggle('active', active);
-    btnTheo.style.background = active ? 'rgba(245,158,11,0.22)' : 'transparent';
-    btnTheo.style.borderColor = active ? '#F59E0B' : 'transparent';
-    btnTheo.style.color = active ? '#FBBF24' : '#94a3b8';
-    btnTheo.style.fontWeight = active ? '800' : '700';
+    btnTheo.style.setProperty('background', active ? 'rgba(16,185,129,0.16)' : 'transparent', 'important');
+    btnTheo.style.setProperty('border-color', active ? '#10b981' : 'transparent', 'important');
+    btnTheo.style.setProperty('color', active ? '#059669' : '#382a21', 'important');
+    btnTheo.style.fontWeight = active ? '900' : '700';
   }
   if (typeof renderStep5ExecutiveSummary === 'function') {
     try { renderStep5ExecutiveSummary(); } catch (_) {}
