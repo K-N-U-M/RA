@@ -4003,9 +4003,7 @@ if (typeof window !== 'undefined') {
       excKWh = Math.round(genKWh * 0.35); // Estimación canónica de vertido estacional
     }
 
-    var precioPool = (m && typeof m.precioCompensacionEUR === 'number' && m.precioCompensacionEUR > 0)
-      ? m.precioCompensacionEUR
-      : 0.05; // Alineado con compensación / pool del motor financiero
+    var precioPool = 0.05; // Pool Mayorista / compensación de mercado de referencia
     var precioCEL = (typeof customCelPrice === 'number' && customCelPrice > 0) ? customCelPrice : 0.11; // €/kWh Venta local P2P CEL
 
     var ingresoPoolAnual = Math.round(excKWh * precioPool);
