@@ -125,6 +125,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
         <span style="font-size:9px;font-weight:800;color:#0369a1;text-transform:uppercase;">⚡ Mercado Hoy · REE (${data.date})</span>
         <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" onclick="window.RAReeLivePrices.openRetailersModal()" title="Ver estudio de precios medios de comercializadoras en España" style="background:#fef3c7;border:1px solid #fcd34d;color:#b45309;border-radius:4px;padding:1px 6px;font-size:8.5px;font-weight:800;cursor:pointer;">🏢 Media ES</button>
           <button type="button" onclick="window.RAReeLivePrices.open24hModal()" title="Ver curva horaria de precios últimas 24h" style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;border-radius:4px;padding:1px 6px;font-size:8.5px;font-weight:800;cursor:pointer;">📊 24h</button>
           <button type="button" onclick="window.RAReeLivePrices.refresh(true)" title="Actualizar precios REE" style="background:#e2e8f0;border:none;color:#334155;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700;cursor:pointer;">↻</button>
         </div>
@@ -254,12 +255,96 @@
     document.body.appendChild(modal);
   }
 
+  const SPAIN_RETAILERS_BENCHMARK = [
+    { name: 'Endesa', plan: 'Tarifa Endesa Solar', price: 0.076, note: 'Compensación + batería virtual' },
+    { name: 'Iberdrola', plan: 'Smart Solar', price: 0.075, note: 'Rango habitual 0,06–0,09 €/kWh' },
+    { name: 'Naturgy', plan: 'Tarifa Solar / Monedero', price: 0.060, note: 'Revisable mensualmente' },
+    { name: 'Repsol', plan: 'Tarifa Solar / Batería Virtual', price: 0.060, note: 'Precio fijo en factura / Vivit' },
+    { name: 'TotalEnergies', plan: 'Pulse Solar', price: 0.070, note: 'Rango habitual 0,06–0,08 €/kWh' },
+    { name: 'Octopus Energy', plan: 'Octopus Solar', price: 0.100, note: 'Rango habitual 0,08–0,12 €/kWh' },
+    { name: 'Holaluz', plan: 'Holaluz Solar', price: 0.085, note: 'Rango habitual 0,07–0,10 €/kWh' }
+  ];
+
+  function applyCustomSurplusPrice(val, label) {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return;
+    if (!global.solarProjectConfig) global.solarProjectConfig = {};
+    global.solarProjectConfig.customSurplusPriceEur = Number(num.toFixed(4));
+    const inp = document.getElementById('step3-bill-surplus-price');
+    if (inp) inp.value = num.toFixed(3);
+    if (global.RAReeLivePrices && global.RAReeLivePrices.lastData) {
+      renderWidget(global.RAReeLivePrices.lastData, null);
+    }
+    if (typeof global.recalculateFinancials === 'function') {
+      try { global.recalculateFinancials(); } catch (e) {}
+    }
+    if (typeof global.showStatus === 'function') {
+      global.showStatus(`🏢 Excedente aplicado (${label || 'Mercado ES'}): ${num.toFixed(3).replace('.', ',')} €/kWh`, 3000);
+    }
+  }
+
+  function openRetailersModal() {
+    let modal = document.getElementById('ra-ree-retailers-modal');
+    if (modal) modal.remove();
+
+    const avg = SPAIN_RETAILERS_BENCHMARK.reduce((a, b) => a + b.price, 0) / SPAIN_RETAILERS_BENCHMARK.length;
+    const avgStr = avg.toFixed(3).replace('.', ',');
+
+    const rowsHtml = SPAIN_RETAILERS_BENCHMARK.map(r => `
+      <tr style="border-bottom:1px solid #e2e8f0;">
+        <td style="padding:6px 8px;font-weight:800;color:#0f172a;">${r.name}</td>
+        <td style="padding:6px 8px;color:#475569;">${r.plan}</td>
+        <td style="padding:6px 8px;text-align:right;font-weight:900;color:#059669;">${r.price.toFixed(3).replace('.', ',')} €/kWh</td>
+        <td style="padding:6px 8px;color:#64748b;font-size:9.5px;">${r.note}</td>
+        <td style="padding:6px 8px;text-align:right;">
+          <button type="button" onclick="window.RAReeLivePrices.applyCustomSurplusPrice(${r.price}, '${r.name}');document.getElementById('ra-ree-retailers-modal').remove();" style="background:#ecfdf5;border:1px solid #10b981;color:#047857;border-radius:4px;padding:2px 7px;font-size:9px;font-weight:800;cursor:pointer;">Usar</button>
+        </td>
+      </tr>`).join('');
+
+    modal = document.createElement('div');
+    modal.id = 'ra-ree-retailers-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+    modal.innerHTML = `
+      <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;max-width:660px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(15,23,42,0.28);font-family:Inter,system-ui,sans-serif;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">
+          <div>
+            <div style="font-size:13px;font-weight:900;color:#0f172a;">🏢 Estudio Comercializadoras España · Compensación Excedentes</div>
+            <div style="font-size:10.5px;color:#64748b;">Referencia mercado libre 2026 (RD 244/2019 · topado al término de energía mensual)</div>
+          </div>
+          <button type="button" onclick="document.getElementById('ra-ree-retailers-modal').remove()" style="background:#f1f5f9;border:none;border-radius:6px;width:28px;height:28px;font-size:14px;font-weight:800;color:#475569;cursor:pointer;">✕</button>
+        </div>
+        <div style="background:#ecfdf5;border:1px solid #86efac;border-radius:8px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:9px;font-weight:800;color:#047857;text-transform:uppercase;">Media Nacional Comercializadoras</div>
+            <div style="font-size:16px;font-weight:900;color:#065f46;">${avgStr} €/kWh</div>
+          </div>
+          <button type="button" onclick="window.RAReeLivePrices.applyCustomSurplusPrice(${avg.toFixed(4)}, 'Media España');document.getElementById('ra-ree-retailers-modal').remove();" style="background:#059669;border:none;color:#fff;border-radius:6px;padding:6px 12px;font-size:10.5px;font-weight:800;cursor:pointer;">✓ Aplicar Media (${avgStr} €/kWh)</button>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+          <thead>
+            <tr style="background:#f8fafc;border-bottom:1px solid #cbd5e1;text-align:left;color:#475569;font-size:9.5px;text-transform:uppercase;">
+              <th style="padding:6px 8px;">Comercializadora</th>
+              <th style="padding:6px 8px;">Tarifa</th>
+              <th style="padding:6px 8px;text-align:right;">Excedente</th>
+              <th style="padding:6px 8px;">Observaciones</th>
+              <th style="padding:6px 8px;"></th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>`;
+    document.body.appendChild(modal);
+  }
+
   global.RAReeLivePrices = {
     lastData: null,
     fetchLivePrices,
     refresh,
     applySpotPrice,
-    open24hModal
+    applyCustomSurplusPrice,
+    open24hModal,
+    openRetailersModal
   };
 
   if (typeof document !== 'undefined') {
