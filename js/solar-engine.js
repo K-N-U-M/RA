@@ -974,12 +974,12 @@ function wpSyncCesiumSun(solarPos) {
                 sc.shadowMap.numberOfCascades = 2;
                 if (sc.shadowMap._primitiveBias) {
                   sc.shadowMap._primitiveBias.polygonOffset = true;
-                  sc.shadowMap._primitiveBias.polygonOffsetFactor = 1.1;
-                  sc.shadowMap._primitiveBias.polygonOffsetUnits = 3.2;
+                  sc.shadowMap._primitiveBias.polygonOffsetFactor = 0.35;
+                  sc.shadowMap._primitiveBias.polygonOffsetUnits = 0.8;
                   sc.shadowMap._primitiveBias.normalOffset = true;
-                  sc.shadowMap._primitiveBias.normalOffsetScale = 0.25;
+                  sc.shadowMap._primitiveBias.normalOffsetScale = 0.05;
                   sc.shadowMap._primitiveBias.normalShading = false;
-                  sc.shadowMap._primitiveBias.depthBias = Math.max(0.00025, 0.08 / shadowRadius);
+                  sc.shadowMap._primitiveBias.depthBias = Math.max(0.00002, 0.08 / shadowRadius);
                 }
               }
             }

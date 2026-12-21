@@ -115,23 +115,23 @@
 
     // Cálculo de depthBias combinado con polygonOffset hardware para evitar auto-oclusión
     // en ángulos rasantes al orbitar sobre Google 3D Tiles y terreno
-    var depthBias = Math.max(0.00025, Math.min(0.005, biasMeters / Math.max(200.0, radiusMeters)));
+    var depthBias = Math.max(0.00002, Math.min(0.005, biasMeters / Math.max(200.0, radiusMeters)));
 
     if (shadowMap._primitiveBias) {
       shadowMap._primitiveBias.polygonOffset = true;
-      shadowMap._primitiveBias.polygonOffsetFactor = 1.1;
-      shadowMap._primitiveBias.polygonOffsetUnits = 3.2;
+      shadowMap._primitiveBias.polygonOffsetFactor = 0.35;
+      shadowMap._primitiveBias.polygonOffsetUnits = 0.8;
       shadowMap._primitiveBias.normalOffset = true;
-      shadowMap._primitiveBias.normalOffsetScale = 0.25;
+      shadowMap._primitiveBias.normalOffsetScale = 0.05;
       shadowMap._primitiveBias.normalShading = false;
       shadowMap._primitiveBias.depthBias = depthBias;
     }
     if (shadowMap._terrainBias) {
       shadowMap._terrainBias.polygonOffset = true;
-      shadowMap._terrainBias.polygonOffsetFactor = 1.1;
-      shadowMap._terrainBias.polygonOffsetUnits = 3.2;
+      shadowMap._terrainBias.polygonOffsetFactor = 0.35;
+      shadowMap._terrainBias.polygonOffsetUnits = 0.8;
       shadowMap._terrainBias.normalOffset = true;
-      shadowMap._terrainBias.normalOffsetScale = 0.35;
+      shadowMap._terrainBias.normalOffsetScale = 0.08;
       shadowMap._terrainBias.normalShading = false;
       shadowMap._terrainBias.depthBias = depthBias * 1.15;
     }

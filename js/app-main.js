@@ -526,22 +526,22 @@ function wpConfigureShadowMap(sm) {
       if (viewer.scene) viewer.scene.requestRender();
     });
   }
-  const depthBias = Math.max(0.00025, Math.min(0.005, (window.wpShadowBiasMeters || 0.08) / userCfgRadius));
+  const depthBias = Math.max(0.00002, Math.min(0.005, (window.wpShadowBiasMeters || 0.08) / userCfgRadius));
   if (sm._primitiveBias) {
     sm._primitiveBias.polygonOffset = true;
-    sm._primitiveBias.polygonOffsetFactor = 1.1;
-    sm._primitiveBias.polygonOffsetUnits = 3.2;
+    sm._primitiveBias.polygonOffsetFactor = 0.35;
+    sm._primitiveBias.polygonOffsetUnits = 0.8;
     sm._primitiveBias.normalOffset = true;
-    sm._primitiveBias.normalOffsetScale = 0.25;
+    sm._primitiveBias.normalOffsetScale = 0.05;
     sm._primitiveBias.normalShading = false;
     sm._primitiveBias.depthBias = depthBias;
   }
   if (sm._terrainBias) {
     sm._terrainBias.polygonOffset = true;
-    sm._terrainBias.polygonOffsetFactor = 1.1;
-    sm._terrainBias.polygonOffsetUnits = 3.2;
+    sm._terrainBias.polygonOffsetFactor = 0.35;
+    sm._terrainBias.polygonOffsetUnits = 0.8;
     sm._terrainBias.normalOffset = true;
-    sm._terrainBias.normalOffsetScale = 0.35;
+    sm._terrainBias.normalOffsetScale = 0.08;
     sm._terrainBias.normalShading = false;
     sm._terrainBias.depthBias = depthBias * 1.15;
   }
