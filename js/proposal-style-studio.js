@@ -1922,10 +1922,11 @@
         bindToggle.querySelectorAll('button[data-bind-mode]').forEach(function(btnEl) {
           var m = btnEl.getAttribute('data-bind-mode');
           var active = (m === mode);
-          var accent = (m === 'binding') ? '#059669' : '#e8a204';
-          btnEl.style.background = active ? accent : '#ffffff';
-          btnEl.style.borderColor = active ? accent : '#cbd5e1';
-          btnEl.style.color = active ? '#ffffff' : '#382a21';
+          btnEl.classList.toggle('active', active);
+          btnEl.style.setProperty('background', active ? 'rgba(16,185,129,0.16)' : 'transparent', 'important');
+          btnEl.style.setProperty('border-color', active ? '#10b981' : 'transparent', 'important');
+          btnEl.style.setProperty('color', active ? '#059669' : '#382a21', 'important');
+          btnEl.style.fontWeight = active ? '900' : '700';
         });
         if (bindHint) {
           bindHint.textContent = (mode === 'binding')

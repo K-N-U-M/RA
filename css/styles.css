@@ -3165,23 +3165,25 @@ div[id$="-modal"] {
 
 
 /* Step 5.2 segmented toggle buttons: green text on active button */
-body #step5-fmt-landscape.active,
-body #step5-fmt-portrait.active,
-body #step5-yield-simulated.active,
-body #step5-yield-theoretical.active,
-body #step5-loan-5y.active,
-body #step5-loan-10y.active {
-  background: rgba(16, 185, 129, 0.14) !important;
-  border-color: #10b981 !important;
+html body #step5-fmt-landscape.active,
+html body #step5-fmt-portrait.active,
+html body #step5-yield-simulated.active,
+html body #step5-yield-theoretical.active,
+html body #step5-loan-5y.active,
+html body #step5-loan-10y.active,
+html body #step5-offer-binding-toggle button.active {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid #10b981 !important;
   color: #059669 !important;
   font-weight: 900 !important;
   box-shadow: 0 1px 4px rgba(16, 185, 129, 0.25) !important;
 }
-body #step5-fmt-landscape.active *,
-body #step5-fmt-portrait.active *,
-body #step5-yield-simulated.active *,
-body #step5-yield-theoretical.active *,
-body #step5-loan-5y.active *,
-body #step5-loan-10y.active * {
+html body #step5-fmt-landscape.active *,
+html body #step5-fmt-portrait.active *,
+html body #step5-yield-simulated.active *,
+html body #step5-yield-theoretical.active *,
+html body #step5-loan-5y.active *,
+html body #step5-loan-10y.active *,
+html body #step5-offer-binding-toggle button.active * {
   color: #059669 !important;
 }
