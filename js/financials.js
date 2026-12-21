@@ -2435,6 +2435,7 @@ function wpOpenPricingReviewModal(onConfirm) {
       else if (addon.id === 'extended_ac') shortName = _mSvg('plug', 11, 'currentColor') + ' Acometida AC >15m (+350€)';
       else if (addon.id === 'phase_upgrade_3f') shortName = _mSvg('bolt', 11, 'currentColor') + ' Cambio a Trifásica 400V (+' + Math.round(price) + '€)' + (_phaseUpgNeeded && !isAct ? ' · Recomendado' : '');
       else if (addon.id === 'cee_irpf_pair') shortName = _mSvg('fileText', 11, 'currentColor') + ' 2× CEE Previo+Post IRPF (+' + Math.round(price) + '€)';
+      else if (addon.id === 'cel_metrics') shortName = _mSvg('chart', 11, 'currentColor') + ' Métricas CEL (+' + Math.round(price) + '€)';
       else if (addon.id === 'bat_protection') shortName = _mSvg('shield', 11, 'currentColor') + ' Rack & Protec. DC (+280€)';
       else if (addon.id === 'roof_sealing') shortName = _mSvg('flask', 11, 'currentColor') + ' Sellado Químico (+160€)';
       else if (addon.id === 'municipal_tax') shortName = _mSvg('landmark', 11, 'currentColor') + ' Suplemento ICIO / Tasas (+450€)';
