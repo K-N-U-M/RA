@@ -6800,12 +6800,21 @@ function wpSetPolyStructure(polyIdx, val) {
 
   if (isPergola) {
     const curH = (poly.estructura && poly.estructura.clearance > 0) ? poly.estructura.clearance : 1.80;
-    const curSub = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
-    poly.estructura = { tipo: 'pergola', clearance: curH, subtype: curSub };
-    poly.pergolaSubtype = curSub;
-    poly.structureType = 'pergola';
-    if (poly.modTilt === undefined || poly.modTilt === null) poly.modTilt = 'auto';
-    if (poly.modAzimuth === undefined) poly.modAzimuth = 'auto';
+    if (val === 'pergola_ew') {
+      poly.estructura = { tipo: 'pergola', clearance: curH, subtype: 'east_west' };
+      poly.pergolaSubtype = 'spaced_rows';
+      poly.structureType = 'pergola_ew';
+      poly.arrangementMode = 'custom';
+      poly.modTilt = 15;
+      poly.modAzimuth = 90;
+    } else {
+      const curSub = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+      poly.estructura = { tipo: 'pergola', clearance: curH, subtype: curSub };
+      poly.pergolaSubtype = curSub;
+      poly.structureType = 'pergola';
+      if (poly.modTilt === undefined || poly.modTilt === null) poly.modTilt = 'auto';
+      if (poly.modAzimuth === undefined) poly.modAzimuth = 'auto';
+    }
   } else if (isBallastBlocks) {
     const curTilt = (typeof poly.modTilt === 'number' && poly.modTilt > 0) ? poly.modTilt : 10;
     poly.estructura = {
@@ -9221,10 +9230,10 @@ let _wpRowPitchDragTimer = null;
 function _wpResolveRowPitchMetrics(poly) {
   const pInfo = (poly && poly.roofInfo) ? poly.roofInfo : null;
   const stType = poly.structureType || (poly.estructura && poly.estructura.tipo);
-  const isPergola = (stType === 'pergola' || !!(poly.estructura && poly.estructura.tipo === 'pergola'));
+  const isPergola = (stType === 'pergola' || stType === 'pergola_ew' || !!(poly.estructura && poly.estructura.tipo === 'pergola'));
   const pergSubtype = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
-  const isContinuousCanopy = isPergola && (pergSubtype !== 'spaced_rows');
   const isEastWest = !!(pInfo && pInfo.isEastWest) || (stType === 'triangles_15_ew' || stType === 'pergola_ew' || stType === 'east_west' || !!(poly.estructura && poly.estructura.subtype === 'east_west'));
+  const isContinuousCanopy = isPergola && !isEastWest && (pergSubtype !== 'spaced_rows');
 
   const hasLayouts = !!(pInfo && Array.isArray(pInfo.layouts) && pInfo.layouts.length > 0);
   const isCoplanar = hasLayouts
