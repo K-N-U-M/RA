@@ -4735,7 +4735,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       </g>
     ` : `<text x="${W/2}" y="${legendY}" text-anchor="middle" font-size="${axisFontSize}" fill="#94a3b8">Producción estimada mensual (kWh/mes)</text>`;
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:100%;">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;width:100%;height:auto;max-width:100%;aspect-ratio:${W}/${H};">
       ${defs}${grid}${bars}${consOverlay}${labels}${stackedVals}${vals}${legendContent}
     </svg>`;
   }
@@ -5205,7 +5205,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       xAxisContent += `<text x="${xx.toFixed(1)}" y="${(H - PAD_B + 13).toFixed(1)}" text-anchor="middle" font-size="${axisFontSize}" fill="#475569" font-weight="600">Año ${y}</text>`;
     }
 
-    const svgChart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:100%;">
+    const svgChart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;width:100%;height:auto;max-width:100%;aspect-ratio:${W}/${H};">
       ${defs}
       ${legendContent}
       ${guidesContent}
