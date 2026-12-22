@@ -2054,6 +2054,17 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
             }
           });
         }
+        if (typeof obstacles !== 'undefined' && Array.isArray(obstacles)) {
+          const movedSet = new Set(Array.isArray(universalGizmoState.movePolyObs) ? universalGizmoState.movePolyObs : []);
+          const fnUpdSibObs = (typeof updateObstacleLiveModelMatrix === 'function')
+            ? updateObstacleLiveModelMatrix
+            : (typeof window !== 'undefined' && typeof window.updateObstacleLiveModelMatrix === 'function' ? window.updateObstacleLiveModelMatrix : null);
+          obstacles.forEach(obs => {
+            if (!obs || !obs.cartesian || movedSet.has(obs) || obs.planeIdx !== poly.planeIdx) return;
+            obs.cartesian = Cesium.Cartesian3.add(obs.cartesian, delta, new Cesium.Cartesian3());
+            if (typeof fnUpdSibObs === 'function') { try { fnUpdSibObs(obs); } catch (_) {} }
+          });
+        }
       }
       if (Array.isArray(poly.deletedPanels) && poly.deletedPanels.length > 0) {
         poly.deletedPanels = poly.deletedPanels.map(dp => ({

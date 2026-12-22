@@ -344,6 +344,7 @@ function raExportProjectData() {
       includeNewCgbt: (window.solarProjectConfig.includeNewCgbt === true),
       manualAnnualConsumptionKWh: window.solarProjectConfig.manualAnnualConsumptionKWh || null,
       billCostMonth: window.solarProjectConfig.billCostMonth || null,
+      customSurplusPriceEur: (typeof window.solarProjectConfig.customSurplusPriceEur === 'number' && window.solarProjectConfig.customSurplusPriceEur > 0) ? window.solarProjectConfig.customSurplusPriceEur : null,
       noBillMode: !!window.solarProjectConfig.noBillMode,
       gridSupply: window.solarProjectConfig.gridSupply || null,
       userManuallySelectedGridSupply: !!window.solarProjectConfig.userManuallySelectedGridSupply,
@@ -1499,6 +1500,13 @@ async function raImportProjectData(projectData, options = {}) {
       if (!window.solarProjectConfig) window.solarProjectConfig = {};
       Object.assign(window.solarProjectConfig, projectData.projectConfig);
       window.solarProjectConfig.noBillMode = !!projectData.projectConfig.noBillMode;
+      if (typeof projectData.projectConfig.customSurplusPriceEur === 'number' && projectData.projectConfig.customSurplusPriceEur > 0) {
+        const spInp = document.getElementById('step3-bill-surplus-price');
+        if (spInp) spInp.value = projectData.projectConfig.customSurplusPriceEur.toFixed(3);
+        if (typeof window.RAReeLivePrices !== 'undefined' && window.RAReeLivePrices && window.RAReeLivePrices.lastData) {
+          try { window.RAReeLivePrices.refresh(false); } catch (_) {}
+        }
+      }
       (function () {
         var nbChk = document.getElementById('step3-no-bill-mode-chk');
         var nbHint = document.getElementById('step3-no-bill-hint');

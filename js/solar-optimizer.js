@@ -1212,6 +1212,8 @@
         }
         const faldonModSel = (typeof document !== 'undefined') ? document.getElementById('faldon-module-select') : null;
         if (faldonModSel) faldonModSel.value = scenario.moduleId;
+        const step3ModSel = (typeof document !== 'undefined') ? document.getElementById('step3-sel-module') : null;
+        if (step3ModSel) step3ModSel.value = scenario.moduleId;
         if (typeof equipmentCatalog !== 'undefined' && equipmentCatalog && Array.isArray(equipmentCatalog.modules) && typeof panelConfig !== 'undefined') {
           const m = equipmentCatalog.modules.find(x => x.id === scenario.moduleId);
           if (m) {
