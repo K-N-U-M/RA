@@ -3194,6 +3194,36 @@ function wpRenderElectronicsRackUI() {
 
   const pfBreak = wpGetPerFaldonElectronicsBreakdown();
   const usePerFaldon = !!(pfBreak && (pfBreak.hasOverrides || pfBreak.isHybridMixed) && pfBreak.byRoof.length > 0);
+
+  // Sincronizar selector superior de microinversor con el Rack de Electrónica real
+  const miSelSync = (typeof document !== 'undefined') ? document.getElementById('step3-sel-microinverter') : null;
+  if (miSelSync && pfBreak && Array.isArray(pfBreak.microsByModel)) {
+    const existingMixedOpt = miSelSync.querySelector('option[value="__mixed__"]');
+    if (pfBreak.microsByModel.length > 1) {
+      if (!existingMixedOpt) {
+        const mixOpt = document.createElement('option');
+        mixOpt.value = '__mixed__';
+        mixOpt.disabled = true;
+        mixOpt.textContent = '⚠️ Varios modelos por faldón (' + pfBreak.microsByModel.length + ' · ver Rack)';
+        miSelSync.insertBefore(mixOpt, miSelSync.firstChild);
+      } else {
+        existingMixedOpt.textContent = '⚠️ Varios modelos por faldón (' + pfBreak.microsByModel.length + ' · ver Rack)';
+      }
+      miSelSync.value = '__mixed__';
+    } else {
+      if (existingMixedOpt) existingMixedOpt.remove();
+      if (pfBreak.microsByModel.length === 1 && pfBreak.microsByModel[0].id) {
+        const singleId = pfBreak.microsByModel[0].id;
+        if (cfg.selectedMicroinverterId !== singleId) {
+          cfg.selectedMicroinverterId = singleId;
+        }
+        if (miSelSync.querySelector('option[value="' + singleId + '"]')) {
+          miSelSync.value = singleId;
+        }
+      }
+    }
+  }
+
   const items = [];
 
   // Inversores de Red
