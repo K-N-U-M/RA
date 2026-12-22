@@ -264,36 +264,41 @@
             <div style="font-size:11px;color:#064e3b;margin-top:2px;">Mín: <b>${minSpot} €</b> · Medio: <b>${data.spotEurKwh != null ? data.spotEurKwh.toFixed(3).replace('.', ',') : 'N/D'} €</b> · Máx: <b>${maxSpot} €</b></div>
           </div>
         </div>
-        <div id="ra-ree-24h-chart-wrap" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;position:relative;">
+        <div id="ra-ree-24h-chart-wrap" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;position:relative;overflow:hidden;">
           ${svg}
-          <div id="ra-ree-24h-tooltip" style="display:none;position:absolute;z-index:10;pointer-events:none;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:10.5px;box-shadow:0 8px 20px rgba(15,23,42,0.35);line-height:1.45;white-space:nowrap;"></div>
+          <div id="ra-ree-24h-tooltip" style="display:none;position:absolute;z-index:20;pointer-events:none;background:#ffffff;color:#1e293b;border:1px solid #94a3b8;border-radius:8px;padding:7px 10px;font-size:10.5px;box-shadow:0 8px 20px rgba(30,41,59,0.22);line-height:1.45;white-space:nowrap;min-width:170px;"></div>
         </div>
       </div>`;
     document.body.appendChild(modal);
 
     const chartWrap = modal.querySelector('#ra-ree-24h-chart-wrap');
     const tip = modal.querySelector('#ra-ree-24h-tooltip');
+    const moveTip = (ev) => {
+      if (!chartWrap || !tip) return;
+      const rect = chartWrap.getBoundingClientRect();
+      const tipW = tip.offsetWidth || 180;
+      const tipH = tip.offsetHeight || 62;
+      let left = ev.clientX - rect.left + 12;
+      let top = ev.clientY - rect.top - tipH - 8;
+      if (left + tipW > rect.width - 4) left = Math.max(4, ev.clientX - rect.left - tipW - 12);
+      if (top < 4) top = Math.min(rect.height - tipH - 4, ev.clientY - rect.top + 14);
+      tip.style.left = Math.max(4, left) + 'px';
+      tip.style.top = Math.max(4, top) + 'px';
+    };
     modal.querySelectorAll('.ra-ree-hover-col').forEach(col => {
-      col.addEventListener('mouseenter', () => {
+      col.addEventListener('mouseenter', (ev) => {
         col.setAttribute('fill', 'rgba(15,23,42,0.06)');
         const h = String(col.getAttribute('data-h')).padStart(2, '0');
         const hNext = String((Number(h) + 1) % 24).padStart(2, '0');
         const pv = Number(col.getAttribute('data-pv')).toFixed(3).replace('.', ',');
         const sp = Number(col.getAttribute('data-sp')).toFixed(3).replace('.', ',');
-        tip.innerHTML = `<div style="font-weight:800;color:#38bdf8;margin-bottom:2px;">🕒 ${h}:00 – ${hNext}:00</div>` +
-          `<div>🟨 Compra PVPC: <b style="color:#fbbf24;">${pv} €/kWh</b></div>` +
-          `<div>🟩 Excedente Spot: <b style="color:#34d399;">${sp} €/kWh</b></div>`;
+        tip.innerHTML = `<div style="font-weight:800;color:#0284c7;margin-bottom:2px;">🕒 ${h}:00 – ${hNext}:00</div>` +
+          `<div>🟨 Compra PVPC: <b style="color:#b45309;">${pv} €/kWh</b></div>` +
+          `<div>🟩 Excedente Spot: <b style="color:#059669;">${sp} €/kWh</b></div>`;
         tip.style.display = 'block';
+        moveTip(ev);
       });
-      col.addEventListener('mousemove', (ev) => {
-        const rect = chartWrap.getBoundingClientRect();
-        let left = ev.clientX - rect.left + 12;
-        let top = ev.clientY - rect.top - 52;
-        if (left + 185 > rect.width) left = Math.max(4, ev.clientX - rect.left - 185);
-        if (top < 4) top = ev.clientY - rect.top + 14;
-        tip.style.left = left + 'px';
-        tip.style.top = top + 'px';
-      });
+      col.addEventListener('mousemove', moveTip);
       col.addEventListener('mouseleave', () => {
         col.setAttribute('fill', 'transparent');
         tip.style.display = 'none';
