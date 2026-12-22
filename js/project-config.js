@@ -914,8 +914,15 @@ function step3UpdateHardwareSelection() {
         if (window.solarProjectConfig.autoSizing && window.solarProjectConfig.autoSizing.microinverters) {
           window.solarProjectConfig.autoSizing.microinverters.isManual = false;
         }
+        // Al cambiar el microinversor global (ámbito 'all'), limpiar overrides obsoletos por faldón para alinear Rack y Tarjeta 4.2
+        if (typeof WP !== 'undefined' && Array.isArray(WP.polylines)) {
+          WP.polylines.forEach(p => {
+            if (p && p.microinverterId) p.microinverterId = null;
+          });
+        }
       }
       window.solarProjectConfig.selectedMicroinverterId = miSel.value;
+      if (typeof wpRenderStep4RoofScopeUI === 'function') wpRenderStep4RoofScopeUI();
     }
     window.solarProjectConfig.userManuallySelectedInverter = true;
   }
