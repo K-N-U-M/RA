@@ -950,6 +950,24 @@
       const bPIndex = benchmark.allScenarios.indexOf(bP);
       const bEcIndex = benchmark.allScenarios.indexOf(bEc);
 
+      // Etiquetas honestas: si la ganadora (#1) ya lidera en kWp o €/kWh·año, no etiquetar falsamente la 2.ª/3.ª como "Máx. Potencia" o "Mejor Inversión"
+      const bELeadsPower = bE && bP && (Number(bE.kwp) > Number(bP.kwp) + 1e-4);
+      const bPTiesPower = bE && bP && (Math.abs(Number(bE.kwp) - Number(bP.kwp)) <= 1e-4);
+      const bPBadgeModal = bELeadsPower
+        ? '🥈 2.ª OPCIÓN (ALTERNATIVA)'
+        : (bPTiesPower ? '🥈 MÁX. POTENCIA (EMPATE)' : '🥈 MÁX. POTENCIA');
+      const bPBadgePdf = bELeadsPower
+        ? '2.ª Opción'
+        : (bPTiesPower ? 'Máx. Potencia (empate)' : 'Máx. Potencia');
+
+      const bestOtherEcon = Math.min(
+        (bE && bE.eurPerKwhYear > 0) ? bE.eurPerKwhYear : Infinity,
+        (bP && bP.eurPerKwhYear > 0) ? bP.eurPerKwhYear : Infinity
+      );
+      const bEcIsAlternative = bEc && bEc.eurPerKwhYear > 0 && bestOtherEcon < (bEc.eurPerKwhYear - 1e-4);
+      const bEcBadgeModal = bEcIsAlternative ? '🥉 3.ª OPCIÓN (ALTERNATIVA)' : '🥉 MEJOR INVERSIÓN';
+      const bEcBadgePdf = bEcIsAlternative ? '3.ª Opción' : 'Mejor €/kWh·a';
+
       const isPdfTop3Checked = Boolean(
         typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.includeOptimizerTop3InPdf
       );
@@ -961,8 +979,8 @@
       // Snapshot del Top 3 (3 distintas con croquis SVG) listo para el informe PDF
       const rawTop3 = [
         { badge: 'Máx. Energía', key: bE.key, title: bE.title, structLabel: bE.structLabel, moduleLabel: bE.moduleLabel, moduleSizeLabel: bE.moduleSizeLabel, orientLabel: bE.orientLabel, modules: bE.modules, kwp: bE.kwp, kwhYear: bE.kwhYear, specificYield: bE.specificYield, eurPerKwhYear: bE.eurPerKwhYear, sketchSvg: bE.sketchSvg || '' },
-        { badge: 'Máx. Potencia', key: bP.key, title: bP.title, structLabel: bP.structLabel, moduleLabel: bP.moduleLabel, moduleSizeLabel: bP.moduleSizeLabel, orientLabel: bP.orientLabel, modules: bP.modules, kwp: bP.kwp, kwhYear: bP.kwhYear, specificYield: bP.specificYield, eurPerKwhYear: bP.eurPerKwhYear, sketchSvg: bP.sketchSvg || '' },
-        { badge: 'Mejor €/kWh·a', key: bEc.key, title: bEc.title, structLabel: bEc.structLabel, moduleLabel: bEc.moduleLabel, moduleSizeLabel: bEc.moduleSizeLabel, orientLabel: bEc.orientLabel, modules: bEc.modules, kwp: bEc.kwp, kwhYear: bEc.kwhYear, specificYield: bEc.specificYield, eurPerKwhYear: bEc.eurPerKwhYear, sketchSvg: bEc.sketchSvg || '' }
+        { badge: bPBadgePdf, key: bP.key, title: bP.title, structLabel: bP.structLabel, moduleLabel: bP.moduleLabel, moduleSizeLabel: bP.moduleSizeLabel, orientLabel: bP.orientLabel, modules: bP.modules, kwp: bP.kwp, kwhYear: bP.kwhYear, specificYield: bP.specificYield, eurPerKwhYear: bP.eurPerKwhYear, sketchSvg: bP.sketchSvg || '' },
+        { badge: bEcBadgePdf, key: bEc.key, title: bEc.title, structLabel: bEc.structLabel, moduleLabel: bEc.moduleLabel, moduleSizeLabel: bEc.moduleSizeLabel, orientLabel: bEc.orientLabel, modules: bEc.modules, kwp: bEc.kwp, kwhYear: bEc.kwhYear, specificYield: bEc.specificYield, eurPerKwhYear: bEc.eurPerKwhYear, sketchSvg: bEc.sketchSvg || '' }
       ];
       const seenKeys = new Set();
       const uniqueTop3 = rawTop3.filter(it => {
@@ -1110,8 +1128,8 @@
             <!-- PODIO DE 3 ALTERNATIVAS DISTINTAS CON CROQUIS DE PLANTA -->
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-top:4px;">
               ${_renderWinnerCard(bE, bEIndex, '🥇 MÁX. ENERGÍA ANUAL', '#10b981', '#ecfdf5', '#10b981', '#065f46', bE.kwhYear.toLocaleString('es-ES'), 'kWh/año', '✓ APLICAR GANADORA', true)}
-              ${_renderWinnerCard(bP, bPIndex, '🥈 MÁX. POTENCIA', '#0284c7', '#f0f9ff', '#38bdf8', '#075985', bP.kwp, 'kWp', 'Aplicar esta', false)}
-              ${_renderWinnerCard(bEc, bEcIndex, '🥉 MEJOR INVERSIÓN', '#d97706', '#fffbeb', '#fbbf24', '#92400e', bEc.eurPerKwhYear.toFixed(2).replace('.', ','), '€/kWh·año', 'Aplicar esta', false)}
+              ${_renderWinnerCard(bP, bPIndex, bPBadgeModal, '#0284c7', '#f0f9ff', '#38bdf8', '#075985', bP.kwp, 'kWp', 'Aplicar esta', false)}
+              ${_renderWinnerCard(bEc, bEcIndex, bEcBadgeModal, '#d97706', '#fffbeb', '#fbbf24', '#92400e', bEc.eurPerKwhYear.toFixed(2).replace('.', ','), '€/kWh·año', 'Aplicar esta', false)}
             </div>
 
             <!-- MATRIZ DETALLADA DE ESCENARIOS EVALUADOS -->
