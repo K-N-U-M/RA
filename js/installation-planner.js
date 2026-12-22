@@ -21,7 +21,10 @@
   let _userOverrides = {
     crew: null,           // null = auto-recomendada
     roofHeightM: null,    // null = auto-detectada
-    hourlyRateEur: null   // null = tarifa del catálogo (por defecto 32 €/h-h)
+    hourlyRateEur: null,  // null = tarifa del catálogo (por defecto 32 €/h-h)
+    phaseHours: {},       // { safety, structure, modules, electrical } -> number
+    phaseCosts: {},       // { safety, structure, modules, electrical } -> number (€)
+    auxSafetyEur: null    // null = auto según altura
   };
   let _isSyncingBudget = false;
 
@@ -148,13 +151,19 @@
     const kH = getHeightFactor(roofHeightM);
     const kT = getTiltFactor(tiltDeg);
 
-    // 4 Fases en horas-hombre
-    const safetyMh = (roofHeightM >= 8 ? 16 : 8) + panelCount * 0.08 * kH;
-    const structureMh = panelCount * structInfo.mhPerPanel * kH * kT;
-    const modulesMh = panelCount * 0.22 * kH * kT;
-    const electricalMh = 8 + inverterCount * 6 + batteryCount * 4 + cableMeters * 0.06;
+    // 4 Fases en horas-hombre (con soporte de edición manual por fase)
+    const ovH = _userOverrides.phaseHours || {};
+    const autoSafetyMh = Math.round((roofHeightM >= 8 ? 16 : 8) + panelCount * 0.08 * kH);
+    const autoStructureMh = Math.round(panelCount * structInfo.mhPerPanel * kH * kT);
+    const autoModulesMh = Math.round(panelCount * 0.22 * kH * kT);
+    const autoElectricalMh = Math.round(8 + inverterCount * 6 + batteryCount * 4 + cableMeters * 0.06);
 
-    const totalManHours = Math.round(safetyMh + structureMh + modulesMh + electricalMh);
+    const safetyMh = (typeof ovH.safety === 'number' && isFinite(ovH.safety) && ovH.safety >= 0) ? ovH.safety : autoSafetyMh;
+    const structureMh = (typeof ovH.structure === 'number' && isFinite(ovH.structure) && ovH.structure >= 0) ? ovH.structure : autoStructureMh;
+    const modulesMh = (typeof ovH.modules === 'number' && isFinite(ovH.modules) && ovH.modules >= 0) ? ovH.modules : autoModulesMh;
+    const electricalMh = (typeof ovH.electrical === 'number' && isFinite(ovH.electrical) && ovH.electrical >= 0) ? ovH.electrical : autoElectricalMh;
+
+    const totalManHours = Math.max(1, Math.round(safetyMh + structureMh + modulesMh + electricalMh));
     const hoursPerDay = crew * 8;
     const overlapFactor = crew >= 4 ? 0.92 : 1.0;
 
@@ -165,30 +174,6 @@
     const daysRange = (minDays === maxDays)
       ? (workingDays + ' días')
       : (minDays + ' – ' + maxDays + ' días');
-
-    const roundPhaseDays = (mh) => Math.max(0.25, Math.round((mh / hoursPerDay) * 4) / 4);
-    const phases = [
-      { id: 'safety', name: 'Seguridad, izado y replanteo', manHours: Math.round(safetyMh), days: roundPhaseDays(safetyMh) },
-      { id: 'structure', name: 'Montaje de estructura', manHours: Math.round(structureMh), days: roundPhaseDays(structureMh) },
-      { id: 'modules', name: 'Colocación y cosido FV', manHours: Math.round(modulesMh), days: roundPhaseDays(modulesMh) },
-      { id: 'electrical', name: 'Cableado, inversores y puesta en marcha', manHours: Math.round(electricalMh), days: roundPhaseDays(electricalMh) }
-    ];
-
-    const logistics = [];
-    if (roofHeightM >= 8) {
-      logistics.push('Grúa / elevador de izado recomendado (' + roofHeightM + ' m)');
-      logistics.push('Línea de vida / barandilla perimetral + recurso preventivo');
-    } else if (roofHeightM >= 3) {
-      logistics.push('Protección colectiva o línea de vida temporal');
-    }
-    if (tiltDeg > 25) {
-      logistics.push('Pendiente elevada (' + Math.round(tiltDeg) + '°): arnés permanente');
-    }
-    if (crew >= 4) {
-      logistics.push('Composición sugerida: 1 jefe de equipo + ' + Math.max(1, crew - 2) + ' montadores + 1 electricista');
-    } else {
-      logistics.push('Composición sugerida: ' + Math.max(1, crew - 1) + ' montador(es) + 1 electricista');
-    }
 
     let catalogHourlyRate = 32;
     let lifelineBase = 280;
@@ -208,10 +193,33 @@
       ? _userOverrides.hourlyRateEur
       : catalogHourlyRate;
     const billedManHours = Math.max(4, Math.round(workingDays * crew * 8));
-    const laborOnlyEur = Math.round(billedManHours * hourlyRateEur);
-    const auxSafetyEur = (roofHeightM >= 8)
+    const baseLaborPoolEur = Math.round(billedManHours * hourlyRateEur);
+
+    const ovC = _userOverrides.phaseCosts || {};
+    const roundPhaseDays = (mh) => Math.max(0, Math.round((mh / hoursPerDay) * 4) / 4);
+    const rawPhases = [
+      { id: 'safety', name: 'Seguridad, izado y replanteo', manHours: safetyMh, days: roundPhaseDays(safetyMh) },
+      { id: 'structure', name: 'Montaje de estructura', manHours: structureMh, days: roundPhaseDays(structureMh) },
+      { id: 'modules', name: 'Colocación y cosido FV', manHours: modulesMh, days: roundPhaseDays(modulesMh) },
+      { id: 'electrical', name: 'Cableado, inversores y puesta en marcha', manHours: electricalMh, days: roundPhaseDays(electricalMh) }
+    ];
+
+    let laborOnlyEur = 0;
+    const phases = rawPhases.map(function (p) {
+      const hasManualCost = (typeof ovC[p.id] === 'number' && isFinite(ovC[p.id]) && ovC[p.id] >= 0);
+      const costEur = hasManualCost
+        ? Math.round(ovC[p.id])
+        : Math.round((p.manHours / totalManHours) * baseLaborPoolEur);
+      laborOnlyEur += costEur;
+      return Object.assign({}, p, { costEur: costEur });
+    });
+
+    const autoAuxEur = (roofHeightM >= 8)
       ? Math.round(lifelineBase + scaffoldBase)
       : ((roofHeightM >= 3) ? Math.round(lifelineBase) : 0);
+    const auxSafetyEur = (_userOverrides.auxSafetyEur !== null && _userOverrides.auxSafetyEur >= 0)
+      ? Math.round(_userOverrides.auxSafetyEur)
+      : autoAuxEur;
     const totalLaborEur = laborOnlyEur + auxSafetyEur;
 
     return {
@@ -248,12 +256,17 @@
     }
 
     const phasesHtml = est.phases.map(function (p) {
-      const pct = est.totalManHours > 0 ? Math.max(8, Math.round((p.manHours / est.totalManHours) * 100)) : 25;
+      const pct = est.totalManHours > 0 ? Math.max(6, Math.round((p.manHours / est.totalManHours) * 100)) : 25;
       return (
         '<div style="display:flex;flex-direction:column;gap:2px;">' +
-          '<div style="display:flex;justify-content:space-between;font-size:9.5px;color:#cbd5e1;">' +
-            '<span>' + p.name + '</span>' +
-            '<span style="font-weight:800;color:#f8fafc;">' + p.days + ' d <span style="color:#94a3b8;font-weight:600;">(' + p.manHours + ' h-h)</span></span>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9.5px;color:#cbd5e1;">' +
+            '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + p.name + '</span>' +
+            '<span style="display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-weight:800;color:#f8fafc;">' +
+              '<span>' + p.days + ' d</span>' +
+              '<span style="color:#94a3b8;font-weight:600;">(</span>' +
+              '<input type="number" min="0" max="999" step="1" value="' + p.manHours + '" onchange="window.RAInstallationPlanner.setPhaseHours(\'' + p.id + '\', this.value)" title="Editar horas-hombre de esta fase" style="width:36px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:0px 3px;font-size:9px;font-weight:700;text-align:right;">' +
+              '<span style="color:#94a3b8;font-weight:600;">h-h)</span>' +
+            '</span>' +
           '</div>' +
           '<div style="height:4px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;">' +
             '<div style="width:' + pct + '%;height:100%;background:linear-gradient(90deg,#f59e0b,#10b981);border-radius:99px;"></div>' +
@@ -266,7 +279,14 @@
       return '<div style="font-size:9px;color:#94a3b8;">• ' + item + '</div>';
     }).join('');
 
-    const hasManualOverride = (_userOverrides.crew !== null || _userOverrides.roofHeightM !== null || _userOverrides.hourlyRateEur !== null);
+    const hasManualOverride = (
+      _userOverrides.crew !== null ||
+      _userOverrides.roofHeightM !== null ||
+      _userOverrides.hourlyRateEur !== null ||
+      _userOverrides.auxSafetyEur !== null ||
+      Object.keys(_userOverrides.phaseHours || {}).length > 0 ||
+      Object.keys(_userOverrides.phaseCosts || {}).length > 0
+    );
     const autoBtnHtml = hasManualOverride
       ? '<button type="button" onclick="window.RAInstallationPlanner.resetOverrides()" title="Volver a valores automáticos" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:800;cursor:pointer;">Auto</button>'
       : '';
@@ -274,29 +294,26 @@
     const fmtEur = function (v) {
       return Math.round(Number(v) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
     };
-    let assignedSum = 0;
-    const phaseCostsHtml = est.phases.map(function (p, idx) {
-      let pCost = 0;
-      if (idx === est.phases.length - 1) {
-        pCost = Math.max(0, est.laborOnlyEur - assignedSum);
-      } else if (est.totalManHours > 0) {
-        pCost = Math.round((p.manHours / est.totalManHours) * est.laborOnlyEur);
-        assignedSum += pCost;
-      }
+    const phaseCostsHtml = est.phases.map(function (p) {
       return (
-        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#cbd5e1;">' +
-          '<span>' + p.name + ' <span style="color:#64748b;">(' + p.manHours + ' h-h)</span></span>' +
-          '<span style="font-weight:800;color:#f8fafc;">' + fmtEur(pCost) + '</span>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:#cbd5e1;">' +
+          '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + p.name + ' <span style="color:#64748b;">(' + p.manHours + ' h-h)</span></span>' +
+          '<span style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;font-weight:800;color:#f8fafc;">' +
+            '<input type="number" min="0" max="99999" step="10" value="' + p.costEur + '" onchange="window.RAInstallationPlanner.setPhaseCost(\'' + p.id + '\', this.value)" title="Editar importe de esta partida" style="width:52px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:800;text-align:right;">' +
+            '<span>€</span>' +
+          '</span>' +
         '</div>'
       );
     }).join('');
 
-    const auxRowHtml = est.auxSafetyEur > 0
-      ? '<div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#cbd5e1;">' +
-          '<span>Medios auxiliares y seguridad (' + est.roofHeightM + ' m)</span>' +
-          '<span style="font-weight:800;color:#f8fafc;">' + fmtEur(est.auxSafetyEur) + '</span>' +
-        '</div>'
-      : '';
+    const auxRowHtml =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:#cbd5e1;">' +
+        '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Medios auxiliares y seguridad (' + est.roofHeightM + ' m)</span>' +
+        '<span style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;font-weight:800;color:#f8fafc;">' +
+          '<input type="number" min="0" max="99999" step="10" value="' + est.auxSafetyEur + '" onchange="window.RAInstallationPlanner.setAuxCost(this.value)" title="Editar importe de medios auxiliares" style="width:52px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:800;text-align:right;">' +
+          '<span>€</span>' +
+        '</span>' +
+      '</div>';
 
     const laborCostBlockHtml =
       '<div style="margin-top:8px;padding:7px 8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:6px;">' +
@@ -397,10 +414,43 @@
     recalculateAndSync();
   }
 
+  function setPhaseHours(phaseId, val) {
+    const h = Number(val);
+    if (!phaseId) return;
+    if (!_userOverrides.phaseHours) _userOverrides.phaseHours = {};
+    if (isFinite(h) && h >= 0 && h <= 9999) {
+      _userOverrides.phaseHours[phaseId] = Math.round(h);
+    } else {
+      delete _userOverrides.phaseHours[phaseId];
+    }
+    recalculateAndSync();
+  }
+
+  function setPhaseCost(phaseId, val) {
+    const c = Number(val);
+    if (!phaseId) return;
+    if (!_userOverrides.phaseCosts) _userOverrides.phaseCosts = {};
+    if (isFinite(c) && c >= 0 && c <= 999999) {
+      _userOverrides.phaseCosts[phaseId] = Math.round(c);
+    } else {
+      delete _userOverrides.phaseCosts[phaseId];
+    }
+    recalculateAndSync();
+  }
+
+  function setAuxCost(val) {
+    const c = Number(val);
+    _userOverrides.auxSafetyEur = (isFinite(c) && c >= 0 && c <= 999999) ? Math.round(c) : null;
+    recalculateAndSync();
+  }
+
   function resetOverrides() {
     _userOverrides.crew = null;
     _userOverrides.roofHeightM = null;
     _userOverrides.hourlyRateEur = null;
+    _userOverrides.phaseHours = {};
+    _userOverrides.phaseCosts = {};
+    _userOverrides.auxSafetyEur = null;
     recalculateAndSync();
   }
 
@@ -432,6 +482,9 @@
     adjustCrew: adjustCrew,
     setRoofHeight: setRoofHeight,
     setHourlyRate: setHourlyRate,
+    setPhaseHours: setPhaseHours,
+    setPhaseCost: setPhaseCost,
+    setAuxCost: setAuxCost,
     resetOverrides: resetOverrides
   };
 
