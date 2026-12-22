@@ -2298,7 +2298,10 @@
         }
         if (!_isGroundOrPergPoly(plA)) return false;
         var pair = _findNearestCornerPair(pA, pB);
-        return !!(pair && pair.minDist > 0.35);
+        if (pair && pair.minDist > 0.18) return true;
+        var cA = self.toCartesian3(pA.center || (pA.corners && pA.corners[0]));
+        var cB = self.toCartesian3(pB.center || (pB.corners && pB.corners[0]));
+        return !!(cA && cB && Cesium.Cartesian3.distance(cA, cB) > 2.2);
       };
 
       var buildPergolaPillarJumpPath = function (ptA, ptB, pA, pB) {
