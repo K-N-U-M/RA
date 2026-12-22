@@ -258,13 +258,14 @@
             <div style="font-size:11px;color:#064e3b;margin-top:2px;">Mín: <b>${minSpot} €</b> · Medio: <b>${data.spotEurKwh != null ? data.spotEurKwh.toFixed(3).replace('.', ',') : 'N/D'} €</b> · Máx: <b>${maxSpot} €</b></div>
           </div>
         </div>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;position:relative;">
+        <div id="ra-ree-24h-chart-wrap" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;position:relative;">
           ${svg}
-          <div id="ra-ree-24h-tooltip" style="display:none;position:fixed;z-index:100000;pointer-events:none;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:10.5px;box-shadow:0 8px 20px rgba(15,23,42,0.35);line-height:1.45;"></div>
+          <div id="ra-ree-24h-tooltip" style="display:none;position:absolute;z-index:10;pointer-events:none;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:10.5px;box-shadow:0 8px 20px rgba(15,23,42,0.35);line-height:1.45;white-space:nowrap;"></div>
         </div>
       </div>`;
     document.body.appendChild(modal);
 
+    const chartWrap = modal.querySelector('#ra-ree-24h-chart-wrap');
     const tip = modal.querySelector('#ra-ree-24h-tooltip');
     modal.querySelectorAll('.ra-ree-hover-col').forEach(col => {
       col.addEventListener('mouseenter', () => {
@@ -279,8 +280,13 @@
         tip.style.display = 'block';
       });
       col.addEventListener('mousemove', (ev) => {
-        tip.style.left = (ev.clientX + 14) + 'px';
-        tip.style.top = (ev.clientY - 48) + 'px';
+        const rect = chartWrap.getBoundingClientRect();
+        let left = ev.clientX - rect.left + 12;
+        let top = ev.clientY - rect.top - 52;
+        if (left + 185 > rect.width) left = Math.max(4, ev.clientX - rect.left - 185);
+        if (top < 4) top = ev.clientY - rect.top + 14;
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
       });
       col.addEventListener('mouseleave', () => {
         col.setAttribute('fill', 'transparent');
