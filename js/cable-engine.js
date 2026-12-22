@@ -2258,18 +2258,93 @@
         }
       }
 
+      var _isGroundOrPergPoly = function (pl) {
+        var st = (pl && ((pl.estructura && pl.estructura.tipo) || pl.structureType || pl.modStructure || '')) || '';
+        return /pergola|carport|ground|suelo|marquesina|sunfer_38v/i.test(st);
+      };
+
+      var _findNearestCornerPair = function (pA, pB) {
+        if (!pA || !pB || !Array.isArray(pA.corners) || !Array.isArray(pB.corners) || !pA.corners.length || !pB.corners.length) {
+          return null;
+        }
+        var bestDist = Infinity;
+        var bestA = null;
+        var bestB = null;
+        for (var ia = 0; ia < pA.corners.length; ia++) {
+          var ca = self.toCartesian3(pA.corners[ia]);
+          if (!ca) continue;
+          for (var ib = 0; ib < pB.corners.length; ib++) {
+            var cb = self.toCartesian3(pB.corners[ib]);
+            if (!cb) continue;
+            var d = Cesium.Cartesian3.distance(ca, cb);
+            if (d < bestDist) {
+              bestDist = d;
+              bestA = ca;
+              bestB = cb;
+            }
+          }
+        }
+        return (bestA && bestB) ? { cA: bestA, cB: bestB, minDist: bestDist } : null;
+      };
+
       var isSeparateGroundStructureJump = function (pA, pB) {
         if (!pA || !pB) return false;
-        if (typeof pA.polyIdx !== 'number' || typeof pB.polyIdx !== 'number' || pA.polyIdx === pB.polyIdx) return false;
         var WPcur = global.WP || (typeof window !== 'undefined' ? window.WP : null);
         if (!WPcur || !Array.isArray(WPcur.polylines)) return false;
-        var plA = WPcur.polylines[pA.polyIdx];
-        var plB = WPcur.polylines[pB.polyIdx];
-        var isGroundOrPerg = function (pl) {
-          var st = (pl && ((pl.estructura && pl.estructura.tipo) || pl.structureType || pl.modStructure || '')) || '';
-          return /pergola|carport|ground|suelo|marquesina/i.test(st);
+        var plA = (typeof pA.polyIdx === 'number') ? WPcur.polylines[pA.polyIdx] : null;
+        var plB = (typeof pB.polyIdx === 'number') ? WPcur.polylines[pB.polyIdx] : null;
+        if (typeof pA.polyIdx === 'number' && typeof pB.polyIdx === 'number' && pA.polyIdx !== pB.polyIdx) {
+          return _isGroundOrPergPoly(plA) && _isGroundOrPergPoly(plB);
+        }
+        if (!_isGroundOrPergPoly(plA)) return false;
+        var pair = _findNearestCornerPair(pA, pB);
+        return !!(pair && pair.minDist > 0.35);
+      };
+
+      var buildPergolaPillarJumpPath = function (ptA, ptB, pA, pB) {
+        var WPcur = global.WP || (typeof window !== 'undefined' ? window.WP : null);
+        var plA = (pA && typeof pA.polyIdx === 'number' && WPcur && Array.isArray(WPcur.polylines)) ? WPcur.polylines[pA.polyIdx] : null;
+        var plB = (pB && typeof pB.polyIdx === 'number' && WPcur && Array.isArray(WPcur.polylines)) ? WPcur.polylines[pB.polyIdx] : null;
+
+        var projectDownToRoof = function (topPt, pl) {
+          var up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(topPt, new Cesium.Cartesian3());
+          var estClear = (pl && pl.estructura && pl.estructura.clearance > 0) ? pl.estructura.clearance : 1.80;
+          var drop = estClear;
+          // Si tenemos puntos del faldón, calcular la cota real de la cubierta bajo el pilar
+          if (pl && Array.isArray(pl.points) && pl.points.length >= 3) {
+            var sumH = 0;
+            var cntH = 0;
+            for (var k = 0; k < pl.points.length; k++) {
+              var rp = self.toCartesian3(pl.points[k]);
+              if (rp) {
+                sumH += Cesium.Cartographic.fromCartesian(rp).height;
+                cntH++;
+              }
+            }
+            if (cntH > 0) {
+              var roofAvgH = sumH / cntH;
+              var topH = Cesium.Cartographic.fromCartesian(topPt).height;
+              var realDrop = topH - (roofAvgH + 0.08);
+              if (realDrop > 0.25 && realDrop < 6.0) drop = realDrop;
+            }
+          }
+          return Cesium.Cartesian3.subtract(topPt, Cesium.Cartesian3.multiplyByScalar(up, drop, new Cesium.Cartesian3()), new Cesium.Cartesian3());
         };
-        return isGroundOrPerg(plA) && isGroundOrPerg(plB);
+
+        var pair = _findNearestCornerPair(pA, pB);
+        if (pair) {
+          var upA = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pair.cA, new Cesium.Cartesian3());
+          var upB = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pair.cB, new Cesium.Cartesian3());
+          var topA = Cesium.Cartesian3.subtract(pair.cA, Cesium.Cartesian3.multiplyByScalar(upA, 0.08, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var topB = Cesium.Cartesian3.subtract(pair.cB, Cesium.Cartesian3.multiplyByScalar(upB, 0.08, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var footA = projectDownToRoof(topA, plA);
+          var footB = projectDownToRoof(topB, plB);
+          return [ptA, topA, footA, footB, topB, ptB];
+        }
+
+        var fA = projectDownToRoof(ptA, plA);
+        var fB = projectDownToRoof(ptB, plB);
+        return [ptA, fA, fB, ptB];
       };
 
       // 5. Generar y Renderizar Trazados DC para cada String con Retorno Compensado Anti-Bucle (UNE-EN 62305)
@@ -2344,19 +2419,7 @@
               var isRoofGapJump = !isUndergroundTrench && (directDist > 2.4);
 
               if (isUndergroundTrench) {
-                var upA = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(elevatedA, new Cesium.Cartesian3());
-                var upB = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(elevatedB, new Cesium.Cartesian3());
-                var dropDistA = 3.5;
-                var dropDistB = 3.5;
-                if (ctx.dcTargetPos) {
-                  var diffZA = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(elevatedA, ctx.dcTargetPos, new Cesium.Cartesian3()), upA);
-                  if (diffZA > 0.8) dropDistA = diffZA;
-                  var diffZB = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(elevatedB, ctx.dcTargetPos, new Cesium.Cartesian3()), upB);
-                  if (diffZB > 0.8) dropDistB = diffZB;
-                }
-                var footA = Cesium.Cartesian3.subtract(elevatedA, Cesium.Cartesian3.multiplyByScalar(upA, dropDistA, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-                var footB = Cesium.Cartesian3.subtract(elevatedB, Cesium.Cartesian3.multiplyByScalar(upB, dropDistB, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-                jumperPts = [elevatedA, footA, footB, elevatedB];
+                jumperPts = buildPergolaPillarJumpPath(elevatedA, elevatedB, pCur, pNext);
               } else if (isRoofGapJump && sameFaldon && pCurBasis) {
                 var stepAxis = getPanelStepAxis(pCur, pCurBasis);
                 if (stepAxis) {
@@ -2429,19 +2492,8 @@
               if (targetPath.length > 0) {
                 var prevPt = targetPath[targetPath.length - 1];
                 if (prevPan && nextPan && isSeparateGroundStructureJump(prevPan, nextPan)) {
-                  var upRA = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(prevPt, new Cesium.Cartesian3());
-                  var upRB = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(nextPt, new Cesium.Cartesian3());
-                  var dropRA = 3.5;
-                  var dropRB = 3.5;
-                  if (ctx.dcTargetPos) {
-                    var dZA = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(prevPt, ctx.dcTargetPos, new Cesium.Cartesian3()), upRA);
-                    if (dZA > 0.8) dropRA = dZA;
-                    var dZB = Cesium.Cartesian3.dot(Cesium.Cartesian3.subtract(nextPt, ctx.dcTargetPos, new Cesium.Cartesian3()), upRB);
-                    if (dZB > 0.8) dropRB = dZB;
-                  }
-                  targetPath.push(Cesium.Cartesian3.subtract(prevPt, Cesium.Cartesian3.multiplyByScalar(upRA, dropRA, new Cesium.Cartesian3()), new Cesium.Cartesian3()));
-                  targetPath.push(Cesium.Cartesian3.subtract(nextPt, Cesium.Cartesian3.multiplyByScalar(upRB, dropRB, new Cesium.Cartesian3()), new Cesium.Cartesian3()));
-                  targetPath.push(nextPt);
+                  var retJump = buildPergolaPillarJumpPath(prevPt, nextPt, prevPan, nextPan);
+                  for (var rj = 1; rj < retJump.length; rj++) targetPath.push(retJump[rj]);
                   return;
                 }
                 if (isSameSegFaldon && segBasis) {
