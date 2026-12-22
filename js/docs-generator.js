@@ -2189,7 +2189,17 @@ function buildUnifilarSvg(D) {
   const dVdcStr = (D.dVdc_p != null && isFinite(parseFloat(D.dVdc_p))) ? parseFloat(D.dVdc_p).toFixed(2) + '%' : '≤1.50%';
   const dVacStr = (D.dVac_p != null && isFinite(parseFloat(D.dVac_p))) ? parseFloat(D.dVac_p).toFixed(2) + '%' : '≤1.50%';
   const R_tierra = Number(D.R_tierra) || 15;
-  const invName = _esc(_trunc(D.inverter && D.inverter.fullName ? D.inverter.fullName : (P_ac_kW.toFixed(2) + ' kW'), 32));
+  let _resolvedInvFullName = (D.inverter && D.inverter.fullName) ? D.inverter.fullName : (P_ac_kW.toFixed(2) + ' kW');
+  if (isMicro && typeof window !== 'undefined' && window.WP && Array.isArray(window.WP.polylines) && window.equipmentCatalog && Array.isArray(window.equipmentCatalog.microinverters)) {
+    const _activeMicroId = window.WP.polylines.map(pl => pl && (pl.microinverterId || pl.inverterId)).find(Boolean);
+    if (_activeMicroId) {
+      const _rackMicro = window.equipmentCatalog.microinverters.find(m => m && m.id === _activeMicroId);
+      if (_rackMicro && (_rackMicro.name || _rackMicro.model)) {
+        _resolvedInvFullName = ((_rackMicro.brand ? _rackMicro.brand + ' ' : '') + (_rackMicro.model || _rackMicro.name)).trim();
+      }
+    }
+  }
+  const invName = _esc(_trunc(_resolvedInvFullName, 32));
   const invCount = Math.max(1, Number(D.invCount || (D.inverter && D.inverter.count)) || 1);
   const invUnitKw = Number((D.inverter && D.inverter.kw) || D.inv_kW) || (P_ac_kW / invCount);
   const invEff = (D.inverter && D.inverter.efficiency) ? (D.inverter.efficiency > 1 ? D.inverter.efficiency : D.inverter.efficiency * 100).toFixed(1) : '98.2';
