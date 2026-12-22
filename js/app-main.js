@@ -8715,34 +8715,47 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
             }
 
             if (esPergola) {
-              // PÉRGOLA ELEVADA: Pórtico 3D completo con 4 pilares a cubierta y vigas de dintel
+              // PÉRGOLA ELEVADA / SUNFER 38V: Pilares cuadrados volumétricos, placas base 250x250 con cartelas y marco metálico en módulos
               // 1. Proyectar matemáticamente cada esquina a la superficie exacta del faldón/tejado
               const gCorners = p.corners.map(c => projectPointToRoof(c));
 
-              // 2. Pilares verticales / a plomo desde cada esquina del módulo hasta la cubierta
+              // 2. Registrar candidatos de pilares cuadrados (SIN duplicar patas en línea de alambre)
               for (let ci = 0; ci < 4; ci++) {
-                const leg = supportCol.add({
-                  positions: [p.corners[ci], gCorners[ci]],
-                  width: 6.0,
-                  show: true
-                });
-                leg.material = pergolaMat;
-                totalLinesAdded++;
                 pergolaPostCandidates.push({
                   top: p.corners[ci],
                   bottom: gCorners[ci]
                 });
               }
 
-              // 3. Vigas de dintel superiores: Unen los 4 pilares bajo el módulo formando el bastidor estructural
-              // Lintel perimetral cerrado [C0 -> C1 -> C2 -> C3 -> C0]
-              const dintelLoop = supportCol.add({
+              // 3. Marco metálico perimetral de aluminio anodizado en cada placa solar (28-40 mm)
+              const frameCol = Cesium.Color.fromCssColorString('#cbd5e1');
+              const frameMat = Cesium.Material.fromType('Color', { color: frameCol });
+              const frameLoop = supportCol.add({
                 positions: [p.corners[0], p.corners[1], p.corners[2], p.corners[3], p.corners[0]],
-                width: 5.5,
+                width: 3.2,
                 show: true
               });
-              dintelLoop.material = pergolaMat;
+              frameLoop.material = frameMat;
               totalLinesAdded++;
+
+              // 4. Dos guías/correas longitudinales de aluminio bajo cada placa (al 25% y 75% de la altura)
+              const lerpPt = (a, b, t) => new Cesium.Cartesian3(
+                a.x + (b.x - a.x) * t,
+                a.y + (b.y - a.y) * t,
+                a.z + (b.z - a.z) * t
+              );
+              const railMat = Cesium.Material.fromType('Color', { color: Cesium.Color.fromCssColorString('#64748b') });
+              [0.25, 0.75].forEach(t => {
+                const rL = lerpPt(p.corners[0], p.corners[3], t);
+                const rR = lerpPt(p.corners[1], p.corners[2], t);
+                const rail = supportCol.add({
+                  positions: [rL, rR],
+                  width: 3.8,
+                  show: true
+                });
+                rail.material = railMat;
+                totalLinesAdded++;
+              });
 
                         } else if (!esCoplanar) {
               // BALASTO / ESTRUCTURA TRIANGULAR INCLINADA PROFESIONAL (A-Frame solar):
@@ -8943,7 +8956,24 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
               }
             });
 
-            const cylInstances = [];
+            const structInstances = [];
+            const useBox = (typeof Cesium.BoxGeometry === 'function');
+            const makeBoxAt = (localPos, halfSizes, rotMat, postMid, xAx, yAx, zAx, idStr) => {
+              const worldPos = new Cesium.Cartesian3(
+                postMid.x + xAx.x * localPos.x + yAx.x * localPos.y + zAx.x * localPos.z,
+                postMid.y + xAx.y * localPos.x + yAx.y * localPos.y + zAx.y * localPos.z,
+                postMid.z + xAx.z * localPos.x + yAx.z * localPos.y + zAx.z * localPos.z
+              );
+              const mm = Cesium.Matrix4.fromRotationTranslation(rotMat, worldPos, new Cesium.Matrix4());
+              return new Cesium.GeometryInstance({
+                geometry: Cesium.BoxGeometry.fromDimensions({
+                  dimensions: new Cesium.Cartesian3(halfSizes.x * 2, halfSizes.y * 2, halfSizes.z * 2)
+                }),
+                modelMatrix: mm,
+                id: idStr
+              });
+            };
+
             deduplicatedPosts.forEach((post, postIdx) => {
               const V = Cesium.Cartesian3.subtract(post.top, post.bottom, new Cesium.Cartesian3());
               const len = Cesium.Cartesian3.magnitude(V);
@@ -8965,23 +8995,75 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
               );
               const modelMatrix = Cesium.Matrix4.fromRotationTranslation(rot, mid, new Cesium.Matrix4());
 
-              cylInstances.push(new Cesium.GeometryInstance({
-                geometry: new Cesium.CylinderGeometry({
-                  length: len,
-                  topRadius: 0.05,
-                  bottomRadius: 0.05,
-                  slices: 12
-                }),
-                modelMatrix: modelMatrix,
-                id: 'pergola_post_' + polyIdx + '_' + postIdx
-              }));
+              if (useBox) {
+                // 1. Pilar cuadrado 100×100 mm (Sunfer 38V)
+                structInstances.push(new Cesium.GeometryInstance({
+                  geometry: Cesium.BoxGeometry.fromDimensions({
+                    dimensions: new Cesium.Cartesian3(0.10, 0.10, len)
+                  }),
+                  modelMatrix: modelMatrix,
+                  id: 'pergola_post_' + polyIdx + '_' + postIdx
+                }));
+
+                // 2. Placa base cuadrada 250×250×18 mm en la base del pilar
+                const zBase = -len / 2 + 0.009;
+                structInstances.push(makeBoxAt(
+                  new Cesium.Cartesian3(0, 0, zBase),
+                  new Cesium.Cartesian3(0.125, 0.125, 0.009),
+                  rot, mid, xAxis, yAxis, zAxis,
+                  'pergola_base_' + polyIdx + '_' + postIdx
+                ));
+
+                // 3. Cuatro cartelas (rigidizadores) en las 4 caras del pilar sobre la placa base
+                const zGusset = -len / 2 + 0.068;
+                [
+                  [ 0.075,  0.000, 0.028, 0.008, 0.050],
+                  [-0.075,  0.000, 0.028, 0.008, 0.050],
+                  [ 0.000,  0.075, 0.008, 0.028, 0.050],
+                  [ 0.000, -0.075, 0.008, 0.028, 0.050]
+                ].forEach((g, gi) => {
+                  structInstances.push(makeBoxAt(
+                    new Cesium.Cartesian3(g[0], g[1], zGusset),
+                    new Cesium.Cartesian3(g[2], g[3], g[4]),
+                    rot, mid, xAxis, yAxis, zAxis,
+                    'pergola_gusset_' + polyIdx + '_' + postIdx + '_' + gi
+                  ));
+                });
+
+                // 4. Ocho pernos de anclaje perimetrales Ø14 (3 por lado en placa 250×250 mm, paso 95 mm)
+                const zBolt = -len / 2 + 0.024;
+                const bOff = 0.095;
+                [
+                  [-bOff, -bOff], [0, -bOff], [bOff, -bOff],
+                  [-bOff,  0   ],             [bOff,  0   ],
+                  [-bOff,  bOff], [0,  bOff], [bOff,  bOff]
+                ].forEach((bp, bi) => {
+                  structInstances.push(makeBoxAt(
+                    new Cesium.Cartesian3(bp[0], bp[1], zBolt),
+                    new Cesium.Cartesian3(0.010, 0.010, 0.014),
+                    rot, mid, xAxis, yAxis, zAxis,
+                    'pergola_bolt_' + polyIdx + '_' + postIdx + '_' + bi
+                  ));
+                });
+              } else {
+                structInstances.push(new Cesium.GeometryInstance({
+                  geometry: new Cesium.CylinderGeometry({
+                    length: len,
+                    topRadius: 0.05,
+                    bottomRadius: 0.05,
+                    slices: 4
+                  }),
+                  modelMatrix: modelMatrix,
+                  id: 'pergola_post_' + polyIdx + '_' + postIdx
+                }));
+              }
             });
 
-            if (cylInstances.length > 0) {
+            if (structInstances.length > 0) {
               const pergolaPillarsPrim = new Cesium.Primitive({
-                geometryInstances: cylInstances,
+                geometryInstances: structInstances,
                 appearance: new Cesium.MaterialAppearance({
-                  material: Cesium.Material.fromType('Color', { color: Cesium.Color.fromCssColorString('#475569') }),
+                  material: Cesium.Material.fromType('Color', { color: Cesium.Color.fromCssColorString('#64748b') }),
                   flat: false,
                   translucent: false
                 }),
@@ -8995,7 +9077,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
               pPrim._isRAPergolaPrimitive = true;
               pPrim._raFaldonIdx = polyIdx;
               window._faldonPergolaPrimitives.set(polyIdx, pPrim);
-              console.warn(`[RA-PERGOLA] 3D Postes volumétricos faldón ${polyIdx}: ${cylInstances.length} pilares cilíndricos con sombras activadas.`);
+              console.warn(`[RA-PERGOLA] 3D Pilares cuadrados faldón ${polyIdx}: ${deduplicatedPosts.length} columnas (${structInstances.length} piezas con placa base 250x250, cartelas y 8 pernos).`);
             }
           } catch (eCyl) {
             console.warn('[RA-PERGOLA] Error generando cilindros volumétricos de sombra para pérgola:', eCyl);
