@@ -377,7 +377,7 @@ window.RA_App = window.RA_App || {};
   </div>
 
   <!-- ROSA DE LOS VIENTOS (gira con la cámara, N siempre al norte real) -->
-  <div id="ra-rosa" title="Rosa de los vientos — clic para orientar al norte">
+  <div id="ra-rosa" role="button" tabindex="0" onclick="if(typeof resetNorth==='function') resetNorth();" title="Rosa de los vientos — clic para orientar al norte">
     <svg id="ra-rosa-svg" viewBox="-110 -110 220 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <circle r="100" fill="rgba(243,245,248,0.92)" stroke="rgba(232,162,4,0.55)" stroke-width="1.5"/>
       <circle r="74" fill="none" stroke="rgba(56,42,33,0.14)" stroke-width="1"/>
