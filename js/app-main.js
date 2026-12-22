@@ -8641,7 +8641,6 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
         const esSunfer38V = (est.tipo === 'sunfer_38v') || (poly.structureType === 'sunfer_38v');
         const esPergola = (est.tipo === 'pergola') || (poly.structureType === 'pergola') || (poly.structureType === 'pergola_ew') || esSunfer38V;
         const esCoplanar = !esPergola && ((est.tipo === 'coplanar') || (poly.structureType && poly.structureType.startsWith('coplanar')));
-        if (esCoplanar) return; // En montaje coplanar los paneles van enrasados al tejado sin estructura transversal visible sobre o bajo el módulo
         const pergolaPostCandidates = [];
 
         // Proyección analítica exacta de puntos 3D sobre el plano del faldón
@@ -8678,6 +8677,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
             panels: panels,
             pInfo: pInfo,
             esPergola: esPergola,
+            esCoplanar: esCoplanar,
             est: est,
             projectPointToRoof: projectPointToRoof
           });
@@ -8694,6 +8694,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
             return;
           }
         }
+        if (esCoplanar) return;
 
         panels.forEach((p, idx) => {
           if (!p.corners || p.corners.length < 4) return;

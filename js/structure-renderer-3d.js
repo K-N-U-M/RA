@@ -369,6 +369,7 @@
     const panels = opts.panels;
     const pInfo = opts.pInfo;
     const esPergola = !!opts.esPergola;
+    const esCoplanar = !!opts.esCoplanar;
     const est = opts.est || {};
     const projectPointToRoof = opts.projectPointToRoof;
 
@@ -381,7 +382,14 @@
     const runs = _clusterIntoRowRuns(panels);
     if (runs.length === 0) return null;
 
-    if (esPergola) {
+    if (esCoplanar) {
+      // ── 0. MONTAJE COPLANAR (Teja / Chapa): Marco metálico perimetral 3D en cada panel ──
+      runs.forEach((run, rIdx) => {
+        run.forEach((f, mIdx) => {
+          _addPanelAluminumFrame(instances, f, `cop_frame_${polyIdx}_${rIdx}_${mIdx}`);
+        });
+      });
+    } else if (esPergola) {
       // ── 1. PÉRGOLA ELEVADA: Pilares cilíndricos + zapatas + vigas continuas + correas ──
       const pergolaPostCandidates = [];
       panels.forEach(p => {
