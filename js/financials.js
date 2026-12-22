@@ -6645,7 +6645,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
                     `<span>${_escProp(it.badge)}</span>` +
                     `<span>${it.modules} uds · ${Number(it.kwp || 0).toFixed(2)} kWp</span>` +
                   `</div>` +
-                  `${it.sketchSvg || ''}` +
+                  `<div style="max-height:64px;overflow:hidden;">${it.sketchSvg || ''}</div>` +
                   `<div style="font-size:7px;color:#475569;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_escProp(it.title)}${it.moduleSizeLabel ? (' · ' + _escProp(it.moduleSizeLabel)) : ''}</div>` +
                 `</div>`;
               }).join('') +

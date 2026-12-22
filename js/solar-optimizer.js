@@ -867,13 +867,29 @@
           return `<polygon points="${ptsStr}" fill="${r.shaded ? '#f59e0b' : '#0284c7'}" fill-opacity="${r.shaded ? '0.65' : '0.88'}" stroke="#0f172a" stroke-width="0.45"/>`;
         }).join('');
 
+        let northRotDeg = 0;
+        if (rawPoly && typeof Cesium !== 'undefined' && typeof WP !== 'undefined' && WP && Array.isArray(WP.planes)) {
+          const plRef = (typeof poly.planeIdx === 'number' && WP.planes[poly.planeIdx]) ? WP.planes[poly.planeIdx] : WP.planes[WP.activePlaneIdx || 0];
+          if (plRef && plRef.origin && plRef.uVec && plRef.vVec) {
+            try {
+              const enuN = Cesium.Transforms.eastNorthUpToFixedFrame(plRef.origin);
+              const north3D = Cesium.Matrix4.multiplyByPointAsVector(enuN, new Cesium.Cartesian3(0, 1, 0), new Cesium.Cartesian3());
+              const nu = Cesium.Cartesian3.dot(north3D, plRef.uVec);
+              const nv = Cesium.Cartesian3.dot(north3D, plRef.vVec);
+              if (Math.hypot(nu, nv) > 1e-4) {
+                northRotDeg = Math.round((Math.atan2(nu, nv) * 180) / Math.PI);
+              }
+            } catch (_) {}
+          }
+        }
+
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;width:100%;height:auto;max-width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;aspect-ratio:${W}/${H};">` +
           polySvg +
           modsSvg +
           `<g transform="translate(${W - 14},14)">` +
-            `<circle r="8" fill="rgba(255,255,255,0.9)" stroke="#94a3b8" stroke-width="0.7"/>` +
-            `<polygon points="0,-5.5 2.4,1 0,-0.4 -2.4,1" fill="#dc2626"/>` +
-            `<text y="5.8" text-anchor="middle" font-size="5" font-weight="900" fill="#0f172a">N</text>` +
+            `<circle r="8" fill="rgba(255,255,255,0.92)" stroke="#94a3b8" stroke-width="0.7"/>` +
+            `<g transform="rotate(${northRotDeg})"><polygon points="0,-6 2.3,1.5 0,0 -2.3,1.5" fill="#dc2626"/></g>` +
+            `<text y="5.8" text-anchor="middle" font-size="4.8" font-weight="900" fill="#0f172a">N</text>` +
           `</g>` +
           `<text x="6" y="${H - 4}" font-size="6.5" font-weight="800" fill="#334155">${panelRects.length} uds · ${scenario.structLabel || ''}</text>` +
         `</svg>`;
@@ -1219,20 +1235,24 @@
       poly.modAzimuth = scenario.azimuth;
       poly.orientationPref = scenario.orientation;
 
-      const sType = scenario.structureType || 'coplanar';
+      const rawType = scenario.structureType || 'coplanar';
+      const prevCoplanar = (poly.structureType === 'coplanar_chapa') ? 'coplanar_chapa' : 'coplanar_teja';
+      const sType = (rawType === 'coplanar') ? prevCoplanar : rawType;
       const isPerg = (sType === 'pergola' || sType === 'pergola_ew');
       const isBallast = (sType === 'ballast_blocks');
+      const isCoplanarSel = (sType === 'coplanar_teja' || sType === 'coplanar_chapa');
       const isEW = (scenario.azimuth === 'east_west' || sType === 'triangles_15_ew' || sType === 'pergola_ew');
-      const tipoEst = isPerg ? 'pergola' : (sType === 'coplanar' ? 'coplanar' : (isBallast ? 'balasto_bloques' : 'balasto'));
+      const tipoEst = isPerg ? 'pergola' : (isCoplanarSel ? 'coplanar' : (isBallast ? 'balasto_bloques' : 'balasto'));
 
-      poly.arrangementMode = (sType === 'coplanar') ? 'coplanar' : ((sType === 'triangles_30') ? 'solar_optimal' : 'custom');
+      poly.arrangementMode = isCoplanarSel ? 'coplanar' : ((sType === 'triangles_30') ? 'solar_optimal' : 'custom');
 
       poly.estructura = poly.estructura || {};
       poly.estructura.tipo = tipoEst;
       poly.estructura.subtype = isEW ? 'east_west' : (isBallast ? 'concrete_blocks' : undefined);
       poly.estructura.clearance = isPerg
         ? ((poly.estructura.clearance > 0) ? poly.estructura.clearance : 1.80)
-        : (tipoEst === 'coplanar' ? 0 : 0.20);
+        : (isCoplanarSel ? 0.05 : (isBallast ? 0.10 : 0.25));
+      if (isBallast) poly.estructura.blocksPerPanel = poly.blocksPerPanel || poly.estructura.blocksPerPanel || 2;
       if (isPerg) poly.pergolaSubtype = isEW ? 'spaced_rows' : (poly.pergolaSubtype || 'continuous');
 
       poly.structureConfig = poly.structureConfig || {};
