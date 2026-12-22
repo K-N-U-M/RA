@@ -232,6 +232,22 @@
       : autoAuxEur;
     const totalLaborEur = laborOnlyEur + auxSafetyEur;
 
+    const logistics = [];
+    if (roofHeightM >= 8) {
+      logistics.push('Grúa / elevador de izado recomendado (' + roofHeightM + ' m)');
+      logistics.push('Línea de vida / barandilla perimetral + recurso preventivo');
+    } else if (roofHeightM >= 3) {
+      logistics.push('Protección colectiva o línea de vida temporal');
+    }
+    if (tiltDeg > 25) {
+      logistics.push('Pendiente elevada (' + Math.round(tiltDeg) + '°): arnés permanente');
+    }
+    if (crew >= 4) {
+      logistics.push('Composición sugerida: 1 jefe de equipo + ' + Math.max(1, crew - 2) + ' montadores + 1 electricista');
+    } else {
+      logistics.push('Composición sugerida: ' + Math.max(1, crew - 1) + ' montador(es) + 1 electricista');
+    }
+
     return {
       panelCount,
       crew,
