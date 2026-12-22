@@ -241,6 +241,61 @@
       ? '<button type="button" onclick="window.RAInstallationPlanner.resetOverrides()" title="Volver a valores automáticos" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:800;cursor:pointer;">Auto</button>'
       : '';
 
+    // Desglose económico de mano de obra alineado con la Fuente de la Verdad (RAPricing)
+    let totalMoEur = est.estimatedLaborEur;
+    let moSourceLabel = 'Estimación base';
+    if (typeof window !== 'undefined' && window.RAPricing) {
+      try {
+        const effPr = (typeof window.RAPricing.getEffectivePricing === 'function')
+          ? window.RAPricing.getEffectivePricing()
+          : null;
+        if (effPr && typeof effPr.moPrice === 'number' && effPr.moPrice > 0) {
+          totalMoEur = Math.round(effPr.moPrice);
+          moSourceLabel = 'SSOT Presupuesto';
+        } else if (typeof window.RAPricing.computeDesignCostsFromTree === 'function') {
+          const dc = window.RAPricing.computeDesignCostsFromTree();
+          if (dc && typeof dc.moPrice === 'number' && dc.moPrice > 0) {
+            totalMoEur = Math.round(dc.moPrice);
+            moSourceLabel = 'SSOT Presupuesto';
+          }
+        }
+      } catch (_) {}
+    }
+
+    const effHourlyRate = est.totalManHours > 0 ? (totalMoEur / est.totalManHours) : 0;
+    const fmtEur = function (v) {
+      return Math.round(Number(v) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+    };
+    let assignedSum = 0;
+    const phaseCostsHtml = est.phases.map(function (p, idx) {
+      let pCost = 0;
+      if (idx === est.phases.length - 1) {
+        pCost = Math.max(0, totalMoEur - assignedSum);
+      } else if (est.totalManHours > 0) {
+        pCost = Math.round((p.manHours / est.totalManHours) * totalMoEur);
+        assignedSum += pCost;
+      }
+      return (
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#cbd5e1;">' +
+          '<span>' + p.name + ' <span style="color:#64748b;">(' + p.manHours + ' h-h)</span></span>' +
+          '<span style="font-weight:800;color:#f8fafc;">' + fmtEur(pCost) + '</span>' +
+        '</div>'
+      );
+    }).join('');
+
+    const laborCostBlockHtml =
+      '<div style="margin-top:8px;padding:7px 8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:6px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
+          '<span style="font-size:8.5px;color:#7dd3fc;text-transform:uppercase;font-weight:800;">Desglose Mano de Obra · ' + moSourceLabel + '</span>' +
+          '<span style="font-size:11px;font-weight:900;color:#f8fafc;">' + fmtEur(totalMoEur) + '</span>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:2px;">' + phaseCostsHtml + '</div>' +
+        '<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;font-size:8.5px;color:#94a3b8;">' +
+          '<span>Tarifa media efectiva</span>' +
+          '<span style="font-weight:700;color:#cbd5e1;">' + effHourlyRate.toFixed(1).replace('.', ',') + ' €/h-h</span>' +
+        '</div>' +
+      '</div>';
+
     container.innerHTML =
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
         '<div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:6px;padding:6px 8px;">' +
@@ -267,7 +322,8 @@
         '</label>' +
       '</div>' +
       '<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">' + phasesHtml + '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">' + logisticsHtml + '</div>';
+      '<div style="display:flex;flex-direction:column;gap:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">' + logisticsHtml + '</div>' +
+      laborCostBlockHtml;
   }
 
   function adjustCrew(delta) {
