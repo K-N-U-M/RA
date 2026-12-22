@@ -4747,8 +4747,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   // ── SVG Curva de amortización (cashflow acumulado 25 años) ─────────────────
   function buildAmortizationSVG(cashflowAcum, capexBruto, paybackYears, paleta, studioCfg, finModel) {
     const cfg = studioCfg || {};
-    const H = (typeof cfg.amortHeightPx === 'number' && cfg.amortHeightPx >= 120) ? Math.max(cfg.amortHeightPx, 225) : 230;
-    const W = 720, PAD_L = 62, PAD_B = 34, PAD_T = 24, PAD_R = 16;
+    const H = (typeof cfg.amortHeightPx === 'number' && cfg.amortHeightPx >= 120) ? Math.max(cfg.amortHeightPx, 232) : 238;
+    const W = 720, PAD_L = 58, PAD_B = 34, PAD_T = 28, PAD_R = 28;
     const chartW = W - PAD_L - PAD_R;
     const chartH = H - PAD_B - PAD_T;
     const n = cashflowAcum.length;
@@ -4764,6 +4764,10 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     const minVal = Math.min(...allValues, -capexBruto * 0.1);
     const maxVal = Math.max(...allValues, 0);
     const totalRange = (maxVal - minVal) || 1;
+
+    // Helpers de formato numérico español (coma decimal y punto de miles incluso para 4 dígitos)
+    const fmtDecEs = (v, dec = 1) => Number(v).toFixed(dec).replace('.', ',');
+    const fmtEurEs = v => Math.round(Number(v) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
 
     // Escala vertical bipartita adaptativa: garantiza que el tramo de amortización (minVal..0)
     // disponga siempre de al menos el 28% de la altura gráfica, evitando que en proyectos hiperrentables
@@ -4785,7 +4789,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       return PAD_T + chartH - ((v - minVal) / totalRange) * chartH;
     };
 
-    // Colores y tipografía desde Studio o fallback a paleta
+    // Colores y tipografía desde Studio o fallback a paleta (NO se alteran los colores configurables)
     const isGradient = (cfg.amortFillMode !== 'solid');
     const lineColor = cfg.amortLineColor || paleta.primary;
     const areaColorStart = cfg.amortAreaColor || paleta.light;
@@ -4794,17 +4798,31 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
     const axisFontSize = (typeof cfg.amortAxisFontSize === 'number') ? cfg.amortAxisFontSize : 8.0;
     const pbFontSize = (typeof cfg.amortPaybackFontSize === 'number') ? cfg.amortPaybackFontSize : 8.0;
 
-    let defs = '';
+    // Recortes SVG para separar visualmente zona de pérdidas (< 0 €) y zona de beneficios (> 0 €)
+    const posClipH = Math.max(0, yZeroLine - PAD_T + 1);
+    const negClipH = Math.max(0, (PAD_T + chartH) - yZeroLine + 1);
     let fillAttr = areaColorStart;
+    let gradDef = '';
     if (isGradient) {
-      defs = `<defs>
-        <linearGradient id="ra-amort-grad-area" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="${areaColorStart}" stop-opacity="0.85"/>
-          <stop offset="100%" stop-color="${areaColorEnd}" stop-opacity="0.15"/>
-        </linearGradient>
-      </defs>`;
+      gradDef = `<linearGradient id="ra-amort-grad-area" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="${areaColorStart}" stop-opacity="0.82"/>
+          <stop offset="100%" stop-color="${areaColorEnd}" stop-opacity="0.12"/>
+        </linearGradient>`;
       fillAttr = 'url(#ra-amort-grad-area)';
     }
+    const defs = `<defs>
+      ${gradDef}
+      <linearGradient id="ra-amort-grad-neg" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ef4444" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#ef4444" stop-opacity="0.18"/>
+      </linearGradient>
+      <clipPath id="ra-amort-clip-pos">
+        <rect x="${PAD_L}" y="${PAD_T - 2}" width="${chartW + 2}" height="${posClipH + 2}"/>
+      </clipPath>
+      <clipPath id="ra-amort-clip-neg">
+        <rect x="${PAD_L}" y="${yZeroLine.toFixed(1)}" width="${chartW + 2}" height="${negClipH + 2}"/>
+      </clipPath>
+    </defs>`;
 
     // Identificar hitos singulares con sus valores y colores
     const milestones = [];
@@ -4857,13 +4875,14 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       milestones.push({
         year: 10,
         val: cashflowAcum[10],
-        pillText: _batReplCostYr10 > 0 ? ('−' + _batReplCostYr10.toLocaleString('es-ES') + ' €') : null,
+        pillText: _batReplCostYr10 > 0 ? ('−' + fmtEurEs(_batReplCostYr10)) : null,
         label: 'Año 10: Reposición batería',
         desc: 'Reemplazo acumulador LFP indexado',
         color: '#d97706',
         bg: '#fffbeb',
         border: '#fde68a',
-        dash: '4,2'
+        dash: '4,2',
+        isReplacement: true
       });
     }
 
@@ -4873,13 +4892,14 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       milestones.push({
         year: 12,
         val: cashflowAcum[12],
-        pillText: _invReplCostYr12 > 0 ? ('−' + _invReplCostYr12.toLocaleString('es-ES') + ' €') : null,
+        pillText: _invReplCostYr12 > 0 ? ('−' + fmtEurEs(_invReplCostYr12)) : null,
         label: 'Año 12: Reposición inversor',
         desc: 'Sustitución de inversor central',
         color: '#ea580c',
         bg: '#fff7ed',
         border: '#fed7aa',
-        dash: '4,2'
+        dash: '4,2',
+        isReplacement: true
       });
     }
 
@@ -4890,7 +4910,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       milestones.push({
         year: Math.round(effectivePb * 10) / 10,
         val: 0,
-        label: fm.isCelActive ? `Año ${effectivePb.toFixed(1)}: Payback CEL` : `Año ${effectivePb.toFixed(1)}: Payback`,
+        pillText: 'Equilibrio',
+        label: fm.isCelActive ? `Año ${fmtDecEs(effectivePb)}: Payback CEL` : `Año ${fmtDecEs(effectivePb)}: Payback`,
         desc: 'Retorno neto de inversión (0 €)',
         color: paybackColor || '#059669',
         bg: '#ecfdf5',
@@ -4915,7 +4936,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         milestones.push({
           year: Math.round(pbSinCelEst * 10) / 10,
           val: 0,
-          label: `Año ${pbSinCelEst.toFixed(1)}: Payback sin CEL`,
+          pillText: 'Sin CEL',
+          label: `Año ${fmtDecEs(pbSinCelEst)}: Payback`,
           desc: 'Retorno estándar sin inyección a CEL',
           color: '#64748b',
           bg: '#f8fafc',
@@ -4931,6 +4953,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       milestones.push({
         year: 25,
         val: cashflowAcum[25],
+        pillText: (cashflowAcum[25] >= 0 ? '+' : '') + fmtEurEs(cashflowAcum[25]),
         label: 'Año 25: Beneficio neto',
         desc: 'Cashflow total acumulado 25 años',
         color: '#059669',
@@ -4940,22 +4963,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       });
     }
 
-    // Pastilla explicativa de Comunidad Energética Local (CEL) sincronizada con Página 9
+    // Ingreso anual CEL (se muestra como insignia superior derecha en la cabecera del gráfico para evitar duplicar pastillas)
     const celIngreso = (fm.isCelActive && (fm.ingresoCELAnual > 0 ? fm.ingresoCELAnual : fm.celExtraBenefitYear1)) || 0;
-    if (fm.isCelActive && celIngreso > 0) {
-      const celTotal25 = Math.round(celIngreso * 25 * 0.92); // Estimación acumulada 25 años con degradación
-      milestones.push({
-        year: -1, // Hito de resumen global (no dibuja punto en el eje X)
-        val: celTotal25,
-        label: `Ingreso CEL: +${celIngreso.toLocaleString('es-ES')} €/año`,
-        desc: `Excedente vertido a CEL (~+${Math.round(celTotal25 / 1000)}k€ en 25 años)`,
-        color: '#0284c7',
-        bg: '#f0f9ff',
-        border: '#bae6fd',
-        dash: '2,2',
-        isSummaryBadge: true
-      });
-    }
 
     // Priorizar hitos clave (0€, inicio, fin) para que sus etiquetas en el eje Y no se solapen
     const sortedMilestones = [...milestones].sort((a, b) => {
@@ -4963,38 +4972,82 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       return prio(a) - prio(b);
     });
 
-    const fmtK = v => (v >= 0 ? '+' : '') + Math.round(v / 1000) + 'k€';
+    const fmtK = v => {
+      const r = Math.round(v / 1000);
+      if (r === 0) return '0 €';
+      return (r > 0 ? '+' : '−') + Math.abs(r) + 'k€';
+    };
 
-    // Líneas guía horizontales hacia el eje Y para cada hito con filtro estricto anti-colisión
+    // Rejilla simétrica horizontal tanto en zona negativa (< 0 €) como positiva (> 0 €)
     let guidesContent = '';
     const renderedLabelY = [];
-    sortedMilestones.forEach(mItem => {
-      if (mItem.isSummaryBadge || mItem.year < 0) return;
-      const yPos = yOf(mItem.val);
-      // Evitar pintar fuera del área gráfica
-      if (yPos >= PAD_T && yPos <= PAD_T + chartH) {
-        const isZeroLine = Math.abs(mItem.val) < 1;
-        const lineStroke = isZeroLine ? '#64748b' : (mItem.color || '#94a3b8');
-        const lineOpacity = isZeroLine ? '0.75' : '0.45';
-        const lineDash = mItem.dash || '3,3';
-        guidesContent += `<line x1="${PAD_L}" y1="${yPos.toFixed(1)}" x2="${W - PAD_R}" y2="${yPos.toFixed(1)}" stroke="${lineStroke}" stroke-width="${isZeroLine ? '1.2' : '0.85'}" stroke-dasharray="${lineDash}" stroke-opacity="${lineOpacity}"/>`;
+    const _calcNiceStep = span => {
+      if (span <= 0) return 5000;
+      const raw = span / 3.5;
+      const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      const norm = raw / mag;
+      if (norm <= 1.5) return 1 * mag;
+      if (norm <= 2.5) return 2 * mag;
+      if (norm <= 4.5) return 4 * mag;
+      if (norm <= 7.5) return 5 * mag;
+      return 10 * mag;
+    };
 
-        // Anti-solapamiento de textos en el eje Y: no imprimir si está a menos de 11px de otra etiqueta
-        const hasCollision = renderedLabelY.some(prevY => Math.abs(prevY - yPos) < 11);
-        if (!hasCollision || isZeroLine) {
-          guidesContent += `<text x="${PAD_L - 4}" y="${(yPos + 2.5).toFixed(1)}" text-anchor="end" font-size="${Math.max(6.0, axisFontSize - 1.5)}" fill="${mItem.color}" font-weight="600">${fmtK(mItem.val)}</text>`;
+    // Línea base de equilibrio 0 € siempre nítida
+    if (yZeroLine >= PAD_T - 1 && yZeroLine <= PAD_T + chartH + 1) {
+      guidesContent += `<line x1="${PAD_L}" y1="${yZeroLine.toFixed(1)}" x2="${W - PAD_R}" y2="${yZeroLine.toFixed(1)}" stroke="#475569" stroke-width="1.25" stroke-opacity="0.85"/>`;
+      guidesContent += `<text x="${PAD_L - 6}" y="${(yZeroLine + 2.5).toFixed(1)}" text-anchor="end" font-size="${Math.max(6.5, axisFontSize - 0.8)}" fill="#334155" font-weight="800">0 €</text>`;
+      renderedLabelY.push(yZeroLine);
+    }
+
+    // Marcas positivas uniformes (ej. +5k€, +10k€, +15k€...)
+    const posStep = _calcNiceStep(maxVal);
+    for (let v = posStep; v < maxVal * 0.96; v += posStep) {
+      const yPos = yOf(v);
+      if (yPos < PAD_T + 2 || yPos > PAD_T + chartH - 2) continue;
+      if (renderedLabelY.some(prevY => Math.abs(prevY - yPos) < 13)) continue;
+      guidesContent += `<line x1="${PAD_L}" y1="${yPos.toFixed(1)}" x2="${W - PAD_R}" y2="${yPos.toFixed(1)}" stroke="#cbd5e1" stroke-width="0.7" stroke-dasharray="3,3" stroke-opacity="0.75"/>`;
+      guidesContent += `<text x="${PAD_L - 6}" y="${(yPos + 2.5).toFixed(1)}" text-anchor="end" font-size="${Math.max(6.2, axisFontSize - 1.1)}" fill="#64748b" font-weight="600">${fmtK(v)}</text>`;
+      renderedLabelY.push(yPos);
+    }
+
+    // Marcas negativas uniformes (ej. -4k€, -8k€, -12k€...)
+    const negStep = _calcNiceStep(Math.abs(minVal));
+    for (let v = -negStep; v > minVal * 0.96; v -= negStep) {
+      const yPos = yOf(v);
+      if (yPos < PAD_T + 2 || yPos > PAD_T + chartH - 2) continue;
+      if (renderedLabelY.some(prevY => Math.abs(prevY - yPos) < 13)) continue;
+      guidesContent += `<line x1="${PAD_L}" y1="${yPos.toFixed(1)}" x2="${W - PAD_R}" y2="${yPos.toFixed(1)}" stroke="#e2e8f0" stroke-width="0.7" stroke-dasharray="3,3" stroke-opacity="0.85"/>`;
+      guidesContent += `<text x="${PAD_L - 6}" y="${(yPos + 2.5).toFixed(1)}" text-anchor="end" font-size="${Math.max(6.2, axisFontSize - 1.1)}" fill="#64748b" font-weight="600">${fmtK(v)}</text>`;
+      renderedLabelY.push(yPos);
+    }
+
+    // Extremos clave (Año 0 desembolso y Año 25 máximo) si no colisionan con la rejilla
+    sortedMilestones.forEach(mItem => {
+      if (mItem.isSummaryBadge || mItem.year < 0 || Math.abs(mItem.val) < 1) return;
+      if (mItem.year !== 0 && mItem.year !== 25) return;
+      const yPos = yOf(mItem.val);
+      if (yPos >= PAD_T - 2 && yPos <= PAD_T + chartH + 2) {
+        guidesContent += `<line x1="${PAD_L}" y1="${yPos.toFixed(1)}" x2="${W - PAD_R}" y2="${yPos.toFixed(1)}" stroke="${mItem.color}" stroke-width="0.75" stroke-dasharray="${mItem.dash || '2,3'}" stroke-opacity="0.35"/>`;
+        if (!renderedLabelY.some(prevY => Math.abs(prevY - yPos) < 12)) {
+          guidesContent += `<text x="${PAD_L - 6}" y="${(yPos + 2.5).toFixed(1)}" text-anchor="end" font-size="${Math.max(6.2, axisFontSize - 1.0)}" fill="${mItem.color}" font-weight="700">${fmtK(mItem.val)}</text>`;
           renderedLabelY.push(yPos);
         }
       }
     });
 
-    // Área rellena (Opción al Contado)
+    // Área rellena bipartita (Opción al Contado):
+    // - Zona bajo 0 €: tinte salmón suave (inversión pendiente de amortizar)
+    // - Zona sobre 0 €: color/degradado configurable del Estudio Maestro (beneficio neto)
     const yZero = yOf(0);
     let pts = `${PAD_L.toFixed(1)},${yZero.toFixed(1)} `;
     cashflowAcum.forEach((v, i) => { pts += `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)} `; });
     const lastX = xOf(n-1);
     pts += `${lastX.toFixed(1)},${yZero.toFixed(1)}`;
-    let areaPolygon = `<polygon points="${pts}" fill="${fillAttr}" opacity="0.88"/>`;
+    let areaPolygon = `
+      <polygon points="${pts}" fill="url(#ra-amort-grad-neg)" clip-path="url(#ra-amort-clip-neg)"/>
+      <polygon points="${pts}" fill="${fillAttr}" opacity="0.88" clip-path="url(#ra-amort-clip-pos)"/>
+    `;
 
     // ── Línea base sin CEL (Contado Estándar) ──
     let sinCelContent = '';
@@ -5079,96 +5132,101 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         }
       });
 
-      // Hito Payback Financiado con pastilla protectora elevada/desplazada anti-solape
+      // Micro-nota explicativa cuando la curva financiada hace pico positivo en Año 1 (deducción fiscal)
+      if (cfFinanciado.length > 1 && cfFinanciado[1] > 0 && cfFinanciado[0] >= -10) {
+        const xYr1 = xOf(1);
+        const yYr1 = yOf(cfFinanciado[1]);
+        const noteY = Math.max(PAD_T + 8, yYr1 - 11);
+        financedContent += `
+          <g>
+            <line x1="${xYr1.toFixed(1)}" y1="${(yYr1 - 3.5).toFixed(1)}" x2="${xYr1.toFixed(1)}" y2="${(noteY + 2).toFixed(1)}" stroke="${finColor}" stroke-width="0.9" stroke-dasharray="1.5,1.5" opacity="0.75"/>
+            <rect x="${(xYr1 + 4).toFixed(1)}" y="${(noteY - 8.5).toFixed(1)}" width="74" height="12" rx="3" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.8" opacity="0.96"/>
+            <text x="${(xYr1 + 41).toFixed(1)}" y="${(noteY - 0.2).toFixed(1)}" text-anchor="middle" font-size="6.4" fill="#1d4ed8" font-weight="700">Deducción fiscal año 1</text>
+          </g>
+        `;
+      }
+
+      // Hito Payback Financiado con pastilla protectora estilizada y delimitada al área SVG
       if (pbFin && pbFin > 0 && pbFin < n) {
         const xPosFin = PAD_L + (pbFin / (n - 1)) * chartW;
         const yPosFin = yOf(0);
-        const finBadgeText = `Payback Fin. ${pbFin.toFixed(1)}a`;
-        const finBadgeW = Math.max(76, Math.round(finBadgeText.length * (pbFontSize * 0.64) + 16));
-        const finBadgeH = Math.round(pbFontSize + 8);
+        const finBadgeText = `Payback Fin. ${fmtDecEs(pbFin)} a`;
+        const finBadgeW = Math.max(76, Math.round(finBadgeText.length * (pbFontSize * 0.58) + 14));
+        const finBadgeH = Math.round(pbFontSize + 7);
         const finDotRadius = 4.5;
 
-        // Desplazamiento hacia abajo (o hacia arriba si coincide con el contado) con anclaje visual
         const isNearContado = typeof effectivePb === 'number' && Math.abs(pbFin - effectivePb) < 3.2;
-        const finYOffset = isNearContado ? (finBadgeH * 1.8) : (finBadgeH * 2.2);
-        const finRectY = yPosFin + finYOffset;
-        const finTextY = finRectY + finBadgeH / 2 + (pbFontSize * 0.35);
+        const finYOffset = isNearContado ? (finBadgeH * 1.65) : (finBadgeH * 2.0);
+        const finRectY = Math.min(H - PAD_B - finBadgeH - 2, yPosFin + finYOffset);
+        const finRectX = Math.max(PAD_L, Math.min(W - PAD_R - finBadgeW, xPosFin - finBadgeW / 2));
+        const finTextY = finRectY + finBadgeH / 2 + (pbFontSize * 0.34);
 
         financedContent += `
           <circle cx="${xPosFin.toFixed(1)}" cy="${yPosFin.toFixed(1)}" r="${finDotRadius}" fill="${finColor}" stroke="#ffffff" stroke-width="1.5"/>
           <g>
-            <line x1="${xPosFin.toFixed(1)}" y1="${(yPosFin + finDotRadius).toFixed(1)}" x2="${xPosFin.toFixed(1)}" y2="${finRectY.toFixed(1)}" stroke="${finColor}" stroke-width="1.2" stroke-dasharray="2,2" opacity="0.85"/>
-            <rect x="${(xPosFin - finBadgeW / 2).toFixed(1)}" y="${finRectY.toFixed(1)}" width="${finBadgeW}" height="${finBadgeH}" rx="4" fill="#ffffff" stroke="${finColor}" stroke-width="1.2" opacity="0.98" filter="drop-shadow(0 1px 2px rgba(0,0,0,0.06))"/>
-            <text x="${xPosFin.toFixed(1)}" y="${finTextY.toFixed(1)}" text-anchor="middle" font-size="${pbFontSize}" fill="${finColor}" font-weight="800">${finBadgeText}</text>
+            <line x1="${xPosFin.toFixed(1)}" y1="${(yPosFin + finDotRadius).toFixed(1)}" x2="${xPosFin.toFixed(1)}" y2="${finRectY.toFixed(1)}" stroke="${finColor}" stroke-width="1.05" stroke-dasharray="2,2" opacity="0.8"/>
+            <rect x="${finRectX.toFixed(1)}" y="${finRectY.toFixed(1)}" width="${finBadgeW}" height="${finBadgeH}" rx="4" fill="#ffffff" stroke="${finColor}" stroke-width="1.05" opacity="0.98"/>
+            <text x="${(finRectX + finBadgeW / 2).toFixed(1)}" y="${finTextY.toFixed(1)}" text-anchor="middle" font-size="${pbFontSize}" fill="${finColor}" font-weight="800">${finBadgeText}</text>
           </g>
         `;
       }
     }
 
-    // Leyenda de comparación en cabecera del gráfico con distribución amplia anti-solape
+    // Leyenda de series separada de la insignia informativa CEL (evita confusión con la línea azul financiada)
+    const _celPillRight = (celIngreso > 0 && fm.isCelActive) ? (() => {
+      const txt = `CEL activa · +${fmtEurEs(celIngreso)}/año`;
+      const bw = Math.round(txt.length * 4.5 + 16);
+      const bx = W - PAD_R - bw;
+      return `
+        <g transform="translate(${bx}, ${PAD_T - 19})">
+          <rect x="0" y="0" width="${bw}" height="14" rx="7" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="0.9"/>
+          <text x="${bw / 2}" y="9.8" text-anchor="middle" font-size="6.8" fill="#0369a1" font-weight="800">${txt}</text>
+        </g>
+      `;
+    })() : '';
+
     let legendContent = '';
     if (cfSinCEL) {
-      // Caso 3 curvas: Contado + CEL (verde sólida), Sin CEL (pizarra discontinua), Financiado (azul discontinuo)
-      const xSinCel = cfFinanciado ? 148 : 185;
-      const xFin = 238;
-      const xCelTag = cfFinanciado ? 458 : 340;
-      const celLegendTag = (celIngreso > 0) ? `
-        <g transform="translate(${PAD_L + xCelTag}, ${PAD_T - 9})">
-          <rect x="0" y="-4" width="7.5" height="7.5" rx="2" fill="#0284c7"/>
-          <text x="11" y="3" font-size="${axisFontSize}" fill="#0369a1" font-weight="700">+CEL Activa (+${celIngreso.toLocaleString('es-ES')} €/a)</text>
-        </g>
-      ` : '';
-
+      const xSinCel = cfFinanciado ? 118 : 138;
+      const xFin = 192;
       legendContent = `
-        <g transform="translate(${PAD_L}, ${PAD_T - 9})">
-          <!-- Curva 1: Contado + CEL -->
+        <g transform="translate(${PAD_L}, ${PAD_T - 12})">
           <line x1="0" y1="0" x2="14" y2="0" stroke="${lineColor}" stroke-width="2.6"/>
-          <circle cx="7" cy="0" r="2.5" fill="${lineColor}"/>
-          <text x="18" y="3" font-size="${axisFontSize}" fill="#334155" font-weight="700">Al Contado (+CEL)</text>
+          <circle cx="7" cy="0" r="2.4" fill="${lineColor}"/>
+          <text x="18" y="3" font-size="${Math.max(6.8, axisFontSize - 0.3)}" fill="#334155" font-weight="700">Al Contado (+CEL)</text>
 
-          <!-- Curva 2: Sin CEL -->
           <line x1="${xSinCel}" y1="0" x2="${xSinCel + 14}" y2="0" stroke="#64748b" stroke-width="2.0" stroke-dasharray="3,3"/>
-          <circle cx="${xSinCel + 7}" cy="0" r="2.5" fill="#64748b"/>
-          <text x="${xSinCel + 18}" y="3" font-size="${axisFontSize}" fill="#475569" font-weight="700">Sin CEL</text>
+          <circle cx="${xSinCel + 7}" cy="0" r="2.2" fill="#64748b"/>
+          <text x="${xSinCel + 18}" y="3" font-size="${Math.max(6.8, axisFontSize - 0.3)}" fill="#475569" font-weight="700">Sin CEL</text>
 
-          <!-- Curva 3: Financiado -->
           ${cfFinanciado ? `
             <line x1="${xFin}" y1="0" x2="${xFin + 14}" y2="0" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="4,3"/>
-            <circle cx="${xFin + 7}" cy="0" r="2.5" fill="#3b82f6"/>
-            <text x="${xFin + 18}" y="3" font-size="${axisFontSize}" fill="#1e40af" font-weight="700">Financiado (${fm.mesesFin || fm.meses || 120}m · ${fm.cuotaMensual || 0} €/m)</text>
+            <circle cx="${xFin + 7}" cy="0" r="2.3" fill="#3b82f6"/>
+            <text x="${xFin + 18}" y="3" font-size="${Math.max(6.8, axisFontSize - 0.3)}" fill="#1e40af" font-weight="700">Financiado (${fm.mesesFin || fm.meses || 120}m · ${fmtEurEs(fm.cuotaMensual || 0)}/m)</text>
           ` : ''}
         </g>
-        ${celLegendTag}
+        ${_celPillRight}
       `;
     } else {
-      // Caso 2 curvas estándar (sin CEL)
-      const celLegendX = cfFinanciado ? 465 : 215;
-      const celLegend = (fm.isCelActive && celIngreso > 0) ? `
-        <g transform="translate(${PAD_L + celLegendX}, ${PAD_T - 8})">
-          <rect x="0" y="-4" width="8" height="8" rx="2" fill="#0284c7"/>
-          <text x="12" y="3" font-size="${axisFontSize}" fill="#0369a1" font-weight="700">+CEL Activa (+${celIngreso.toLocaleString('es-ES')} €/a)</text>
-        </g>
-      ` : '';
-
       legendContent = `
-        <g transform="translate(${PAD_L}, ${PAD_T - 8})">
+        <g transform="translate(${PAD_L}, ${PAD_T - 12})">
           <line x1="0" y1="0" x2="16" y2="0" stroke="${lineColor}" stroke-width="2.6"/>
-          <circle cx="8" cy="0" r="2.5" fill="${lineColor}"/>
-          <text x="22" y="3" font-size="${axisFontSize}" fill="#334155" font-weight="700">Al Contado (100%)</text>
+          <circle cx="8" cy="0" r="2.4" fill="${lineColor}"/>
+          <text x="22" y="3" font-size="${Math.max(6.8, axisFontSize - 0.3)}" fill="#334155" font-weight="700">Al Contado (100%)</text>
           ${cfFinanciado ? `
-            <line x1="165" y1="0" x2="181" y2="0" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="4,3"/>
-            <circle cx="173" cy="0" r="2.5" fill="#3b82f6"/>
-            <text x="187" y="3" font-size="${axisFontSize}" fill="#1e40af" font-weight="700">Financiado (${fm.mesesFin || fm.meses || 120}m · ${fm.cuotaMensual || 0} €/m)</text>
+            <line x1="140" y1="0" x2="156" y2="0" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="4,3"/>
+            <circle cx="148" cy="0" r="2.3" fill="#3b82f6"/>
+            <text x="162" y="3" font-size="${Math.max(6.8, axisFontSize - 0.3)}" fill="#1e40af" font-weight="700">Financiado (${fm.mesesFin || fm.meses || 120}m · ${fmtEurEs(fm.cuotaMensual || 0)}/m)</text>
           ` : ''}
         </g>
-        ${celLegend}
+        ${_celPillRight}
       `;
     }
 
     // Marcadores circulares y guías solo para hitos con coordenada temporal válida (year >= 0)
     let markersContent = '';
     milestones.forEach(mItem => {
-      if (mItem.isSummaryBadge || mItem.year < 0) return; // Las pastillas de resumen no dibujan punto en la gráfica
+      if (mItem.isSummaryBadge || mItem.year < 0) return;
       let xPos;
       if (mItem.isPayback) {
         xPos = PAD_L + (effectivePb / (n - 1)) * chartW;
@@ -5177,36 +5235,39 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         xPos = xOf(idx);
       }
       const yPos = yOf(mItem.val);
-      const dotRadius = mItem.isPayback ? 5 : 3.5;
-      markersContent += `<circle cx="${xPos.toFixed(1)}" cy="${yPos.toFixed(1)}" r="${dotRadius}" fill="${mItem.color}" stroke="#ffffff" stroke-width="1.5"/>`;
+      const isNearPb = !mItem.isPayback && !mItem.isSecondaryPayback && mItem.isReplacement && typeof effectivePb === 'number' && Math.abs(mItem.year - effectivePb) < 0.75;
+      const dotRadius = mItem.isPayback ? 4.8 : (isNearPb ? 4.0 : 3.4);
+      const markerY = isNearPb ? (yPos - 6) : yPos;
+      if (isNearPb) {
+        markersContent += `<line x1="${xPos.toFixed(1)}" y1="${yPos.toFixed(1)}" x2="${xPos.toFixed(1)}" y2="${markerY.toFixed(1)}" stroke="${mItem.color}" stroke-width="1" stroke-dasharray="1.5,1.5"/>`;
+      }
+      markersContent += `<circle cx="${xPos.toFixed(1)}" cy="${markerY.toFixed(1)}" r="${dotRadius}" fill="${mItem.color}" stroke="#ffffff" stroke-width="1.4"/>`;
 
-      // Hito Payback Contado con pastilla protectora elevada (3x altura hacia arriba) para no pisar la gráfica y ancho auto-ajustado al texto
+      // Hito Payback Contado con pastilla estilizada y acotada al lienzo SVG
       if (mItem.isPayback) {
-        const pbBadgeText = fm.isCelActive ? `Payback CEL ${effectivePb.toFixed(1)}a` : `Payback Contado ${effectivePb.toFixed(1)}a`;
-        // Estimación métrica del ancho según longitud del texto y tamaño tipográfico + padding horizontal generoso
-        const badgeW = Math.max(76, Math.round(pbBadgeText.length * (pbFontSize * 0.64) + 16));
-        const badgeH = Math.round(pbFontSize + 8); // ~16px
-        // Desplazado 3 veces su altura (~48px) hacia arriba desde el punto de la gráfica
-        const yOffset = badgeH * 3; // ~48px
-        const rectY = yPos - yOffset;
-        const textY = rectY + badgeH / 2 + (pbFontSize * 0.35);
+        const pbBadgeText = fm.isCelActive ? `Payback CEL ${fmtDecEs(effectivePb)} a` : `Payback Contado ${fmtDecEs(effectivePb)} a`;
+        const badgeW = Math.max(76, Math.round(pbBadgeText.length * (pbFontSize * 0.58) + 14));
+        const badgeH = Math.round(pbFontSize + 7);
+        const yOffset = badgeH * 2.5;
+        const rectY = Math.max(PAD_T + 2, yPos - yOffset);
+        const rectX = Math.max(PAD_L, Math.min(W - PAD_R - badgeW, xPos - badgeW / 2));
+        const textY = rectY + badgeH / 2 + (pbFontSize * 0.34);
 
         markersContent += `
           <g>
-            <!-- Línea conectora fina desde el punto exacto de retorno hasta la pastilla elevada -->
-            <line x1="${xPos.toFixed(1)}" y1="${(yPos - dotRadius).toFixed(1)}" x2="${xPos.toFixed(1)}" y2="${(rectY + badgeH).toFixed(1)}" stroke="${mItem.color || paleta.primary || '#10b981'}" stroke-width="1.2" stroke-dasharray="2,2" opacity="0.85"/>
-            <rect x="${(xPos - badgeW / 2).toFixed(1)}" y="${rectY.toFixed(1)}" width="${badgeW}" height="${badgeH}" rx="4" fill="#ffffff" stroke="${mItem.color || paleta.primary || '#10b981'}" stroke-width="1.2" opacity="0.98" filter="drop-shadow(0 1px 2px rgba(0,0,0,0.06))"/>
-            <text x="${xPos.toFixed(1)}" y="${textY.toFixed(1)}" text-anchor="middle" font-size="${pbFontSize}" fill="${mItem.color || paleta.dark || '#059669'}" font-weight="800">${pbBadgeText}</text>
+            <line x1="${xPos.toFixed(1)}" y1="${(yPos - dotRadius).toFixed(1)}" x2="${xPos.toFixed(1)}" y2="${(rectY + badgeH).toFixed(1)}" stroke="${mItem.color || paleta.primary || '#10b981'}" stroke-width="1.05" stroke-dasharray="2,2" opacity="0.8"/>
+            <rect x="${rectX.toFixed(1)}" y="${rectY.toFixed(1)}" width="${badgeW}" height="${badgeH}" rx="4" fill="#ffffff" stroke="${mItem.color || paleta.primary || '#10b981'}" stroke-width="1.05" opacity="0.98"/>
+            <text x="${(rectX + badgeW / 2).toFixed(1)}" y="${textY.toFixed(1)}" text-anchor="middle" font-size="${pbFontSize}" fill="${mItem.color || paleta.dark || '#059669'}" font-weight="800">${pbBadgeText}</text>
           </g>
         `;
       }
     });
 
-    // Eje X — años
+    // Eje X — años (con margen derecho ampliado para que "Año 25" nunca se recorte)
     let xAxisContent = '';
     for (let y = 0; y <= n - 1; y += 5) {
       const xx = xOf(y);
-      xAxisContent += `<text x="${xx.toFixed(1)}" y="${(H - PAD_B + 13).toFixed(1)}" text-anchor="middle" font-size="${axisFontSize}" fill="#475569" font-weight="600">Año ${y}</text>`;
+      xAxisContent += `<text x="${xx.toFixed(1)}" y="${(H - PAD_B + 14).toFixed(1)}" text-anchor="middle" font-size="${axisFontSize}" fill="#475569" font-weight="600">Año ${y}</text>`;
     }
 
     const svgChart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;width:100%;height:auto;max-width:100%;aspect-ratio:${W}/${H};">
@@ -5219,18 +5280,17 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       ${financedContent}
       ${markersContent}
       ${xAxisContent}
-      <text x="${W/2}" y="${H - 3}" text-anchor="middle" font-size="${axisFontSize}" fill="#64748b">Retorno de inversión acumulado a 25 años (€) · Comparativa Contado vs Financiado</text>
+      <text x="${W/2}" y="${H - 4}" text-anchor="middle" font-size="${Math.max(6.8, axisFontSize - 0.5)}" fill="#64748b">Retorno acumulado a 25 años (€) · Comparativa Contado vs Financiado</text>
     </svg>`;
 
-    // Hilera de pastillas explicativas (badge pills) bajo el gráfico
-    let pillsHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin-top:10px;justify-content:flex-start;">';
+    // Hilera compacta de pastillas explicativas bajo el gráfico (sin duplicar ni repetir "+0k€")
+    let pillsHTML = '<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px;justify-content:flex-start;">';
     milestones.forEach(mItem => {
-      pillsHTML += `<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;background:${mItem.bg};border:1px solid ${mItem.border};border-radius:14px;font-size:9px;line-height:1.2;color:#1e293b;">
-        <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${mItem.color};flex-shrink:0;"></span>
-        <div>
-          <strong style="color:${mItem.color};font-weight:700;">${mItem.label}</strong>
-          <span style="color:#64748b;margin-left:3px;font-size:8.5px;">(${mItem.pillText || fmtK(mItem.val)})</span>
-        </div>
+      const pillDetail = mItem.pillText ? mItem.pillText : fmtK(mItem.val);
+      pillsHTML += `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;background:${mItem.bg};border:1px solid ${mItem.border};border-radius:12px;font-size:8.4px;line-height:1.15;color:#1e293b;">
+        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${mItem.color};flex-shrink:0;"></span>
+        <strong style="color:${mItem.color};font-weight:700;">${mItem.label}</strong>
+        <span style="color:#64748b;font-size:8px;">(${pillDetail})</span>
       </div>`;
     });
     pillsHTML += '</div>';
@@ -6666,7 +6726,24 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
 
         <h2>Curva de amortización y retorno de inversión acumulado (25 años)</h2>
         <div class="chart-box">
-          <div class="chart-title" style="display:flex;align-items:center;gap:6px;">${_mSvg('trendUp', 13, pal.primary)} <span>Cashflow Acumulado — Payback en ${(m.isCelActive && m.paybackCEL ? m.paybackCEL.toFixed(1) : m.paybackYears.toFixed(1))} años${m.isCelActive && m.reduccionPaybackAnios ? ` (Acelerado con CEL · -${m.reduccionPaybackAnios.toFixed(1)}a)` : ''} · VAN ${Math.round(m.van).toLocaleString('es-ES')} € · TIR ${m.tirString || ((m.tir != null && isFinite(m.tir)) ? m.tir.toFixed(1) + "%" : "N/D")}${m.finMode !== 'cash' && m.taeCalculadaPct ? ` · TAE ${m.taeCalculadaPct}%` : ''}</span></div>
+          ${(() => {
+            const _pbVal = (m.isCelActive && m.paybackCEL ? m.paybackCEL : m.paybackYears);
+            const _pbStr = (typeof _pbVal === 'number' && isFinite(_pbVal)) ? _pbVal.toFixed(1).replace('.', ',') + ' años' : 'N/D';
+            const _celDelta = (m.isCelActive && m.reduccionPaybackAnios) ? ` <span style="color:#0369a1;font-weight:700;">(−${m.reduccionPaybackAnios.toFixed(1).replace('.', ',')}a CEL)</span>` : '';
+            const _vanStr = Math.round(m.van || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+            const _tirRaw = m.tirString || ((m.tir != null && isFinite(m.tir)) ? m.tir.toFixed(1) + ' %' : 'N/D');
+            const _tirStr = String(_tirRaw).replace('.', ',');
+            const _taePill = (m.finMode !== 'cash' && m.taeCalculadaPct) ? `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:8.3px;font-weight:700;color:#1d4ed8;white-space:nowrap;">TAE ${String(m.taeCalculadaPct).replace('.', ',')} %</span>` : '';
+            return `<div class="chart-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+              <div style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">${_mSvg('trendUp', 13, pal.primary)} <span>Cashflow Acumulado</span></div>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                <span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-size:8.3px;font-weight:700;color:#0f172a;white-space:nowrap;">Payback <strong style="color:${pal.primary};">${_pbStr}</strong>${_celDelta}</span>
+                <span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-size:8.3px;font-weight:700;color:#0f172a;white-space:nowrap;">VAN <strong>${_vanStr}</strong></span>
+                <span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-size:8.3px;font-weight:700;color:#0f172a;white-space:nowrap;">TIR <strong>${_tirStr}</strong></span>
+                ${_taePill}
+              </div>
+            </div>`;
+          })()}
           ${amortSVG}
         </div>
       </div>

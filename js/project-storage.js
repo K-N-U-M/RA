@@ -2719,6 +2719,7 @@ async function raNewProjectConfirm() {
   }
   if (window.RAPricing) {
     window.RAPricing.currentSessionPricing = null;
+    window.RAPricing._sessionCommercialConfig = null;
     try { localStorage.removeItem('ra_pricing_session_override'); } catch(_) {}
   }
   if (window.RA) {
