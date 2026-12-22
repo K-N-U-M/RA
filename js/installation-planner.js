@@ -61,7 +61,17 @@
     let panelCount = 0;
     if (Array.isArray(global.simulatedPanelEntities) && global.simulatedPanelEntities.length > 0) {
       panelCount = global.simulatedPanelEntities.length;
-    } else if (global.solarSimState && Number(global.solarSimState.totalPanels) > 0) {
+    } else if (Array.isArray(global.allRenderedPanels) && global.allRenderedPanels.length > 0) {
+      panelCount = global.allRenderedPanels.length;
+    } else if (global.WP && Array.isArray(global.WP.polylines) && global.WP.polylines.length > 0) {
+      for (let i = 0; i < global.WP.polylines.length; i++) {
+        const pl = global.WP.polylines[i];
+        if (!pl) continue;
+        if (Array.isArray(pl.panels) && pl.panels.length > 0) panelCount += pl.panels.length;
+        else if (pl.roofInfo && Number(pl.roofInfo.totalPanels) > 0) panelCount += Number(pl.roofInfo.totalPanels);
+      }
+    }
+    if (panelCount === 0 && global.solarSimState && Number(global.solarSimState.totalPanels) > 0) {
       panelCount = Number(global.solarSimState.totalPanels);
     }
 
