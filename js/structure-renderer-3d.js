@@ -428,17 +428,19 @@
         }
       });
 
+      const _postAlignDir = (runs[0] && runs[0][0] && runs[0][0].rowDir) ? runs[0][0].rowDir : null;
       deduplicatedPosts.forEach((post, pIdx) => {
         const upDir = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(post.bottom, new Cesium.Cartesian3());
-        _addCylinderPost(instances, post.bottom, post.top, 0.052, COLORS.ALUMINUM_ANODIZED, `perg_post_${polyIdx}_${pIdx}`);
-        // Placa de anclaje metálica (zapata atornillada a cubierta)
-        const baseCenter = Cesium.Cartesian3.add(post.bottom, Cesium.Cartesian3.multiplyByScalar(upDir, 0.015, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-        const refX = (Math.abs(upDir.z) < 0.9) ? new Cesium.Cartesian3(0, 0, 1) : new Cesium.Cartesian3(1, 0, 0);
-        const plateX = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(refX, upDir, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-        _addOrientedBlock(instances, baseCenter, plateX, upDir, upDir, 0.22, 0.22, 0.03, COLORS.CLAMP_DARK, `perg_plate_${polyIdx}_${pIdx}`);
+        // Terminar el pilar bajo la viga maestra (-5.5 cm) para que no atraviese el marco ni el cristal del panel
+        const cleanTop = Cesium.Cartesian3.subtract(
+          post.top,
+          Cesium.Cartesian3.multiplyByScalar(upDir, 0.055, new Cesium.Cartesian3()),
+          new Cesium.Cartesian3()
+        );
+        _addSquarePostAndBaseplate(instances, post.bottom, cleanTop, _postAlignDir, 0.10, COLORS.ALUMINUM_ANODIZED, `perg_post_${polyIdx}_${pIdx}`);
       });
 
-      // Vigas maestras continuas + correas de aluminio por cada fila continua
+      // Vigas maestras continuas + correas de aluminio + marco metálico 3D por cada panel
       runs.forEach((run, rIdx) => {
         const fFirst = run[0];
         const fLast = run[run.length - 1];
@@ -466,6 +468,11 @@
         // Cabios transversales en los extremos de la fila
         _addBoxBeam(instances, gLowStart, gHighStart, 0.055, 0.075, fFirst.normal, COLORS.ALUMINUM_ANODIZED, `perg_rafter_l_${polyIdx}_${rIdx}`);
         _addBoxBeam(instances, gLowEnd, gHighEnd, 0.055, 0.075, fFirst.normal, COLORS.ALUMINUM_ANODIZED, `perg_rafter_r_${polyIdx}_${rIdx}`);
+
+        // Marco metálico perimetral de aluminio en cada placa solar de la fila
+        run.forEach((f, mIdx) => {
+          _addPanelAluminumFrame(instances, f, `perg_frame_${polyIdx}_${rIdx}_${mIdx}`);
+        });
       });
 
     } else {
