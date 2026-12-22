@@ -325,11 +325,6 @@
       // Inclinación óptima latitudinal teórica
       const optimalTilt = Math.min(35, Math.max(15, Math.round(3.7 + 0.69 * Math.abs(lat))));
 
-      // Curva de rendimiento específico por inclinación
-      const yieldCurve = (typeof computeTiltYieldCurve === 'function')
-        ? computeTiltYieldCurve(lat, lon, 180)
-        : null;
-
       // Detectar ángulo y acimut actual del diseñador + pendiente real de la cubierta
       const roofSlopeDeg = (poly && poly.roofInfo && typeof poly.roofInfo.tiltDeg === 'number')
         ? poly.roofInfo.tiltDeg
@@ -341,73 +336,108 @@
       const userTilt = Math.max(0, Math.min(60, Math.round(rawUserTilt)));
       const userAz = (typeof poly.modAzimuth === 'number' && !isNaN(poly.modAzimuth)) ? Math.round(poly.modAzimuth) : 180;
 
-      const fState = RASolarOptimizer._filterState || { mode: 'all', excludeCoplanarOnFlat: true, lockAzimuth: false };
+      const fState = RASolarOptimizer._getFilterState();
       const filterMode = fState.mode || 'all';
       const excludeCoplanar = (fState.excludeCoplanarOnFlat !== false);
       const lockAzimuth = !!fState.lockAzimuth;
-      const targetAz = lockAzimuth ? userAz : 180;
-      const azTag = lockAzimuth ? ('Az ' + userAz + '°') : 'Sur';
+      const maxTilt = Math.max(5, Math.min(45, Number(fState.maxTilt) || 35));
+      const allowedStructs = fState.structures || { coplanar: true, ballast: true, triangles: true, east_west: true, pergola: false };
+      const modulesMode = fState.modulesMode || 'top_catalog';
+      const studyGoal = fState.goal || 'energy';
 
-      // Escenarios de prueba exhaustivos (incluyendo 5° autolimpieza, 10° E/O y el ángulo/acimut del diseñador)
+      // 1. Selección de módulos candidatos del catálogo (deduplicados por tamaño físico l × w)
+      const candidateModules = RASolarOptimizer._selectCandidateModules(poly, modulesMode);
+
+      // 2. Matriz combinatoria de orientaciones (acimut) × estructuras × inclinaciones
+      const azCandidates = lockAzimuth
+        ? [{ az: userAz, tag: 'Az ' + userAz + '°' }]
+        : [
+            { az: 180, tag: 'Sur 180°' },
+            { az: 135, tag: 'SE 135°' },
+            { az: 225, tag: 'SO 225°' }
+          ];
+
       let scenariosToTest = [];
+      const _pushTilt = (list, id, title, tilt, numTilt, azimuth, structureType, structLabel, structCostPerMod) => {
+        if (typeof numTilt === 'number' && numTilt > maxTilt && id !== 'coplanar' && id !== 'pergola_coplanar') return;
+        list.push({ id, title, tilt, numTilt, azimuth, structureType, structLabel, structCostPerMod });
+      };
+
       if (filterMode === 'custom_tilt' && userTilt > 0) {
-        if (lockAzimuth) {
-          scenariosToTest.push({ id: 'user_tilt_az', title: 'Tu ángulo (' + userTilt + '° · Az ' + userAz + '°)', tilt: userTilt, numTilt: userTilt, azimuth: userAz, structureType: 'triangles_custom' });
-        } else {
-          if (Math.abs(userAz - 180) > 5) {
-            scenariosToTest.push({ id: 'user_tilt_az', title: 'Tu ángulo (' + userTilt + '° · Acimut ' + userAz + '°)', tilt: userTilt, numTilt: userTilt, azimuth: userAz, structureType: 'triangles_custom' });
+        azCandidates.forEach(a => {
+          if (allowedStructs.triangles) {
+            _pushTilt(scenariosToTest, 'user_tri_' + a.az, 'Triángulos ' + userTilt + '° ' + a.tag, userTilt, userTilt, a.az, 'triangles_custom', 'Triángulos', 75);
           }
-          scenariosToTest.push({ id: 'user_tilt_sur', title: 'Tu ángulo (' + userTilt + '° · Sur 180°)', tilt: userTilt, numTilt: userTilt, azimuth: 180, structureType: 'triangles_custom' });
-          if (userTilt >= 5 && userTilt <= 20) {
-            scenariosToTest.push({ id: 'user_tilt_ew', title: 'Tu ángulo (' + userTilt + '° · Este-Oeste)', tilt: userTilt, numTilt: userTilt, azimuth: 'east_west', structureType: 'triangles_15_ew' });
+          if (allowedStructs.ballast) {
+            _pushTilt(scenariosToTest, 'user_bal_' + a.az, 'Lastre/Bloques ' + userTilt + '° ' + a.tag, userTilt, userTilt, a.az, 'ballast_blocks', 'Lastre', 55);
           }
-          scenariosToTest.push({ id: 'user_tilt_se', title: 'Tu ángulo (' + userTilt + '° · Sureste 135°)', tilt: userTilt, numTilt: userTilt, azimuth: 135, structureType: 'triangles_custom' });
-          scenariosToTest.push({ id: 'user_tilt_sw', title: 'Tu ángulo (' + userTilt + '° · Suroeste 225°)', tilt: userTilt, numTilt: userTilt, azimuth: 225, structureType: 'triangles_custom' });
+        });
+        if (!lockAzimuth && allowedStructs.east_west && userTilt >= 5 && userTilt <= 20) {
+          _pushTilt(scenariosToTest, 'user_ew', 'Este-Oeste V-Dome ' + userTilt + '°', userTilt, userTilt, 'east_west', 'triangles_15_ew', 'V-Dome E-O', 65);
+        }
+        if (allowedStructs.pergola) {
+          _pushTilt(scenariosToTest, 'user_pergola', 'Pérgola elevada ' + userTilt + '°', userTilt, userTilt, lockAzimuth ? userAz : 180, 'pergola', 'Pérgola', 195);
+          if (!lockAzimuth && allowedStructs.east_west) {
+            _pushTilt(scenariosToTest, 'user_pergola_ew', 'Pérgola + Este-Oeste 15°', 15, 15, 'east_west', 'pergola_ew', 'Pérgola E-O', 220);
+          }
         }
       } else {
-        if (!(excludeCoplanar && isFlatRoof)) {
-          scenariosToTest.push({ id: 'coplanar', title: 'Coplanar Integrado', tilt: 'coplanar', numTilt: 0, azimuth: 'auto', structureType: 'coplanar' });
+        // Coplanar
+        if (allowedStructs.coplanar && !(excludeCoplanar && isFlatRoof)) {
+          _pushTilt(scenariosToTest, 'coplanar', 'Coplanar Integrado', 'coplanar', 0, 'auto', 'coplanar', 'Coplanar', 35);
         }
-        if (userTilt > 0 && ![5, 10, 15, 20, 25, 30, optimalTilt].includes(userTilt)) {
-          scenariosToTest.push({
-            id: 'user_tilt_cur',
-            title: 'Tu ángulo actual (' + userTilt + '°' + (Math.abs(userAz - 180) > 5 ? (' · Az ' + userAz + '°') : ' Sur') + ')',
-            tilt: userTilt, numTilt: userTilt, azimuth: userAz, structureType: 'triangles_custom'
-          });
-        } else if (!lockAzimuth && userTilt > 0 && Math.abs(userAz - 180) > 5) {
-          scenariosToTest.push({
-            id: 'user_tilt_cur',
-            title: 'Tu configuración actual (' + userTilt + '° · Az ' + userAz + '°)',
-            tilt: userTilt, numTilt: userTilt, azimuth: userAz, structureType: 'triangles_custom'
+
+        // Lastre / Bloques baja inclinación
+        if (allowedStructs.ballast) {
+          const balTilts = [5, 10, 15].filter(t => t <= maxTilt);
+          balTilts.forEach(t => {
+            azCandidates.forEach(a => {
+              _pushTilt(scenariosToTest, 'bal_' + t + '_' + a.az, 'Lastre ' + t + '° ' + a.tag, t, t, a.az, 'ballast_blocks', 'Lastre', 55);
+            });
           });
         }
-        scenariosToTest.push(
-          { id: 'triangles_5', title: 'Baja Inclinación 5° ' + azTag + ' (Autolimpieza)', tilt: 5, numTilt: 5, azimuth: targetAz, structureType: 'triangles_custom' },
-          { id: 'triangles_10', title: 'Triángulos 10° ' + azTag + ' (Máx Densidad)', tilt: 10, numTilt: 10, azimuth: targetAz, structureType: 'triangles_custom' },
-          { id: 'triangles_15', title: 'Triángulos 15° ' + azTag + ' (Equilibrado)', tilt: 15, numTilt: 15, azimuth: targetAz, structureType: 'triangles_custom' },
-          { id: 'triangles_20', title: 'Triángulos 20° ' + azTag, tilt: 20, numTilt: 20, azimuth: targetAz, structureType: 'triangles_custom' },
-          { id: 'triangles_25', title: 'Triángulos 25° ' + azTag, tilt: 25, numTilt: 25, azimuth: targetAz, structureType: 'triangles_custom' },
-          { id: 'triangles_30', title: 'Triángulos 30° ' + azTag + ' (Estándar)', tilt: 30, numTilt: 30, azimuth: targetAz, structureType: 'triangles_30' },
-          { id: 'triangles_opt', title: 'Inclinación Óptima (' + optimalTilt + '° ' + azTag + ')', tilt: optimalTilt, numTilt: optimalTilt, azimuth: targetAz, structureType: 'triangles_custom' }
-        );
-        if (!lockAzimuth) {
-          scenariosToTest.push(
-            { id: 'east_west_10', title: 'Este-Oeste V-Dome (10° E/W)', tilt: 10, numTilt: 10, azimuth: 'east_west', structureType: 'triangles_15_ew' },
-            { id: 'east_west_15', title: 'Este-Oeste V-Dome (15° E/W)', tilt: 15, numTilt: 15, azimuth: 'east_west', structureType: 'triangles_15_ew' }
-          );
+
+        // Triángulos estándar / óptimos
+        if (allowedStructs.triangles) {
+          const triTilts = Array.from(new Set([10, 15, 20, 30, optimalTilt])).filter(t => t <= maxTilt).sort((a, b) => a - b);
+          triTilts.forEach(t => {
+            azCandidates.forEach(a => {
+              // Limitar inclinaciones intermedias a Sur salvo que el acimut esté fijado
+              if (!lockAzimuth && a.az !== 180 && (t !== 15 && t !== optimalTilt)) return;
+              const sType = (t === 30) ? 'triangles_30' : 'triangles_custom';
+              _pushTilt(scenariosToTest, 'tri_' + t + '_' + a.az, 'Triángulos ' + t + '° ' + a.tag, t, t, a.az, sType, 'Triángulos', 75);
+            });
+          });
+        }
+
+        // Este-Oeste V-Dome
+        if (allowedStructs.east_west && !lockAzimuth) {
+          [10, 15].filter(t => t <= maxTilt).forEach(t => {
+            _pushTilt(scenariosToTest, 'ew_' + t, 'Este-Oeste V-Dome ' + t + '°', t, t, 'east_west', 'triangles_15_ew', 'V-Dome E-O', 65);
+          });
+        }
+
+        // Pérgola y Pérgola + Este-Oeste
+        if (allowedStructs.pergola) {
+          _pushTilt(scenariosToTest, 'pergola_coplanar', 'Pérgola Marquesina 5°', 5, 5, lockAzimuth ? userAz : 180, 'pergola', 'Pérgola', 195);
+          if (!lockAzimuth && allowedStructs.east_west) {
+            _pushTilt(scenariosToTest, 'pergola_ew_15', 'Pérgola + Este-Oeste 15°', 15, 15, 'east_west', 'pergola_ew', 'Pérgola E-O', 220);
+          }
         }
       }
 
-      const orientationsToTest = ['portrait', 'landscape', 'hybrid'];
-      const results = [];
-
-      let modWp = 450;
-      let modPrice = 115;
-      const effModId = poly.moduleId || (window.solarProjectConfig && window.solarProjectConfig.selectedModuleId) || '';
-      if (typeof equipmentCatalog !== 'undefined' && equipmentCatalog && Array.isArray(equipmentCatalog.modules)) {
-        const foundM = equipmentCatalog.modules.find(m => m.id === effModId);
-        if (foundM && foundM.wp) modWp = foundM.wp;
-        if (foundM && Number(foundM.price) > 0) modPrice = Number(foundM.price);
+      // Respaldo si el usuario desmarcó todas las estructuras
+      if (scenariosToTest.length === 0) {
+        scenariosToTest.push({
+          id: 'fallback_tri_15',
+          title: 'Triángulos 15° Sur 180°',
+          tilt: 15,
+          numTilt: 15,
+          azimuth: 180,
+          structureType: 'triangles_custom',
+          structLabel: 'Triángulos',
+          structCostPerMod: 75
+        });
       }
 
       // Respetar explícitamente margen de seguridad y pasillo activo del faldón
@@ -420,6 +450,7 @@
         : 0;
 
       // Radiación base anual adaptada a la localización geográfica (kWh/kWp) con transposición POA estimada
+      const baseModWp = (candidateModules[0] && candidateModules[0].wp) || 450;
       let baseSolarResource = 1520;
       const optLat = (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.lat) || (poly && poly.roofInfo && poly.roofInfo.lat) || lat;
       const optLng = (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.lng) || (poly && poly.roofInfo && poly.roofInfo.lng) || lon;
@@ -428,7 +459,7 @@
         : ((typeof window !== 'undefined' && typeof window.runPhysicalModel === 'function') ? window.runPhysicalModel : null);
       if (fnPhysical) {
         try {
-          const refPhys = fnPhysical(1.0, optLat, optLng, optimalTilt, 180, { potencia: modWp, pAcNominalW: 0 });
+          const refPhys = fnPhysical(1.0, optLat, optLng, optimalTilt, 180, { potencia: baseModWp, pAcNominalW: 0 });
           if (refPhys && Number.isFinite(refPhys.annualKWh) && refPhys.annualKWh > 400) {
             baseSolarResource = Math.round(refPhys.annualKWh);
           }
@@ -467,136 +498,171 @@
         if (sumGhiKwh > 800) baseSolarResource = Math.round(sumPoaKwh * prEst);
       }
 
-      for (const sc of scenariosToTest) {
-        // En cubiertas con inclinación sobre estructura (triángulos/balasto/E-W), SOLO
-        // se permiten orientaciones puras (portrait o landscape) para respetar estrictamente
-        // el paso inter-filas anti-sombra normativo (CTE DB-HE5).
-        const allowedOrientations = (sc.id === 'coplanar')
-          ? ['portrait', 'landscape', 'hybrid']
-          : ['portrait', 'landscape'];
+      // ── PASADA 1: BARRIDO GEOMÉTRICO (módulo × estructura × inclinación × azimut × disposición)
+      const pass1Candidates = [];
+      for (const mod of candidateModules) {
+        for (const sc of scenariosToTest) {
+          const allowedOrientations = (sc.id === 'coplanar' || sc.id === 'pergola_coplanar')
+            ? ['portrait', 'landscape', 'hybrid']
+            : ['portrait', 'landscape'];
 
-        for (const orient of allowedOrientations) {
-          try {
-            const testPolyOpts = Object.assign({}, poly, {
-              modTilt: sc.tilt,
-              modAzimuth: sc.azimuth,
-              orientationPref: orient,
-              structureType: sc.structureType,
-              setback: effSetback
-            });
+          for (const orient of allowedOrientations) {
+            try {
+              const testPolyOpts = Object.assign({}, poly, {
+                moduleId: mod.id || poly.moduleId,
+                modTilt: sc.tilt,
+                modAzimuth: sc.azimuth,
+                orientationPref: orient,
+                structureType: sc.structureType,
+                setback: effSetback,
+                estructura: Object.assign({}, poly.estructura || {}, {
+                  tipo: (sc.structureType === 'pergola' || sc.structureType === 'pergola_ew') ? 'pergola' : (sc.structureType === 'coplanar' ? 'coplanar' : (sc.structureType === 'ballast_blocks' ? 'balasto_bloques' : 'balasto')),
+                  subtype: (sc.azimuth === 'east_west') ? 'east_west' : undefined,
+                  clearance: (sc.structureType === 'pergola' || sc.structureType === 'pergola_ew')
+                    ? ((poly.estructura && poly.estructura.clearance > 0) ? poly.estructura.clearance : 1.80)
+                    : (sc.structureType === 'coplanar' ? 0 : 0.20)
+                })
+              });
 
-            const info = fnInfo(poly.points, testPolyOpts);
-            const count = (info && info.panels) ? info.panels.length : 0;
-            if (count === 0) continue;
+              const info = fnInfo(poly.points, testPolyOpts);
+              const count = (info && info.panels) ? info.panels.length : 0;
+              if (count === 0) continue;
 
-            const kwp = parseFloat(((count * modWp) / 1000.0).toFixed(2));
-            const rowPitch = (info && typeof info.rowPitch === 'number') ? info.rowPitch : 0;
-
-            // Factor de rendimiento físico según inclinación y acimut real
-            let yieldFactor = 1.0;
-            if (sc.id === 'coplanar') {
-              const roofSlope = (info && typeof info.tiltDeg === 'number') ? info.tiltDeg : (poly.slopeDeg || 0);
-              const roofAzSur = (info && typeof info.azimuthSur === 'number') ? info.azimuthSur : (poly.azimuthSur || 0); // 0 = Sur, ±90 = E/W, 180 = Norte
-              const deltaB = roofSlope - optimalTilt;
-              const tiltLoss = (0.016 * Math.pow(deltaB, 2)) / 100.0;
-              // Factor azimutal: Sur (0°) = 1.0, Este/Oeste (±90°) ~ 0.88, Norte (180°) ~ 0.62
-              const deltaAzRad = (roofAzSur * Math.PI) / 180.0;
-              const azFactor = Math.max(0.55, 1.0 - (0.38 * Math.pow(Math.sin(deltaAzRad / 2.0), 2)));
-              yieldFactor = Math.max(0.50, (1.0 - tiltLoss) * azFactor);
-            } else if (sc.id === 'east_west_15' || sc.id === 'east_west_12' || sc.azimuth === 'east_west') {
-              yieldFactor = 0.915; // Pérdida geométrica simétrica ~8.5%
-            } else {
-              const deltaB = sc.numTilt - optimalTilt;
-              const tiltLoss = (0.016 * Math.pow(deltaB, 2)) / 100.0;
-              const azComp = (typeof sc.azimuth === 'number') ? sc.azimuth : 180;
-              const azSurDeg = (((azComp - 180) % 360) + 540) % 360 - 180;
-              const tiltWeight = Math.min(1.0, Math.sin((Math.max(0, sc.numTilt) * Math.PI) / 180.0) / Math.sin((30 * Math.PI) / 180.0));
-              const azLoss = 0.38 * Math.pow(Math.sin((azSurDeg * Math.PI) / 360.0), 2) * tiltWeight;
-              yieldFactor = Math.max(0.55, (1.0 - tiltLoss) * (1.0 - azLoss));
+              const kwp = parseFloat(((count * mod.wp) / 1000.0).toFixed(2));
+              pass1Candidates.push({ mod, sc, orient, info, count, kwp });
+            } catch (_) {
+              // Continuar con el resto
             }
-
-            // Descontar pérdidas reales por sombreado si existen obstáculos
-            const shadedCount = (info && info.panels) ? info.panels.filter(p => p.isShaded).length : 0;
-            const effectiveModules = Math.max(0, count - shadedCount * 0.70);
-            const effectiveKwp = parseFloat(((effectiveModules * modWp) / 1000.0).toFixed(2));
-            const specificKwhPerKwp = Math.round(baseSolarResource * yieldFactor);
-            const totalKwhYear = Math.round(effectiveKwp * specificKwhPerKwp);
-
-            // Criterio económico comparativo: coste directo estimado por escenario (€/kWh·año)
-            const structPerMod = (sc.id === 'coplanar') ? 35 : ((sc.id === 'east_west_15') ? 65 : 75);
-            const estCostEur = Math.round(count * (modPrice + structPerMod) + kwp * 320);
-            const eurPerKwhYear = totalKwhYear > 0 ? parseFloat((estCostEur / totalKwhYear).toFixed(2)) : 0;
-
-            const orientLabel = orient === 'portrait' ? 'Vertical' : (orient === 'landscape' ? 'Horizontal' : 'Híbrido (V+H)');
-
-            results.push({
-              scenarioId: sc.id,
-              title: sc.title,
-              tilt: sc.tilt,
-              numTilt: sc.numTilt,
-              azimuth: sc.azimuth,
-              structureType: sc.structureType,
-              orientation: orient,
-              orientLabel: orientLabel,
-              modules: count,
-              kwp: kwp,
-              rowPitchM: parseFloat(rowPitch.toFixed(2)),
-              specificYield: specificKwhPerKwp,
-              yieldFactorPct: parseFloat((yieldFactor * 100).toFixed(1)),
-              kwhYear: totalKwhYear,
-              estCostEur: estCostEur,
-              eurPerKwhYear: eurPerKwhYear,
-              isHybrid: (orient === 'hybrid' && info.isHybrid)
-            });
-          } catch(eBench) {
-            // Continuar con los demás escenarios
           }
         }
       }
 
+      if (pass1Candidates.length === 0) return null;
+
+      // ── PASADA 2: CÁLCULO FINO ENERGÉTICO Y ECONÓMICO (manteniendo referencias de geometría solo para las ganadoras)
+      const results = [];
+      for (const c of pass1Candidates) {
+        const { mod, sc, orient, info, count, kwp } = c;
+        const rowPitch = (info && typeof info.rowPitch === 'number') ? info.rowPitch : 0;
+
+        let yieldFactor = 1.0;
+        if (sc.id === 'coplanar') {
+          const roofSlope = (info && typeof info.tiltDeg === 'number') ? info.tiltDeg : (poly.slopeDeg || 0);
+          const roofAzSur = (info && typeof info.azimuthSur === 'number') ? info.azimuthSur : (poly.azimuthSur || 0);
+          const deltaB = roofSlope - optimalTilt;
+          const tiltLoss = (0.016 * Math.pow(deltaB, 2)) / 100.0;
+          const deltaAzRad = (roofAzSur * Math.PI) / 180.0;
+          const azFactor = Math.max(0.55, 1.0 - (0.38 * Math.pow(Math.sin(deltaAzRad / 2.0), 2)));
+          yieldFactor = Math.max(0.50, (1.0 - tiltLoss) * azFactor);
+        } else if (sc.azimuth === 'east_west') {
+          yieldFactor = 0.915;
+        } else {
+          const deltaB = sc.numTilt - optimalTilt;
+          const tiltLoss = (0.016 * Math.pow(deltaB, 2)) / 100.0;
+          const azComp = (typeof sc.azimuth === 'number') ? sc.azimuth : 180;
+          const azSurDeg = (((azComp - 180) % 360) + 540) % 360 - 180;
+          const tiltWeight = Math.min(1.0, Math.sin((Math.max(0, sc.numTilt) * Math.PI) / 180.0) / Math.sin((30 * Math.PI) / 180.0));
+          const azLoss = 0.38 * Math.pow(Math.sin((azSurDeg * Math.PI) / 360.0), 2) * tiltWeight;
+          yieldFactor = Math.max(0.55, (1.0 - tiltLoss) * (1.0 - azLoss));
+        }
+
+        const shadedCount = (info && info.panels) ? info.panels.filter(p => p.isShaded).length : 0;
+        const effectiveModules = Math.max(0, count - shadedCount * 0.70);
+        const effectiveKwp = parseFloat(((effectiveModules * mod.wp) / 1000.0).toFixed(2));
+        const specificKwhPerKwp = Math.round(baseSolarResource * yieldFactor);
+        const totalKwhYear = Math.round(effectiveKwp * specificKwhPerKwp);
+
+        const structPerMod = sc.structCostPerMod || 75;
+        const estCostEur = Math.round(count * (mod.price + structPerMod) + kwp * 320);
+        const eurPerKwhYear = totalKwhYear > 0 ? parseFloat((estCostEur / totalKwhYear).toFixed(2)) : 0;
+
+        const orientLabel = orient === 'portrait' ? 'Vertical' : (orient === 'landscape' ? 'Horizontal' : 'Híbrido (V+H)');
+        const modSizeLabel = (mod.l && mod.w) ? (Number(mod.l).toFixed(2) + '×' + Number(mod.w).toFixed(2) + ' m') : '';
+
+        results.push({
+          scenarioId: sc.id,
+          key: sc.id + ':' + (mod.id || 'cur') + ':' + orient,
+          title: sc.title,
+          structLabel: sc.structLabel || sc.structureType,
+          tilt: sc.tilt,
+          numTilt: sc.numTilt,
+          azimuth: sc.azimuth,
+          structureType: sc.structureType,
+          orientation: orient,
+          orientLabel: orientLabel,
+          moduleId: mod.id || null,
+          moduleLabel: mod.label || (mod.wp + ' Wp'),
+          moduleSizeLabel: modSizeLabel,
+          moduleWp: mod.wp,
+          modules: count,
+          kwp: kwp,
+          rowPitchM: parseFloat(rowPitch.toFixed(2)),
+          specificYield: specificKwhPerKwp,
+          yieldFactorPct: parseFloat((yieldFactor * 100).toFixed(1)),
+          kwhYear: totalKwhYear,
+          estCostEur: estCostEur,
+          eurPerKwhYear: eurPerKwhYear,
+          isHybrid: (orient === 'hybrid' && info && info.isHybrid),
+          _previewInfo: info
+        });
+      }
+
       if (results.length === 0) return null;
 
-      // 1. Ordenar por Producción Neta Anual (kWh/año) descendente
-      results.sort((a, b) => b.kwhYear - a.kwhYear);
+      // Ordenar según objetivo prioritario del usuario
+      if (studyGoal === 'power') {
+        results.sort((a, b) => b.kwp - a.kwp || b.kwhYear - a.kwhYear);
+      } else if (studyGoal === 'economy') {
+        results.sort((a, b) => (a.eurPerKwhYear || 999) - (b.eurPerKwhYear || 999) || b.kwhYear - a.kwhYear);
+      } else {
+        results.sort((a, b) => b.kwhYear - a.kwhYear);
+      }
 
-      // 🥇 1º Puesto: Máxima Producción Anual Absoluta (kWh/año)
-      const bestEnergy = results[0];
-
-      // Función auxiliar para comparar si dos escenarios representan la misma solución
       const isSameConfig = (s1, s2) => {
         if (!s1 || !s2) return false;
         return s1.scenarioId === s2.scenarioId &&
+               s1.moduleId === s2.moduleId &&
                s1.orientation === s2.orientation &&
                s1.modules === s2.modules;
       };
 
-      // 🥈 2º Puesto: Máxima Potencia (kWp) / Mayor Densidad ALTERNATIVA
-      // Buscamos el escenario de mayor kWp que sea DISTINTO de bestEnergy
+      const isDifferentFlavor = (s1, s2) => {
+        if (!s1 || !s2) return false;
+        return s1.structureType !== s2.structureType ||
+               s1.moduleId !== s2.moduleId ||
+               s1.numTilt !== s2.numTilt ||
+               s1.azimuth !== s2.azimuth ||
+               s1.orientation !== s2.orientation;
+      };
+
+      // Podio forzado de 3 ganadoras DISTINTAS:
+      // 🥇 Máx. Energía · 🥈 Máx. Potencia · 🥉 Mejor Inversión (€/kWh·año)
+      const byEnergy = [...results].sort((a, b) => b.kwhYear - a.kwhYear);
       const byPower = [...results].sort((a, b) => b.kwp - a.kwp || b.kwhYear - a.kwhYear);
-      let bestPower = byPower.find(s => !isSameConfig(s, bestEnergy));
+      const byEconomy = [...results].filter(s => s.eurPerKwhYear > 0).sort((a, b) => a.eurPerKwhYear - b.eurPerKwhYear || b.kwhYear - a.kwhYear);
+      const byEff = [...results].sort((a, b) => b.specificYield - a.specificYield || b.kwhYear - a.kwhYear);
 
-      if (!bestPower && results.length > 1) {
-        bestPower = results[1];
-      } else if (!bestPower) {
-        bestPower = bestEnergy;
-      }
+      const bestEnergy = byEnergy[0];
+      let bestPower = byPower.find(s => !isSameConfig(s, bestEnergy) && isDifferentFlavor(s, bestEnergy))
+        || byPower.find(s => !isSameConfig(s, bestEnergy))
+        || bestEnergy;
+      let bestEconomy = byEconomy.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower) && isDifferentFlavor(s, bestEnergy) && isDifferentFlavor(s, bestPower))
+        || byEconomy.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower))
+        || byEff.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower))
+        || results.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower))
+        || bestPower;
+      const bestEfficiency = byEff[0] || bestEnergy;
 
-      // 🥉 3º Puesto: Máxima Eficiencia Unitaria (kWh/kWp) ALTERNATIVA
-      // Buscamos el escenario de mayor rendimiento unitario que sea DISTINTO de bestEnergy y de bestPower
-      const byEfficiency = [...results].sort((a, b) => b.specificYield - a.specificYield || b.kwhYear - a.kwhYear);
-      let bestEfficiency = byEfficiency.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower));
+      // Generar croquis de planta vectorial (SVG) SOLO para las 3 ganadoras
+      const winners = [bestEnergy, bestPower, bestEconomy];
+      winners.forEach(w => {
+        if (w && !w.sketchSvg && w._previewInfo) {
+          w.sketchSvg = RASolarOptimizer._buildLayoutSketchSvg(poly, w._previewInfo, w, effSetback);
+        }
+      });
 
-      if (!bestEfficiency && results.length > 2) {
-        bestEfficiency = results.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower)) || results[2];
-      } else if (!bestEfficiency) {
-        bestEfficiency = (bestPower !== bestEnergy) ? bestPower : bestEnergy;
-      }
-
-      // Mejor relación económica (€/kWh·año más bajo)
-      const validEcon = results.filter(s => s.eurPerKwhYear > 0);
-      const bestEconomy = validEcon.length > 0
-        ? validEcon.reduce((best, cur) => (cur.eurPerKwhYear < best.eurPerKwhYear ? cur : best), validEcon[0])
-        : bestEnergy;
+      // Liberar referencias pesadas de geometría en el resto de filas del ranking
+      results.forEach(r => { delete r._previewInfo; });
 
       return {
         polyIdx: polyIdx,
@@ -609,6 +675,11 @@
         filterMode: filterMode,
         excludeCoplanar: excludeCoplanar,
         lockAzimuth: lockAzimuth,
+        maxTilt: maxTilt,
+        modulesMode: modulesMode,
+        goal: studyGoal,
+        structures: allowedStructs,
+        candidateModulesCount: candidateModules.length,
         appliedSetbackM: effSetback,
         appliedWalkwayM: effWalkwayM,
         bestEnergy: bestEnergy,
@@ -619,13 +690,209 @@
       };
     },
 
-    _filterState: { mode: 'all', excludeCoplanarOnFlat: true, lockAzimuth: false },
+    _filterState: {
+      mode: 'all',
+      excludeCoplanarOnFlat: true,
+      lockAzimuth: false,
+      goal: 'energy',
+      modulesMode: 'top_catalog',
+      maxTilt: 35,
+      structures: { coplanar: true, ballast: true, triangles: true, east_west: true, pergola: false },
+      wizardOpen: false
+    },
+
+    _getFilterState() {
+      if (!RASolarOptimizer._filterState) {
+        RASolarOptimizer._filterState = {
+          mode: 'all',
+          excludeCoplanarOnFlat: true,
+          lockAzimuth: false,
+          goal: 'energy',
+          modulesMode: 'top_catalog',
+          maxTilt: 35,
+          structures: { coplanar: true, ballast: true, triangles: true, east_west: true, pergola: false },
+          wizardOpen: false
+        };
+      }
+      if (!RASolarOptimizer._filterState.structures) {
+        RASolarOptimizer._filterState.structures = { coplanar: true, ballast: true, triangles: true, east_west: true, pergola: false };
+      }
+      return RASolarOptimizer._filterState;
+    },
+
+    _selectCandidateModules(poly, modulesMode) {
+      const cat = (typeof equipmentCatalog !== 'undefined' && equipmentCatalog && Array.isArray(equipmentCatalog.modules))
+        ? equipmentCatalog.modules.filter(m => m && (m.wp || m.potencia) > 0)
+        : [];
+      const curId = (poly && poly.moduleId) || (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.selectedModuleId) || '';
+      const curMod = cat.find(m => m.id === curId) || cat[0] || { id: curId || 'mod_default', brand: 'Actual', model: 'Módulo actual', wp: 450, l: 2.10, w: 1.13, price: 115 };
+      const normalize = (m) => ({
+        id: m.id,
+        wp: Number(m.wp || m.potencia) || 450,
+        l: Number(m.l || m.largo || m.lengthM) || 2.10,
+        w: Number(m.w || m.ancho || m.widthM) || 1.13,
+        price: Number(m.price || m.precio) > 0 ? Number(m.price || m.precio) : 115,
+        label: ((m.brand ? (m.brand + ' ') : '') + (m.model || (m.wp + 'W'))).trim()
+      });
+
+      if (modulesMode === 'current' || cat.length <= 1) {
+        return [normalize(curMod)];
+      }
+
+      // Deduplicar por tamaño físico redondeado (conservando el de mayor potencia de cada tamaño)
+      const bySize = new Map();
+      cat.map(normalize).forEach(m => {
+        const key = m.l.toFixed(2) + 'x' + m.w.toFixed(2);
+        const prev = bySize.get(key);
+        if (!prev || m.wp > prev.wp) bySize.set(key, m);
+      });
+      const uniqueSizes = Array.from(bySize.values()).sort((a, b) => (a.l * a.w) - (b.l * b.w));
+      const normCur = normalize(curMod);
+
+      if (modulesMode === 'all_catalog') {
+        if (!uniqueSizes.some(m => m.id === normCur.id)) uniqueSizes.unshift(normCur);
+        return uniqueSizes.slice(0, 6);
+      }
+
+      // 'top_catalog': actual + compacto + gran formato (máx. 3 tamaños para máxima velocidad)
+      const picked = [normCur];
+      const smallest = uniqueSizes[0];
+      const largest = uniqueSizes[uniqueSizes.length - 1];
+      [smallest, largest].forEach(cand => {
+        if (cand && !picked.some(p => p.id === cand.id || (Math.abs(p.l - cand.l) < 0.03 && Math.abs(p.w - cand.w) < 0.03))) {
+          picked.push(cand);
+        }
+      });
+      return picked.slice(0, 3);
+    },
+
+    _buildLayoutSketchSvg(poly, info, scenario, setbackM) {
+      try {
+        const panels = (info && Array.isArray(info.panels)) ? info.panels : [];
+        const pts2D = [];
+
+        // Usar contorno real en coordenadas locales (u, v) si existe
+        const rawPoly = (info && Array.isArray(info.poly2D) && info.poly2D.length >= 3)
+          ? info.poly2D
+          : null;
+
+        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+        const addPt = (u, v) => {
+          if (!Number.isFinite(u) || !Number.isFinite(v)) return;
+          if (u < minU) minU = u;
+          if (u > maxU) maxU = u;
+          if (v < minV) minV = v;
+          if (v > maxV) maxV = v;
+        };
+
+        if (rawPoly) {
+          rawPoly.forEach(p => { addPt(p.u, p.v); pts2D.push({ u: p.u, v: p.v }); });
+        }
+
+        const panelRects = [];
+        panels.forEach(p => {
+          if (p && Array.isArray(p.corners2D) && p.corners2D.length >= 4) {
+            p.corners2D.forEach(c => addPt(c.u, c.v));
+            panelRects.push({ corners: p.corners2D, shaded: !!p.isShaded });
+          } else if (p && typeof p.u === 'number' && typeof p.v === 'number') {
+            const hw = ((scenario.orientation === 'landscape') ? (p.l || 2.1) : (p.w || 1.13)) / 2;
+            const hh = ((scenario.orientation === 'landscape') ? (p.w || 1.13) : (p.l || 2.1)) / 2;
+            const cs = [
+              { u: p.u - hw, v: p.v - hh },
+              { u: p.u + hw, v: p.v - hh },
+              { u: p.u + hw, v: p.v + hh },
+              { u: p.u - hw, v: p.v + hh }
+            ];
+            cs.forEach(c => addPt(c.u, c.v));
+            panelRects.push({ corners: cs, shaded: !!p.isShaded });
+          }
+        });
+
+        // Fallback: si los paneles no tienen coordenadas 2D, proyectar sus centros 3D
+        if (!Number.isFinite(minU) && panels.length > 0 && typeof Cesium !== 'undefined') {
+          const ref = (panels[0].corners && panels[0].corners[0]) || panels[0].center;
+          if (ref) {
+            const enu = Cesium.Transforms.eastNorthUpToFixedFrame(ref);
+            const invEnu = Cesium.Matrix4.inverse(enu, new Cesium.Matrix4());
+            const toUV = (c3) => {
+              const loc = Cesium.Matrix4.multiplyByPoint(invEnu, c3, new Cesium.Cartesian3());
+              return { u: loc.x, v: loc.y };
+            };
+            if (poly && Array.isArray(poly.points)) {
+              poly.points.forEach(c3 => {
+                const q = toUV(c3);
+                addPt(q.u, q.v);
+                pts2D.push(q);
+              });
+            }
+            panels.forEach(p => {
+              if (p && Array.isArray(p.corners) && p.corners.length >= 4) {
+                const cs = p.corners.map(toUV);
+                cs.forEach(c => addPt(c.u, c.v));
+                panelRects.push({ corners: cs, shaded: !!p.isShaded });
+              }
+            });
+          }
+        }
+
+        if (!Number.isFinite(minU) || panelRects.length === 0) return '';
+
+        const W = 210, H = 96, PAD = 10;
+        const spanU = Math.max(1, maxU - minU);
+        const spanV = Math.max(1, maxV - minV);
+        const scale = Math.min((W - PAD * 2) / spanU, (H - PAD * 2) / spanV);
+        const offX = (W - spanU * scale) / 2;
+        const offY = (H - spanV * scale) / 2;
+        const tx = (u) => (offX + (u - minU) * scale).toFixed(1);
+        const ty = (v) => (H - (offY + (v - minV) * scale)).toFixed(1);
+
+        const polySvg = pts2D.length >= 3
+          ? `<polygon points="${pts2D.map(p => `${tx(p.u)},${ty(p.v)}`).join(' ')}" fill="#e2e8f0" fill-opacity="0.55" stroke="#475569" stroke-width="1.2" stroke-dasharray="${setbackM > 0 ? '3,2' : 'none'}"/>`
+          : '';
+
+        const modsSvg = panelRects.map(r => {
+          const ptsStr = r.corners.map(c => `${tx(c.u)},${ty(c.v)}`).join(' ');
+          return `<polygon points="${ptsStr}" fill="${r.shaded ? '#f59e0b' : '#0284c7'}" fill-opacity="${r.shaded ? '0.65' : '0.88'}" stroke="#0f172a" stroke-width="0.45"/>`;
+        }).join('');
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;width:100%;height:auto;max-width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;aspect-ratio:${W}/${H};">` +
+          polySvg +
+          modsSvg +
+          `<g transform="translate(${W - 14},14)">` +
+            `<circle r="8" fill="rgba(255,255,255,0.9)" stroke="#94a3b8" stroke-width="0.7"/>` +
+            `<polygon points="0,-5.5 2.4,1 0,-0.4 -2.4,1" fill="#dc2626"/>` +
+            `<text y="5.8" text-anchor="middle" font-size="5" font-weight="900" fill="#0f172a">N</text>` +
+          `</g>` +
+          `<text x="6" y="${H - 4}" font-size="6.5" font-weight="800" fill="#334155">${panelRects.length} uds · ${scenario.structLabel || ''}</text>` +
+        `</svg>`;
+      } catch (_) {
+        return '';
+      }
+    },
 
     setFilterAndRefresh(polyIdx, mode, excludeCoplanar, lockAzimuth) {
-      if (!RASolarOptimizer._filterState) RASolarOptimizer._filterState = { mode: 'all', excludeCoplanarOnFlat: true, lockAzimuth: false };
-      if (mode !== null && mode !== undefined) RASolarOptimizer._filterState.mode = mode;
-      if (excludeCoplanar !== null && excludeCoplanar !== undefined) RASolarOptimizer._filterState.excludeCoplanarOnFlat = !!excludeCoplanar;
-      if (lockAzimuth !== null && lockAzimuth !== undefined) RASolarOptimizer._filterState.lockAzimuth = !!lockAzimuth;
+      const st = RASolarOptimizer._getFilterState();
+      if (mode !== null && mode !== undefined) st.mode = mode;
+      if (excludeCoplanar !== null && excludeCoplanar !== undefined) st.excludeCoplanarOnFlat = !!excludeCoplanar;
+      if (lockAzimuth !== null && lockAzimuth !== undefined) st.lockAzimuth = !!lockAzimuth;
+      RASolarOptimizer.openOptimizerModal(polyIdx);
+    },
+
+    updateWizardField(polyIdx, field, value) {
+      const st = RASolarOptimizer._getFilterState();
+      if (field.startsWith('struct:')) {
+        const key = field.slice(7);
+        st.structures[key] = !!value;
+      } else if (field === 'wizardOpen') {
+        st.wizardOpen = !!value;
+        const body = document.getElementById('ra-opt-wizard-body');
+        if (body) {
+          body.style.display = st.wizardOpen ? 'grid' : 'none';
+          return;
+        }
+      } else {
+        st[field] = value;
+      }
       RASolarOptimizer.openOptimizerModal(polyIdx);
     },
 
@@ -645,18 +912,17 @@
         modal.id = 'ra-solar-optimizer-modal';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
-        modal.style.cssText = 'display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(10,16,29,0.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:999999;align-items:center;justify-content:center;padding:16px;';
+        modal.style.cssText = 'display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:999999;align-items:center;justify-content:center;padding:16px;';
         document.body.appendChild(modal);
       }
 
       const bE = benchmark.bestEnergy;
       const bP = benchmark.bestPower;
-      const bEf = benchmark.bestEfficiency;
       const bEc = benchmark.bestEconomy || bE;
 
       const bEIndex = benchmark.allScenarios.indexOf(bE);
       const bPIndex = benchmark.allScenarios.indexOf(bP);
-      const bEfIndex = benchmark.allScenarios.indexOf(bEf);
+      const bEcIndex = benchmark.allScenarios.indexOf(bEc);
 
       const isPdfTop3Checked = Boolean(
         typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.includeOptimizerTop3InPdf
@@ -666,11 +932,11 @@
         ? ('Pasillo ' + Number(benchmark.appliedWalkwayM).toFixed(2).replace('.', ',') + ' m')
         : 'Sin pasillo';
 
-      // Guardar snapshot del Top 3 (sin duplicados) listo para el informe PDF
+      // Snapshot del Top 3 (3 distintas con croquis SVG) listo para el informe PDF
       const rawTop3 = [
-        { badge: 'Máx. Energía', key: bE.scenarioId + ':' + bE.orientation, title: bE.title, orientLabel: bE.orientLabel, modules: bE.modules, kwp: bE.kwp, kwhYear: bE.kwhYear, specificYield: bE.specificYield, eurPerKwhYear: bE.eurPerKwhYear },
-        { badge: 'Máx. Potencia', key: bP.scenarioId + ':' + bP.orientation, title: bP.title, orientLabel: bP.orientLabel, modules: bP.modules, kwp: bP.kwp, kwhYear: bP.kwhYear, specificYield: bP.specificYield, eurPerKwhYear: bP.eurPerKwhYear },
-        { badge: 'Máx. Rendimiento', key: bEf.scenarioId + ':' + bEf.orientation, title: bEf.title, orientLabel: bEf.orientLabel, modules: bEf.modules, kwp: bEf.kwp, kwhYear: bEf.kwhYear, specificYield: bEf.specificYield, eurPerKwhYear: bEf.eurPerKwhYear }
+        { badge: 'Máx. Energía', key: bE.key, title: bE.title, structLabel: bE.structLabel, moduleLabel: bE.moduleLabel, moduleSizeLabel: bE.moduleSizeLabel, orientLabel: bE.orientLabel, modules: bE.modules, kwp: bE.kwp, kwhYear: bE.kwhYear, specificYield: bE.specificYield, eurPerKwhYear: bE.eurPerKwhYear, sketchSvg: bE.sketchSvg || '' },
+        { badge: 'Máx. Potencia', key: bP.key, title: bP.title, structLabel: bP.structLabel, moduleLabel: bP.moduleLabel, moduleSizeLabel: bP.moduleSizeLabel, orientLabel: bP.orientLabel, modules: bP.modules, kwp: bP.kwp, kwhYear: bP.kwhYear, specificYield: bP.specificYield, eurPerKwhYear: bP.eurPerKwhYear, sketchSvg: bP.sketchSvg || '' },
+        { badge: 'Mejor €/kWh·a', key: bEc.key, title: bEc.title, structLabel: bEc.structLabel, moduleLabel: bEc.moduleLabel, moduleSizeLabel: bEc.moduleSizeLabel, orientLabel: bEc.orientLabel, modules: bEc.modules, kwp: bEc.kwp, kwhYear: bEc.kwhYear, specificYield: bEc.specificYield, eurPerKwhYear: bEc.eurPerKwhYear, sketchSvg: bEc.sketchSvg || '' }
       ];
       const seenKeys = new Set();
       const uniqueTop3 = rawTop3.filter(it => {
@@ -683,7 +949,7 @@
         faldonAreaM2: benchmark.faldonAreaM2,
         appliedSetbackM: benchmark.appliedSetbackM,
         appliedWalkwayM: benchmark.appliedWalkwayM,
-        appliedKey: (window.solarProjectConfig && window.solarProjectConfig.optimizerTop3ForPdf && window.solarProjectConfig.optimizerTop3ForPdf.appliedKey) || (bE.scenarioId + ':' + bE.orientation),
+        appliedKey: (window.solarProjectConfig && window.solarProjectConfig.optimizerTop3ForPdf && window.solarProjectConfig.optimizerTop3ForPdf.appliedKey) || bE.key,
         items: uniqueTop3
       };
       if (typeof window !== 'undefined') {
@@ -691,199 +957,202 @@
         window.solarProjectConfig.optimizerTop3ForPdf = top3Snapshot;
       }
 
+      const fState = RASolarOptimizer._getFilterState();
+      const stFlags = benchmark.structures || fState.structures;
       const isCustomMode = (benchmark.filterMode === 'custom_tilt' && benchmark.userTilt > 0);
+      const isWizardOpen = !!fState.wizardOpen;
+
+      const _renderWinnerCard = (item, idx, badgeTxt, accent, softBg, borderCol, titleCol, mainVal, mainUnit, btnTxt, btnPrimary) => `
+        <div style="background:${softBg};border:${btnPrimary ? '2px' : '1px'} solid ${borderCol};border-radius:10px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 3px 10px rgba(15,23,42,0.06);">
+          <div style="position:absolute;top:-9px;right:10px;background:${accent};color:#ffffff;font-size:9.5px;font-weight:900;padding:2px 8px;border-radius:10px;letter-spacing:0.3px;">${badgeTxt}</div>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:${titleCol};margin-top:4px;line-height:1.25;">${item.title}</div>
+            <div style="font-size:9.5px;color:#475569;margin:2px 0 6px 0;">
+              ${item.orientLabel} · Paso: <b>${item.rowPitchM > 0 ? item.rowPitchM + ' m' : 'Coplanar'}</b>
+            </div>
+            <div style="margin-bottom:6px;">
+              ${item.sketchSvg || '<div style="height:82px;display:flex;align-items:center;justify-content:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;font-size:9.5px;color:#64748b;">Sin croquis disponible</div>'}
+            </div>
+            <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:2px;">
+              <span style="font-size:${btnPrimary ? '21px' : '18px'};font-weight:900;color:#0f172a;font-family:'JetBrains Mono',monospace;">${mainVal}</span>
+              <span style="font-size:10px;color:${titleCol};font-weight:800;">${mainUnit}</span>
+            </div>
+            <div style="font-size:9.5px;color:#1e293b;line-height:1.35;">
+              <b>${item.modules} placas</b> · <b style="color:#b45309;">${item.kwp} kWp</b> · ${item.kwhYear.toLocaleString('es-ES')} kWh/a<br>
+              <span style="color:#475569;">${item.moduleLabel}${item.moduleSizeLabel ? (' (' + item.moduleSizeLabel + ')') : ''}</span>
+            </div>
+            <div style="font-size:9.5px;color:${titleCol};margin-top:3px;">
+              Ratio: <b>${item.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b> · ~${item.estCostEur.toLocaleString('es-ES')} €
+            </div>
+          </div>
+          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx >= 0 ? idx : 0})" style="margin-top:8px;background:${btnPrimary ? accent : '#ffffff'};color:${btnPrimary ? '#ffffff' : titleCol};border:1px solid ${borderCol};border-radius:6px;padding:6px;font-size:10px;font-weight:900;cursor:pointer;width:100%;">
+            ${btnTxt}
+          </button>
+        </div>`;
 
       modal.innerHTML = `
-        <div style="background:linear-gradient(135deg, rgba(15,23,42,0.98), rgba(30,41,59,0.98));border:1px solid rgba(56,189,248,0.35);box-shadow:0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(56,189,248,0.15);border-radius:12px;width:100%;max-width:920px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#F1F5F9;">
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;box-shadow:0 24px 60px rgba(15,23,42,0.35);border-radius:12px;width:100%;max-width:980px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
           
           <!-- Cabecera Modal -->
-          <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.03);">
+          <div style="padding:12px 16px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;background:#ffffff;">
             <div style="display:flex;align-items:center;gap:10px;">
-              <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg, #0284c7, #0369a1);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">
-                🏆
-              </div>
+              <div style="width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg, #0284c7, #0369a1);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;">🏆</div>
               <div>
-                <div style="font-size:14px;font-weight:800;color:#0f172a;letter-spacing:0.3px;">RANKING DE CONFIGURACIONES (INCLINACIÓN × ORIENTACIÓN)</div>
-                <div style="font-size:10.5px;color:#475569;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                <div style="font-size:13.5px;font-weight:900;color:#0f172a;letter-spacing:0.2px;">COMPARATIVA DE INGENIERÍA · 3 ALTERNATIVAS ÓPTIMAS</div>
+                <div style="font-size:10px;color:#475569;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
                   <span>Faldón: <b style="color:#0284c7;">${benchmark.polyName}</b> (${benchmark.faldonAreaM2} m²)</span>
-                  <span style="background:rgba(245,158,11,0.18);border:1px solid rgba(217,119,6,0.45);color:#92400e;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:700;">Margen: ${sbTxt} · ${wkTxt}</span>
+                  <span style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:700;">Margen: ${sbTxt} · ${wkTxt}</span>
+                  <span style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:700;">${benchmark.candidateModulesCount} tamaños de placa · ${benchmark.allScenarios.length} casos</span>
                 </div>
               </div>
             </div>
-            <button onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:rgba(15,23,42,0.06);border:1px solid rgba(15,23,42,0.18);color:#334155;width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">✕</button>
+            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;">✕</button>
           </div>
 
-          <!-- Barra de filtros de ángulo y acimut del diseñador -->
-          <div style="padding:8px 18px;border-bottom:1px solid rgba(15,23,42,0.10);background:rgba(241,245,249,0.75);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'all', null, null)" style="padding:4px 10px;border-radius:6px;font-size:10px;font-weight:800;cursor:pointer;border:1px solid ${!isCustomMode ? '#0284c7' : '#cbd5e1'};background:${!isCustomMode ? '#0284c7' : '#ffffff'};color:${!isCustomMode ? '#ffffff' : '#334155'};">
-                Todas las inclinaciones (5°–${benchmark.optimalTilt}°${benchmark.lockAzimuth ? '' : ' y E/O'})
-              </button>
-              ${benchmark.userTilt > 0 ? `
-              <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'custom_tilt', null, null)" style="padding:4px 10px;border-radius:6px;font-size:10px;font-weight:800;cursor:pointer;border:1px solid ${isCustomMode ? '#059669' : '#cbd5e1'};background:${isCustomMode ? '#059669' : '#ffffff'};color:${isCustomMode ? '#ffffff' : '#334155'};">
-                🎯 Solo mi ángulo (${benchmark.userTilt}°)
-              </button>
-              ` : ''}
+          <!-- Barra rápida + Asistente de 4 preguntas -->
+          <div style="padding:8px 16px;border-bottom:1px solid #cbd5e1;background:#f1f5f9;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'all', null, null)" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:800;cursor:pointer;border:1px solid ${!isCustomMode ? '#0284c7' : '#cbd5e1'};background:${!isCustomMode ? '#0284c7' : '#ffffff'};color:${!isCustomMode ? '#ffffff' : '#334155'};">
+                  Barrido completo
+                </button>
+                ${benchmark.userTilt > 0 ? `
+                <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'custom_tilt', null, null)" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:800;cursor:pointer;border:1px solid ${isCustomMode ? '#059669' : '#cbd5e1'};background:${isCustomMode ? '#059669' : '#ffffff'};color:${isCustomMode ? '#ffffff' : '#334155'};">
+                  🎯 Solo mi ángulo (${benchmark.userTilt}°)
+                </button>` : ''}
+                <button type="button" onclick="RASolarOptimizer.updateWizardField(${pIdx}, 'wizardOpen', ${!isWizardOpen})" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:800;cursor:pointer;border:1px solid #6366f1;background:${isWizardOpen ? '#4f46e5' : '#eef2ff'};color:${isWizardOpen ? '#ffffff' : '#4338ca'};">
+                  ⚙️ Ajustar criterios del estudio (4 preguntas)
+                </button>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <label style="display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:#334155;cursor:pointer;">
+                  <input type="checkbox" ${benchmark.lockAzimuth ? 'checked' : ''} onchange="RASolarOptimizer.setFilterAndRefresh(${pIdx}, null, null, this.checked)" style="accent-color:#0284c7;">
+                  <span>🧭 Fijar acimut (${benchmark.userAz}°)</span>
+                </label>
+                ${benchmark.isFlatRoof && !isCustomMode ? `
+                <label style="display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:#334155;cursor:pointer;">
+                  <input type="checkbox" ${benchmark.excludeCoplanar ? 'checked' : ''} onchange="RASolarOptimizer.setFilterAndRefresh(${pIdx}, null, this.checked, null)" style="accent-color:#059669;">
+                  <span>Excluir Coplanar 0°</span>
+                </label>` : ''}
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-              <label style="display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#334155;cursor:pointer;user-select:none;" title="Evalúa todas las inclinaciones siguiendo la orientación actual de la cubierta (${benchmark.userAz}°)">
-                <input type="checkbox" ${benchmark.lockAzimuth ? 'checked' : ''} onchange="RASolarOptimizer.setFilterAndRefresh(${pIdx}, null, null, this.checked)" style="accent-color:#0284c7;width:13px;height:13px;cursor:pointer;">
-                <span>🧭 Fijar mi acimut (${benchmark.userAz}°)</span>
-              </label>
-              ${benchmark.isFlatRoof && !isCustomMode ? `
-              <label style="display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#334155;cursor:pointer;user-select:none;" title="Evita que placas planas a 0° sin autolimpieza falseen el ranking en cubierta plana">
-                <input type="checkbox" ${benchmark.excludeCoplanar ? 'checked' : ''} onchange="RASolarOptimizer.setFilterAndRefresh(${pIdx}, null, this.checked, null)" style="accent-color:#059669;width:13px;height:13px;cursor:pointer;">
-                <span>Excluir Coplanar 0°</span>
-              </label>
-              ` : ''}
+
+            <!-- Panel colapsable de 4 preguntas -->
+            <div id="ra-opt-wizard-body" style="display:${isWizardOpen ? 'grid' : 'none'};grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;">
+              <div>
+                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">1. Objetivo prioritario</div>
+                <select onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'goal', this.value)" style="width:100%;font-size:10px;padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">
+                  <option value="energy" ${benchmark.goal === 'energy' ? 'selected' : ''}>Máxima energía anual (kWh/año)</option>
+                  <option value="power" ${benchmark.goal === 'power' ? 'selected' : ''}>Máxima potencia instalada (kWp)</option>
+                  <option value="economy" ${benchmark.goal === 'economy' ? 'selected' : ''}>Mejor inversión (€/kWh·año)</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">2. Estructuras permitidas</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:9.5px;color:#1e293b;">
+                  <label><input type="checkbox" ${stFlags.coplanar ? 'checked' : ''} onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'struct:coplanar', this.checked)"> Coplanar</label>
+                  <label><input type="checkbox" ${stFlags.ballast ? 'checked' : ''} onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'struct:ballast', this.checked)"> Lastre</label>
+                  <label><input type="checkbox" ${stFlags.triangles ? 'checked' : ''} onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'struct:triangles', this.checked)"> Triángulos</label>
+                  <label><input type="checkbox" ${stFlags.east_west ? 'checked' : ''} onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'struct:east_west', this.checked)"> E-O</label>
+                  <label><input type="checkbox" ${stFlags.pergola ? 'checked' : ''} onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'struct:pergola', this.checked)"> Pérgola</label>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">3. Tamaños de placa</div>
+                <select onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'modulesMode', this.value)" style="width:100%;font-size:10px;padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">
+                  <option value="current" ${benchmark.modulesMode === 'current' ? 'selected' : ''}>Solo placa actual del faldón</option>
+                  <option value="top_catalog" ${benchmark.modulesMode === 'top_catalog' ? 'selected' : ''}>3 tamaños clave del catálogo (rápido)</option>
+                  <option value="all_catalog" ${benchmark.modulesMode === 'all_catalog' ? 'selected' : ''}>Todos los tamaños del catálogo (máx. 6)</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">4. Inclinación máx. (viento / estética)</div>
+                <select onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'maxTilt', Number(this.value))" style="width:100%;font-size:10px;padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">
+                  <option value="15" ${benchmark.maxTilt === 15 ? 'selected' : ''}>Hasta 15° (perfil bajo / mucho viento)</option>
+                  <option value="20" ${benchmark.maxTilt === 20 ? 'selected' : ''}>Hasta 20° (equilibrado)</option>
+                  <option value="30" ${benchmark.maxTilt === 30 ? 'selected' : ''}>Hasta 30° (estándar)</option>
+                  <option value="35" ${benchmark.maxTilt === 35 ? 'selected' : ''}>Hasta 35° (óptimo anual)</option>
+                  <option value="45" ${benchmark.maxTilt === 45 ? 'selected' : ''}>Hasta 45° (libre)</option>
+                </select>
+              </div>
             </div>
           </div>
 
           <!-- Contenido Scrolleable -->
-          <div style="padding:16px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
+          <div style="padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
             
-            <!-- TARJETAS DEL PODIO (1º, 2º, 3º) -->
-            <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;">
-              
-              <!-- 🥇 1º MÁXIMA PRODUCCIÓN TOTAL (GANADOR RECOMENDADO) -->
-              <div style="background:linear-gradient(135deg, rgba(16,185,129,0.16), rgba(5,150,105,0.10));border:1.5px solid #10B981;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 4px 14px rgba(16,185,129,0.12);">
-                <div style="position:absolute;top:-8px;right:10px;background:#10B981;color:#ffffff;font-size: 10px;font-weight:900;padding:2px 8px;border-radius:10px;letter-spacing:0.5px;">🥇 MÁXIMA ENERGÍA ANUAL</div>
-                <div>
-                  <div style="font-size:11px;font-weight:800;color:#065f46;margin-top:4px;">${bE.title}</div>
-                  <div style="font-size: 10px;color:#047857;margin-bottom:8px;">Disposición: <b>${bE.orientLabel}</b> · Paso: <b>${bE.rowPitchM > 0 ? bE.rowPitchM + ' m' : 'Coplanar'}</b></div>
-                  <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
-                    <span style="font-size:24px;font-weight:900;color:#0f172a;font-family:'JetBrains Mono',monospace;">${bE.kwhYear.toLocaleString('es-ES')}</span>
-                    <span style="font-size:10px;color:#065f46;font-weight:bold;">kWh/año</span>
-                  </div>
-                  <div style="font-size:10px;color:#1e293b;">
-                    <b>${bE.modules} placas</b> · <b style="color:#b45309;">${bE.kwp} kWp</b> · ${bE.specificYield} kWh/kWp
-                  </div>
-                  <div style="font-size:9.5px;color:#065f46;margin-top:3px;">
-                    Ratio económico: <b>${bE.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b> (~${bE.estCostEur.toLocaleString('es-ES')} €)
-                  </div>
-                </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEIndex >= 0 ? bEIndex : 0})" style="margin-top:10px;background:#10B981;color:#ffffff;border:none;border-radius:6px;padding:7px;font-size:10px;font-weight:900;cursor:pointer;width:100%;transition:all 0.2s;">
-                  ✓ APLICAR GANADORA
-                </button>
-              </div>
-
-              <!-- 🥈 2º MÁXIMA POTENCIA (kWp) -->
-              <div style="background:rgba(56,189,248,0.10);border:1px solid rgba(2,132,199,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
-                <div style="position:absolute;top:-8px;right:10px;background:#0284C7;color:#fff;font-size: 10px;font-weight:bold;padding:1px 6px;border-radius:10px;">🥈 MÁX POTENCIA (kWp)</div>
-                <div>
-                  <div style="font-size:10.5px;font-weight:800;color:#075985;margin-top:4px;">${bP.title}</div>
-                  <div style="font-size: 10px;color:#0369a1;margin-bottom:6px;">Disposición: <b>${bP.orientLabel}</b></div>
-                  <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:2px;">
-                    <span style="font-size:20px;font-weight:bold;color:#0f172a;font-family:'JetBrains Mono',monospace;">${bP.kwp}</span>
-                    <span style="font-size:10px;color:#0284c7;font-weight:bold;">kWp</span>
-                  </div>
-                  <div style="font-size: 10px;color:#334155;">
-                    <b>${bP.modules} placas</b> · ${bP.kwhYear.toLocaleString('es-ES')} kWh/año
-                  </div>
-                  <div style="font-size:9.5px;color:#075985;margin-top:3px;">
-                    Ratio: <b>${bP.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b>
-                  </div>
-                </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bPIndex >= 0 ? bPIndex : 0})" style="margin-top:8px;background:rgba(2,132,199,0.14);color:#075985;border:1px solid rgba(2,132,199,0.40);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
-                  Aplicar esta
-                </button>
-              </div>
-
-              <!-- 🥉 3º MÁXIMA EFICIENCIA UNITARIA (kWh/kWp) -->
-              <div style="background:rgba(245,158,11,0.10);border:1px solid rgba(217,119,6,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
-                <div style="position:absolute;top:-8px;right:10px;background:#D97706;color:#fff;font-size: 10px;font-weight:bold;padding:1px 6px;border-radius:10px;">🥉 MÁX RENDIMIENTO</div>
-                <div>
-                  <div style="font-size:10.5px;font-weight:800;color:#92400e;margin-top:4px;">${bEf.title}</div>
-                  <div style="font-size: 10px;color:#b45309;margin-bottom:6px;">Disposición: <b>${bEf.orientLabel}</b></div>
-                  <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:2px;">
-                    <span style="font-size:20px;font-weight:bold;color:#0f172a;font-family:'JetBrains Mono',monospace;">${bEf.specificYield}</span>
-                    <span style="font-size:10px;color:#d97706;font-weight:bold;">kWh/kWp</span>
-                  </div>
-                  <div style="font-size: 10px;color:#334155;">
-                    <b>${bEf.modules} placas</b> (${bEf.kwp} kWp) · ${bEf.kwhYear.toLocaleString('es-ES')} kWh/a
-                  </div>
-                  <div style="font-size:9.5px;color:#92400e;margin-top:3px;">
-                    Ratio: <b>${bEf.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b>
-                  </div>
-                </div>
-                <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${bEfIndex >= 0 ? bEfIndex : 0})" style="margin-top:8px;background:rgba(217,119,6,0.14);color:#92400e;border:1px solid rgba(217,119,6,0.40);border-radius:6px;padding:6px;font-size: 10px;font-weight:bold;cursor:pointer;width:100%;">
-                  Aplicar esta
-                </button>
-              </div>
-
+            <!-- PODIO DE 3 ALTERNATIVAS DISTINTAS CON CROQUIS DE PLANTA -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-top:4px;">
+              ${_renderWinnerCard(bE, bEIndex, '🥇 MÁX. ENERGÍA ANUAL', '#10b981', '#ecfdf5', '#10b981', '#065f46', bE.kwhYear.toLocaleString('es-ES'), 'kWh/año', '✓ APLICAR GANADORA', true)}
+              ${_renderWinnerCard(bP, bPIndex, '🥈 MÁX. POTENCIA', '#0284c7', '#f0f9ff', '#38bdf8', '#075985', bP.kwp, 'kWp', 'Aplicar esta', false)}
+              ${_renderWinnerCard(bEc, bEcIndex, '🥉 MEJOR INVERSIÓN', '#d97706', '#fffbeb', '#fbbf24', '#92400e', bEc.eurPerKwhYear.toFixed(2).replace('.', ','), '€/kWh·año', 'Aplicar esta', false)}
             </div>
 
             <!-- MATRIZ DETALLADA DE ESCENARIOS EVALUADOS -->
             <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
-              <div style="padding:8px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:10.5px;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                <span>MATRIZ COMPARATIVA DE COMBINACIONES EVALUADAS (${benchmark.allScenarios.length} CASOS)</span>
-                <span style="color:#475569;font-weight:600;">Ordenado por kWh/año · Verde = mejor €/kWh·año</span>
+              <div style="padding:7px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:10px;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                <span>MATRIZ COMPLETA DE COMBINACIONES (${benchmark.allScenarios.length} CASOS)</span>
+                <span style="color:#475569;font-weight:600;">Pre-estudio orientativo · Valida sombras 3D en el Paso 3</span>
               </div>
-              <div style="max-height:260px;overflow-y:auto;">
-                <table style="width:100%;border-collapse:collapse;font-size: 10px;text-align:left;color:#0f172a;">
+              <div style="max-height:240px;overflow-y:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:9.5px;text-align:left;color:#0f172a;">
                   <thead>
                     <tr style="color:#475569;border-bottom:1px solid #cbd5e1;background:#f8fafc;">
-                      <th style="padding:6px 8px;">#</th>
-                      <th style="padding:6px 8px;">Configuración</th>
-                      <th style="padding:6px 8px;">Orientación</th>
-                      <th style="padding:6px 8px;text-align:right;">Paso</th>
-                      <th style="padding:6px 8px;text-align:right;">Placas</th>
-                      <th style="padding:6px 8px;text-align:right;">kWp</th>
-                      <th style="padding:6px 8px;text-align:right;">kWh/kWp</th>
-                      <th style="padding:6px 8px;text-align:right;">€/kWh·a</th>
-                      <th style="padding:6px 8px;text-align:right;">kWh/año</th>
-                      <th style="padding:6px 8px;text-align:center;">Acción</th>
+                      <th style="padding:5px 7px;">#</th>
+                      <th style="padding:5px 7px;">Estructura / Ángulo</th>
+                      <th style="padding:5px 7px;">Placa</th>
+                      <th style="padding:5px 7px;">Disp.</th>
+                      <th style="padding:5px 7px;text-align:right;">Paso</th>
+                      <th style="padding:5px 7px;text-align:right;">Uds</th>
+                      <th style="padding:5px 7px;text-align:right;">kWp</th>
+                      <th style="padding:5px 7px;text-align:right;">€/kWh·a</th>
+                      <th style="padding:5px 7px;text-align:right;">kWh/año</th>
+                      <th style="padding:5px 7px;text-align:center;">Acción</th>
                     </tr>
                   </thead>
                   <tbody>
                     ${benchmark.allScenarios.map((s, idx) => {
                       const isBestEcon = (s === bEc);
                       return `
-                      <tr style="border-bottom:1px solid #e2e8f0;background:${idx === 0 ? 'rgba(16,185,129,0.14)' : (idx % 2 === 0 ? '#ffffff' : '#f8fafc')};">
-                        <td style="padding:6px 8px;color:${idx === 0 ? '#047857' : '#475569'};font-weight:800;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
-                        <td style="padding:6px 8px;font-weight:${idx === 0 ? '800' : '600'};color:${idx === 0 ? '#065f46' : '#0f172a'};">${s.title}</td>
-                        <td style="padding:6px 8px;">
-                          <span style="padding:2px 6px;border-radius:4px;font-size: 9.5px;background:${s.isHybrid ? 'rgba(126,34,206,0.12)' : '#e2e8f0'};color:${s.isHybrid ? '#6b21a8' : '#1e293b'};font-weight:700;">
+                      <tr style="border-bottom:1px solid #e2e8f0;background:${idx === 0 ? 'rgba(16,185,129,0.12)' : (idx % 2 === 0 ? '#ffffff' : '#f8fafc')};">
+                        <td style="padding:5px 7px;color:${idx === 0 ? '#047857' : '#475569'};font-weight:800;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
+                        <td style="padding:5px 7px;font-weight:${idx === 0 ? '800' : '600'};color:${idx === 0 ? '#065f46' : '#0f172a'};">${s.title}</td>
+                        <td style="padding:5px 7px;color:#475569;" title="${s.moduleLabel}">${s.moduleWp}W ${s.moduleSizeLabel ? ('· ' + s.moduleSizeLabel) : ''}</td>
+                        <td style="padding:5px 7px;">
+                          <span style="padding:1px 5px;border-radius:4px;font-size:9px;background:${s.isHybrid ? 'rgba(126,34,206,0.12)' : '#e2e8f0'};color:${s.isHybrid ? '#6b21a8' : '#1e293b'};font-weight:700;">
                             ${s.orientLabel}
                           </span>
                         </td>
-                        <td style="padding:6px 8px;text-align:right;color:#334155;">${s.rowPitchM > 0 ? s.rowPitchM + ' m' : 'Coplanar'}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:800;color:#0f172a;">${s.modules}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:700;color:#b45309;">${s.kwp}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:700;color:#0369a1;">${s.specificYield}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:${isBestEcon ? '900' : '600'};color:${isBestEcon ? '#047857' : '#334155'};" title="Inversión directa estimada: ~${s.estCostEur.toLocaleString('es-ES')} €">${s.eurPerKwhYear.toFixed(2).replace('.', ',')} €${isBestEcon ? ' ★' : ''}</td>
-                        <td style="padding:6px 8px;text-align:right;font-weight:800;color:${idx === 0 ? '#047857' : '#0f172a'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString('es-ES')}</td>
-                        <td style="padding:6px 8px;text-align:center;">
-                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:#f1f5f9;border:1px solid #94a3b8;color:#0f172a;border-radius:4px;padding:2px 8px;font-size: 10px;font-weight:700;cursor:pointer;">
-                            Aplicar
-                          </button>
+                        <td style="padding:5px 7px;text-align:right;color:#334155;">${s.rowPitchM > 0 ? s.rowPitchM + ' m' : 'Copl.'}</td>
+                        <td style="padding:5px 7px;text-align:right;font-weight:800;">${s.modules}</td>
+                        <td style="padding:5px 7px;text-align:right;font-weight:700;color:#b45309;">${s.kwp}</td>
+                        <td style="padding:5px 7px;text-align:right;font-weight:${isBestEcon ? '900' : '600'};color:${isBestEcon ? '#047857' : '#334155'};">${s.eurPerKwhYear.toFixed(2).replace('.', ',')} €${isBestEcon ? ' ★' : ''}</td>
+                        <td style="padding:5px 7px;text-align:right;font-weight:800;color:${idx === 0 ? '#047857' : '#0f172a'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString('es-ES')}</td>
+                        <td style="padding:5px 7px;text-align:center;">
+                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:#f1f5f9;border:1px solid #94a3b8;color:#0f172a;border-radius:4px;padding:2px 7px;font-size:9.5px;font-weight:700;cursor:pointer;">Aplicar</button>
                         </td>
-                      </tr>
-                    `; }).join('')}
+                      </tr>`;
+                    }).join('')}
                   </tbody>
                 </table>
               </div>
             </div>
-
           </div>
 
           <!-- Pie de Modal -->
-          <div style="padding:10px 18px;border-top:1px solid #cbd5e1;background:#f1f5f9;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;">
+          <div style="padding:9px 16px;border-top:1px solid #cbd5e1;background:#f1f5f9;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;">
               <input type="checkbox" ${isPdfTop3Checked ? 'checked' : ''} onchange="RASolarOptimizer.toggleIncludeTop3InPdf(this.checked)" style="accent-color:#059669;width:14px;height:14px;cursor:pointer;">
-              <span>📄 Incluir Top 3 de alternativas evaluadas en el informe comercial PDF</span>
+              <span>📄 Incluir Top 3 con croquis de planta en el informe comercial PDF</span>
             </label>
-            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#ffffff;color:#0f172a;border:1px solid #94a3b8;border-radius:6px;padding:6px 14px;font-size:10.5px;font-weight:700;cursor:pointer;">
+            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#ffffff;color:#0f172a;border:1px solid #94a3b8;border-radius:6px;padding:5px 14px;font-size:10px;font-weight:700;cursor:pointer;">
               Cerrar
             </button>
           </div>
-
         </div>
       `;
 
-      // Guardar benchmark en caché para accesos por índice
       RASolarOptimizer._lastBenchmark = benchmark;
-
       modal.style.display = 'flex';
     },
 
@@ -900,7 +1169,7 @@
       const scenario = RASolarOptimizer._lastBenchmark.allScenarios[scenarioIndex];
       if (scenario) {
         if (typeof window !== 'undefined' && window.solarProjectConfig && window.solarProjectConfig.optimizerTop3ForPdf) {
-          window.solarProjectConfig.optimizerTop3ForPdf.appliedKey = scenario.scenarioId + ':' + scenario.orientation;
+          window.solarProjectConfig.optimizerTop3ForPdf.appliedKey = scenario.key || (scenario.scenarioId + ':' + scenario.orientation);
         }
         RASolarOptimizer.applyScenario(polyIdx, scenario);
       }
@@ -910,35 +1179,42 @@
       if (typeof WP === 'undefined' || !WP.polylines || !WP.polylines[polyIdx]) return;
       const poly = WP.polylines[polyIdx];
 
+      if (scenario.moduleId) {
+        poly.moduleId = scenario.moduleId;
+        if (typeof window !== 'undefined' && window.solarProjectConfig) {
+          window.solarProjectConfig.selectedModuleId = scenario.moduleId;
+        }
+      }
+
       poly.modTilt = scenario.tilt;
       poly.modAzimuth = scenario.azimuth;
       poly.orientationPref = scenario.orientation;
 
-      // 1. Sincronizar estructura para motor 3D Cesium y cálculo geométrico de cubierta
-      const tipoEst = (scenario.structureType === 'pergola') ? 'pergola' : ((scenario.structureType === 'coplanar') ? 'coplanar' : 'balasto');
+      const sType = scenario.structureType || 'coplanar';
+      const isPerg = (sType === 'pergola' || sType === 'pergola_ew');
+      const isBallast = (sType === 'ballast_blocks');
+      const isEW = (scenario.azimuth === 'east_west' || sType === 'triangles_15_ew' || sType === 'pergola_ew');
+      const tipoEst = isPerg ? 'pergola' : (sType === 'coplanar' ? 'coplanar' : (isBallast ? 'balasto_bloques' : 'balasto'));
+
       poly.estructura = poly.estructura || {};
       poly.estructura.tipo = tipoEst;
-      poly.estructura.clearance = (tipoEst === 'coplanar') ? 0 : 0.20;
+      poly.estructura.subtype = isEW ? 'east_west' : (isBallast ? 'concrete_blocks' : undefined);
+      poly.estructura.clearance = isPerg
+        ? ((poly.estructura.clearance > 0) ? poly.estructura.clearance : 1.80)
+        : (tipoEst === 'coplanar' ? 0 : 0.20);
+      if (isPerg) poly.pergolaSubtype = isEW ? 'spaced_rows' : (poly.pergolaSubtype || 'continuous');
 
-      // 2. Sincronizar structureConfig para BOMTreeEngine y catálogo
       poly.structureConfig = poly.structureConfig || {};
-      poly.structureConfig.type = scenario.structureType || 'coplanar';
+      poly.structureConfig.type = sType;
       poly.structureConfig.tiltDeg = scenario.numTilt || 0;
       poly.structureConfig.pitchMeters = scenario.rowPitchM || 0;
-      poly.structureType = scenario.structureType || 'coplanar';
+      poly.structureType = sType;
 
-      // Cerrar modal
       const modal = document.getElementById('ra-solar-optimizer-modal');
       if (modal) modal.style.display = 'none';
 
-      // Sincronizar selectores del sidebar
-      const selEst = document.getElementById('cfg-p2-estructura');
-      if (selEst) {
-        if (scenario.structureType === 'pergola') selEst.value = 'pergola';
-        else if (scenario.structureType === 'coplanar') selEst.value = 'coplanar';
-        else selEst.value = 'balasto';
-      }
-
+      const structSel = document.getElementById('faldon-structure-select');
+      if (structSel) structSel.value = sType;
       const tiltSlider = document.getElementById('cfg-p2-tilt-slider');
       const tiltVal = document.getElementById('cfg-p2-tilt-val');
       if (tiltSlider && typeof scenario.numTilt === 'number') {
@@ -946,7 +1222,6 @@
         if (tiltVal) tiltVal.textContent = scenario.numTilt + '°';
       }
 
-      // Invalidar caché, heatmap y producción SSOT y regenerar layout
       if (typeof roofPanelsCache !== 'undefined' && roofPanelsCache) roofPanelsCache.sig = '';
       if (typeof window !== 'undefined' && typeof window.wpInvalidateHeatmap === 'function') {
         window.wpInvalidateHeatmap('Escenario optimizador aplicado');
@@ -965,7 +1240,7 @@
       if (typeof showToast === 'function') {
         showToast(
           'CONFIGURACIÓN APLICADA',
-          `Se ha aplicado "${scenario.title}" (${scenario.orientLabel}): ${scenario.modules} módulos, ${scenario.kwp} kWp y ${scenario.kwhYear.toLocaleString()} kWh/año estimados.`,
+          `Se ha aplicado "${scenario.title}" (${scenario.moduleLabel} · ${scenario.orientLabel}): ${scenario.modules} módulos, ${scenario.kwp} kWp y ${scenario.kwhYear.toLocaleString('es-ES')} kWh/año estimados.`,
           'success',
           4000
         );

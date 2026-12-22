@@ -6635,11 +6635,28 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
             `</tr>`;
           }).join('');
           const sbLbl = Number(snap.appliedSetbackM || 0.5).toFixed(2).replace('.', ',') + ' m';
+          const hasSketches = snap.items.some(it => it && it.sketchSvg);
+          const sketchesHtml = hasSketches
+            ? `<div style="display:grid;grid-template-columns:repeat(${Math.min(3, snap.items.length)},1fr);gap:6px;margin-bottom:6px;">` +
+              snap.items.map(it => {
+                const isChosen = snap.appliedKey && (it.key === snap.appliedKey);
+                return `<div style="background:#ffffff;border:${isChosen ? '1.5px solid #10b981' : '1px solid #cbd5e1'};border-radius:5px;padding:4px 5px;">` +
+                  `<div style="font-size:7.5px;font-weight:800;color:${isChosen ? '#047857' : '#334155'};margin-bottom:2px;display:flex;justify-content:space-between;">` +
+                    `<span>${_escProp(it.badge)}</span>` +
+                    `<span>${it.modules} uds · ${Number(it.kwp || 0).toFixed(2)} kWp</span>` +
+                  `</div>` +
+                  `${it.sketchSvg || ''}` +
+                  `<div style="font-size:7px;color:#475569;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_escProp(it.title)}${it.moduleSizeLabel ? (' · ' + _escProp(it.moduleSizeLabel)) : ''}</div>` +
+                `</div>`;
+              }).join('') +
+            `</div>`
+            : '';
           return `<div style="margin:8px 0 10px 0;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px;">` +
             `<div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;font-weight:800;color:#334155;margin-bottom:4px;text-transform:uppercase;">` +
               `<span>Alternativas evaluadas en cubierta · ${_escProp(snap.polyName || 'Faldón principal')} (Top 3)</span>` +
               `<span style="font-weight:600;color:#64748b;text-transform:none;">Margen seguridad: ${sbLbl}${snap.appliedWalkwayM > 0 ? (' · Pasillo ' + Number(snap.appliedWalkwayM).toFixed(2).replace('.', ',') + ' m') : ''}</span>` +
             `</div>` +
+            sketchesHtml +
             `<table style="width:100%;border-collapse:collapse;font-size:8.5px;color:#1e293b;">` +
               `<thead><tr style="color:#64748b;border-bottom:1px solid #cbd5e1;text-align:left;"><th style="padding:3px 6px;">Criterio</th><th style="padding:3px 6px;">Configuración</th><th style="padding:3px 6px;text-align:right;">Campo</th><th style="padding:3px 6px;text-align:right;">Rendimiento</th><th style="padding:3px 6px;text-align:right;">Ratio</th><th style="padding:3px 6px;text-align:right;">Producción</th></tr></thead>` +
               `<tbody>${rows}</tbody>` +
