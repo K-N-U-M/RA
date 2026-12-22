@@ -14,7 +14,8 @@
     triangles_15_ew: { label: 'Triángulos 15° Este-Oeste', mhPerPanel: 0.42 },
     pergola_ew: { label: 'Pérgola + Este-Oeste', mhPerPanel: 0.65 },
     triangles_custom: { label: 'Triángulos Inclinación Custom', mhPerPanel: 0.44 },
-    pergola: { label: 'Pérgola / Pórtico Elevado', mhPerPanel: 0.65 }
+    pergola: { label: 'Pérgola / Pórtico Elevado', mhPerPanel: 0.65 },
+    sunfer_38v: { label: 'Sunfer 38V · Terreno Hormigón (20°)', mhPerPanel: 0.75 }
   };
 
   let _userOverrides = {

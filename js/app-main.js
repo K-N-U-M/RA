@@ -8638,7 +8638,8 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
           }
         }
         
-        const esPergola = (est.tipo === 'pergola') || (poly.structureType === 'pergola');
+        const esSunfer38V = (est.tipo === 'sunfer_38v') || (poly.structureType === 'sunfer_38v');
+        const esPergola = (est.tipo === 'pergola') || (poly.structureType === 'pergola') || (poly.structureType === 'pergola_ew') || esSunfer38V;
         const esCoplanar = !esPergola && ((est.tipo === 'coplanar') || (poly.structureType && poly.structureType.startsWith('coplanar')));
         if (esCoplanar) return; // En montaje coplanar los paneles van enrasados al tejado sin estructura transversal visible sobre o bajo el módulo
         const pergolaPostCandidates = [];

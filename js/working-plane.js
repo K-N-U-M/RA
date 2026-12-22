@@ -6795,10 +6795,17 @@ function wpSetPolyStructure(polyIdx, val) {
   const isTriCustom = (val === 'triangles_custom');
   const isTri = isTri30 || isTri15EW || isTriCustom || val.includes('triangle');
   const isPergola = (val === 'pergola' || val === 'pergola_ew');
+  const isSunfer38V = (val === 'sunfer_38v');
   const isBallastBlocks = (val === 'ballast_blocks');
-  const isCoplanar = !isTri && !isPergola && !isBallastBlocks;
+  const isCoplanar = !isTri && !isPergola && !isSunfer38V && !isBallastBlocks;
 
-  if (isPergola) {
+  if (isSunfer38V) {
+    poly.estructura = { tipo: 'sunfer_38v', clearance: 3.00, subtype: 'ground_concrete' };
+    poly.structureType = 'sunfer_38v';
+    poly.arrangementMode = 'custom';
+    poly.modTilt = 20;
+    if (poly.modAzimuth === 'auto' || poly.modAzimuth === undefined) poly.modAzimuth = 180;
+  } else if (isPergola) {
     const curH = (poly.estructura && poly.estructura.clearance > 0) ? poly.estructura.clearance : 1.80;
     if (val === 'pergola_ew') {
       poly.estructura = { tipo: 'pergola', clearance: curH, subtype: 'east_west' };

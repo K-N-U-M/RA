@@ -333,7 +333,22 @@
           const splicesCost = railSplicesCount * (mfg.splicePrice || BOM_DEFAULTS.SPLICE_PRICE_UNIT);
           const fixCost = fixingsCount * fixingsUnitCost;
           structMaterialsCostEur = profileCost + splicesCost + fixCost;
-        } else if (stType === 'pergola' || (poly.estructura && poly.estructura.tipo === 'pergola')) {
+        } else if (stType === 'sunfer_38v' || (poly.estructura && poly.estructura.tipo === 'sunfer_38v')) {
+          const s38 = (typeof window !== 'undefined' && window.RASunfer38V && typeof window.RASunfer38V.computeKitBOM === 'function')
+            ? window.RASunfer38V.computeKitBOM(panelCount)
+            : null;
+          if (s38) {
+            structMaterialsCostEur = s38.totalCostEur;
+            fixingsType = s38.summaryLabel + ' · ' + s38.anchorBolts + ' pernos Ø10';
+            fixingsCount = s38.portals;
+            fixingsUnitCost = s38.portals > 0 ? Math.round(s38.totalCostEur / s38.portals) : 0;
+          } else {
+            structMaterialsCostEur = panelCount * 165;
+            fixingsType = 'Sunfer 38V · Pórticos TR38V + Zapatas HA-25';
+            fixingsCount = Math.max(2, Math.ceil(panelCount / 4));
+            fixingsUnitCost = 295;
+          }
+        } else if (stType === 'pergola' || stType === 'pergola_ew' || (poly.estructura && poly.estructura.tipo === 'pergola')) {
           const pergClearance = (poly.estructura && typeof poly.estructura.clearance === 'number') ? poly.estructura.clearance : (poly.pergolaHeight || 1.80);
           const pergSubtype = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
           const postsPerPanel = 2.0; // Media de pilares por módulo en marquesina/pérgola estructural

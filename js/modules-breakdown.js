@@ -426,6 +426,7 @@
       'triangles_30': 'Triángulos 30º',
       'triangles_15_ew': 'Estructura 15º E-O',
       'pergola_ew': 'Pérgola + E-O',
+      'sunfer_38v': 'Sunfer 38V (20°)',
       'triangles_custom': 'Triángulos Adaptables',
       'pergola': 'Pérgola Elevada'
     };
