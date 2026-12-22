@@ -99,40 +99,96 @@
   }
 
   /**
-   * Construye un pilar cilíndrico 3D entre bottom y top.
+   * Construye un pilar cuadrado 3D (100×100 mm) con placa base 250×250 mm, 4 cartelas y 8 pernos (ficha Sunfer 38V).
    */
-  function _addCylinderPost(instances, bottom, top, radiusM, cssHex, id) {
+  function _addSquarePostAndBaseplate(instances, bottom, top, alignDir, widthM, cssHex, idPrefix) {
     const V = Cesium.Cartesian3.subtract(top, bottom, new Cesium.Cartesian3());
     const len = Cesium.Cartesian3.magnitude(V);
     if (!isFinite(len) || len < 0.08) return;
 
     const zAxis = Cesium.Cartesian3.divideByScalar(V, len, new Cesium.Cartesian3());
     const mid = Cesium.Cartesian3.midpoint(bottom, top, new Cesium.Cartesian3());
-    const ref = (Math.abs(zAxis.z) < 0.9) ? new Cesium.Cartesian3(0, 0, 1) : new Cesium.Cartesian3(1, 0, 0);
-    const xAxis = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(ref, zAxis, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-    const yAxis = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(zAxis, xAxis, new Cesium.Cartesian3()), new Cesium.Cartesian3());
 
-    const rot = new Cesium.Matrix3(
-      xAxis.x, yAxis.x, zAxis.x,
-      xAxis.y, yAxis.y, zAxis.y,
-      xAxis.z, yAxis.z, zAxis.z
-    );
-    const modelMatrix = Cesium.Matrix4.fromRotationTranslation(rot, mid, new Cesium.Matrix4());
+    let ref = alignDir;
+    if (!ref || Math.abs(Cesium.Cartesian3.dot(zAxis, ref)) > 0.96) {
+      ref = (Math.abs(zAxis.z) < 0.9) ? new Cesium.Cartesian3(0, 0, 1) : new Cesium.Cartesian3(1, 0, 0);
+    }
+    const yAxis = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(zAxis, ref, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+    const xAxis = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(yAxis, zAxis, new Cesium.Cartesian3()), new Cesium.Cartesian3());
 
-    instances.push(new Cesium.GeometryInstance({
-      geometry: new Cesium.CylinderGeometry({
-        length: len,
-        topRadius: radiusM,
-        bottomRadius: radiusM,
-        slices: 10,
-        vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT
-      }),
-      modelMatrix: modelMatrix,
-      attributes: {
-        color: Cesium.ColorGeometryInstanceAttribute.fromColor(_cssColor(cssHex))
-      },
-      id: id
-    }));
+    const pushLocalBox = (lx, ly, lz, sx, sy, sz, hex, id) => {
+      const worldPos = new Cesium.Cartesian3(
+        mid.x + xAxis.x * lx + yAxis.x * ly + zAxis.x * lz,
+        mid.y + xAxis.y * lx + yAxis.y * ly + zAxis.y * lz,
+        mid.z + xAxis.z * lx + yAxis.z * ly + zAxis.z * lz
+      );
+      const rot = new Cesium.Matrix3(
+        xAxis.x, yAxis.x, zAxis.x,
+        xAxis.y, yAxis.y, zAxis.y,
+        xAxis.z, yAxis.z, zAxis.z
+      );
+      const mm = Cesium.Matrix4.fromRotationTranslation(rot, worldPos, new Cesium.Matrix4());
+      instances.push(new Cesium.GeometryInstance({
+        geometry: Cesium.BoxGeometry.fromDimensions({
+          dimensions: new Cesium.Cartesian3(sx, sy, sz),
+          vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT
+        }),
+        modelMatrix: mm,
+        attributes: {
+          color: Cesium.ColorGeometryInstanceAttribute.fromColor(_cssColor(hex))
+        },
+        id: id
+      }));
+    };
+
+    // 1. Pilar cuadrado 100×100 mm
+    pushLocalBox(0, 0, 0, widthM, widthM, len, cssHex, `${idPrefix}_col`);
+
+    // 2. Placa base cuadrada 250×250×20 mm
+    const zBase = -len * 0.5 + 0.010;
+    pushLocalBox(0, 0, zBase, 0.25, 0.25, 0.020, COLORS.GALVANIZED_STEEL, `${idPrefix}_plate`);
+
+    // 3. Cuatro cartelas (rigidizadores) en las 4 caras del pilar sobre la placa base
+    const halfW = widthM * 0.5;
+    const gOut = halfW + 0.028;
+    const zGusset = -len * 0.5 + 0.068;
+    pushLocalBox( gOut,  0,    zGusset, 0.056, 0.014, 0.10, COLORS.ALUMINUM_ANODIZED, `${idPrefix}_g0`);
+    pushLocalBox(-gOut,  0,    zGusset, 0.056, 0.014, 0.10, COLORS.ALUMINUM_ANODIZED, `${idPrefix}_g1`);
+    pushLocalBox( 0,     gOut, zGusset, 0.014, 0.056, 0.10, COLORS.ALUMINUM_ANODIZED, `${idPrefix}_g2`);
+    pushLocalBox( 0,    -gOut, zGusset, 0.014, 0.056, 0.10, COLORS.ALUMINUM_ANODIZED, `${idPrefix}_g3`);
+
+    // 4. Ocho pernos de anclaje perimetrales Ø14 (paso 95 mm en placa 250×250 mm)
+    const zBolt = -len * 0.5 + 0.026;
+    const bOff = 0.095;
+    [
+      [-bOff, -bOff], [0, -bOff], [bOff, -bOff],
+      [-bOff,  0   ],             [bOff,  0   ],
+      [-bOff,  bOff], [0,  bOff], [bOff,  bOff]
+    ].forEach((bp, bi) => {
+      pushLocalBox(bp[0], bp[1], zBolt, 0.020, 0.020, 0.024, COLORS.CLAMP_DARK, `${idPrefix}_b${bi}`);
+    });
+  }
+
+  /**
+   * Construye el marco metálico perimetral 3D de aluminio anodizado (espesor 35 mm) en cada panel solar.
+   */
+  function _addPanelAluminumFrame(instances, f, idPrefix) {
+    if (!f || !f.panel || !f.panel.corners || f.panel.corners.length < 4) return;
+    const c = f.panel.corners;
+    // Centrar el perfil del marco ligeramente por debajo de la cara superior de vidrio (-1.4 cm)
+    // para que el borde metálico rodee nítidamente el módulo sin tapar las células por z-fighting
+    const frameOff = Cesium.Cartesian3.multiplyByScalar(f.normal, -0.014, new Cesium.Cartesian3());
+    const p0 = Cesium.Cartesian3.add(c[0], frameOff, new Cesium.Cartesian3());
+    const p1 = Cesium.Cartesian3.add(c[1], frameOff, new Cesium.Cartesian3());
+    const p2 = Cesium.Cartesian3.add(c[2], frameOff, new Cesium.Cartesian3());
+    const p3 = Cesium.Cartesian3.add(c[3], frameOff, new Cesium.Cartesian3());
+
+    const barW = 0.032; // Ancho visible del perfil metálico perimetral
+    const barH = 0.038; // Canto del marco de aluminio (28-40 mm según ficha)
+    _addBoxBeam(instances, p0, p1, barW, barH, f.normal, COLORS.ALUMINUM_SATIN, `${idPrefix}_f0`);
+    _addBoxBeam(instances, p1, p2, barW, barH, f.normal, COLORS.ALUMINUM_SATIN, `${idPrefix}_f1`);
+    _addBoxBeam(instances, p2, p3, barW, barH, f.normal, COLORS.ALUMINUM_SATIN, `${idPrefix}_f2`);
+    _addBoxBeam(instances, p3, p0, barW, barH, f.normal, COLORS.ALUMINUM_SATIN, `${idPrefix}_f3`);
   }
 
   /**
@@ -431,6 +487,11 @@
 
         _addBoxBeam(instances, rA_S, rA_E, 0.042, 0.042, fFirst.normal, COLORS.ALUMINUM_SATIN, `rail_a_${polyIdx}_${rIdx}`);
         _addBoxBeam(instances, rB_S, rB_E, 0.042, 0.042, fFirst.normal, COLORS.ALUMINUM_SATIN, `rail_b_${polyIdx}_${rIdx}`);
+
+        // Marco metálico perimetral de aluminio en cada placa solar de la fila
+        run.forEach((f, mIdx) => {
+          _addPanelAluminumFrame(instances, f, `af_frame_${polyIdx}_${rIdx}_${mIdx}`);
+        });
 
         // Grapas finales anodizadas (End Clamps) en los 4 extremos de la fila
         const clampOffset = Cesium.Cartesian3.multiplyByScalar(fFirst.normal, 0.022, new Cesium.Cartesian3());
