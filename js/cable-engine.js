@@ -2229,7 +2229,8 @@
           if (!rPanels || rPanels.length === 0) return;
           var rSample = self.toCartesian3(rPanels[0].center || (rPanels[0].corners && rPanels[0].corners[0]));
           var rBasis = self.getRoofOrthonormalBasis(rSample, rPanels[0] && rPanels[0].polyIdx);
-          var sortedMicroPanels = self.sortPanelsForStringing(rPanels, rBasis);
+          var hasAssignedOrder = (rPanels.length > 1 && !!(rPanels[0] && rPanels[0].stringName));
+          var sortedMicroPanels = hasAssignedOrder ? rPanels.slice() : self.sortPanelsForStringing(rPanels, rBasis);
 
           for (var bStart = 0, bIdx = 0; bStart < sortedMicroPanels.length; bStart += maxPanelsPerBranch, bIdx++) {
             var branchPanels = sortedMicroPanels.slice(bStart, bStart + maxPanelsPerBranch);
