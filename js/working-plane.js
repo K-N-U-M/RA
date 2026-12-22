@@ -5175,7 +5175,10 @@ function wpPopulateFaldonCard() {
       var hInput = document.getElementById('faldon-pergola-h');
       if (hInput) hInput.value = (poly.estructura && poly.estructura.clearance) ? poly.estructura.clearance : 1.80;
       var subSel = document.getElementById('faldon-pergola-subtype');
-      if (subSel) subSel.value = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+      if (subSel) {
+        var rawSub = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+        subSel.value = (rawSub === 'spaced_rows') ? 'spaced_rows' : 'continuous';
+      }
     }
   }
 
@@ -6815,7 +6818,8 @@ function wpSetPolyStructure(polyIdx, val) {
       poly.modTilt = 15;
       poly.modAzimuth = 90;
     } else {
-      const curSub = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+      const rawSubP = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+      const curSub = (rawSubP === 'spaced_rows') ? 'spaced_rows' : 'continuous';
       poly.estructura = { tipo: 'pergola', clearance: curH, subtype: curSub };
       poly.pergolaSubtype = curSub;
       poly.structureType = 'pergola';
@@ -6867,7 +6871,10 @@ function wpSetPolyStructure(polyIdx, val) {
       const hInput = document.getElementById('faldon-pergola-h');
       if (hInput) hInput.value = (poly.estructura && poly.estructura.clearance) ? poly.estructura.clearance : 1.80;
       const subSel = document.getElementById('faldon-pergola-subtype');
-      if (subSel) subSel.value = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+      if (subSel) {
+        const rawSubUi = poly.pergolaSubtype || (poly.estructura && poly.estructura.subtype) || 'continuous';
+        subSel.value = (rawSubUi === 'spaced_rows') ? 'spaced_rows' : 'continuous';
+      }
     }
   }
 
