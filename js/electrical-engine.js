@@ -2590,9 +2590,8 @@
       }
     }
 
-    if (typeof root.updateConfigAndSimulate === 'function') {
-      root.updateConfigAndSimulate();
-    } else if (typeof root.wpFastRenderSimulatedPanels === 'function') {
+    // NUNCA llamar a updateConfigAndSimulate() aquí: recalcularía poly.roofInfo desde inputs legacy y resetearía la inclinación/diseño del faldón.
+    if (typeof root.wpFastRenderSimulatedPanels === 'function') {
       root.wpFastRenderSimulatedPanels();
     }
 
