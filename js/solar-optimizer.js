@@ -529,7 +529,20 @@
               if (count === 0) continue;
 
               const kwp = parseFloat(((count * mod.wp) / 1000.0).toFixed(2));
-              pass1Candidates.push({ mod, sc, orient, info, count, kwp });
+              const shadedCount = info.panels.filter(p => p.isShaded).length;
+              pass1Candidates.push({
+                mod,
+                sc,
+                orient,
+                testPolyOpts,
+                count,
+                kwp,
+                rowPitch: (typeof info.rowPitch === 'number') ? info.rowPitch : 0,
+                shadedCount,
+                tiltDeg: (typeof info.tiltDeg === 'number') ? info.tiltDeg : (poly.slopeDeg || 0),
+                azimuthSur: (typeof info.azimuthSur === 'number') ? info.azimuthSur : (poly.azimuthSur || 0),
+                isHybrid: !!info.isHybrid
+              });
             } catch (_) {
               // Continuar con el resto
             }
@@ -539,19 +552,16 @@
 
       if (pass1Candidates.length === 0) return null;
 
-      // ── PASADA 2: CÁLCULO FINO ENERGÉTICO Y ECONÓMICO (manteniendo referencias de geometría solo para las ganadoras)
+      // ── PASADA 2: CÁLCULO FINO ENERGÉTICO Y ECONÓMICO (sin retener geometrías pesadas en memoria)
       const results = [];
       for (const c of pass1Candidates) {
-        const { mod, sc, orient, info, count, kwp } = c;
-        const rowPitch = (info && typeof info.rowPitch === 'number') ? info.rowPitch : 0;
+        const { mod, sc, orient, testPolyOpts, count, kwp, rowPitch, shadedCount, tiltDeg, azimuthSur, isHybrid } = c;
 
         let yieldFactor = 1.0;
         if (sc.id === 'coplanar') {
-          const roofSlope = (info && typeof info.tiltDeg === 'number') ? info.tiltDeg : (poly.slopeDeg || 0);
-          const roofAzSur = (info && typeof info.azimuthSur === 'number') ? info.azimuthSur : (poly.azimuthSur || 0);
-          const deltaB = roofSlope - optimalTilt;
+          const deltaB = tiltDeg - optimalTilt;
           const tiltLoss = (0.016 * Math.pow(deltaB, 2)) / 100.0;
-          const deltaAzRad = (roofAzSur * Math.PI) / 180.0;
+          const deltaAzRad = (azimuthSur * Math.PI) / 180.0;
           const azFactor = Math.max(0.55, 1.0 - (0.38 * Math.pow(Math.sin(deltaAzRad / 2.0), 2)));
           yieldFactor = Math.max(0.50, (1.0 - tiltLoss) * azFactor);
         } else if (sc.azimuth === 'east_west') {
@@ -566,7 +576,6 @@
           yieldFactor = Math.max(0.55, (1.0 - tiltLoss) * (1.0 - azLoss));
         }
 
-        const shadedCount = (info && info.panels) ? info.panels.filter(p => p.isShaded).length : 0;
         const effectiveModules = Math.max(0, count - shadedCount * 0.70);
         const effectiveKwp = parseFloat(((effectiveModules * mod.wp) / 1000.0).toFixed(2));
         const specificKwhPerKwp = Math.round(baseSolarResource * yieldFactor);
@@ -602,8 +611,8 @@
           kwhYear: totalKwhYear,
           estCostEur: estCostEur,
           eurPerKwhYear: eurPerKwhYear,
-          isHybrid: (orient === 'hybrid' && info && info.isHybrid),
-          _previewInfo: info
+          isHybrid: (orient === 'hybrid' && isHybrid),
+          _testPolyOpts: testPolyOpts
         });
       }
 
@@ -656,13 +665,16 @@
       // Generar croquis de planta vectorial (SVG) SOLO para las 3 ganadoras
       const winners = [bestEnergy, bestPower, bestEconomy];
       winners.forEach(w => {
-        if (w && !w.sketchSvg && w._previewInfo) {
-          w.sketchSvg = RASolarOptimizer._buildLayoutSketchSvg(poly, w._previewInfo, w, effSetback);
+        if (w && !w.sketchSvg && w._testPolyOpts) {
+          try {
+            const winInfo = fnInfo(poly.points, w._testPolyOpts);
+            w.sketchSvg = RASolarOptimizer._buildLayoutSketchSvg(poly, winInfo, w, effSetback);
+          } catch (_) {}
         }
       });
 
-      // Liberar referencias pesadas de geometría en el resto de filas del ranking
-      results.forEach(r => { delete r._previewInfo; });
+      // Liberar referencias temporales de opciones en todo el ranking
+      results.forEach(r => { delete r._testPolyOpts; });
 
       return {
         polyIdx: polyIdx,
@@ -1184,6 +1196,23 @@
         if (typeof window !== 'undefined' && window.solarProjectConfig) {
           window.solarProjectConfig.selectedModuleId = scenario.moduleId;
         }
+        const faldonModSel = (typeof document !== 'undefined') ? document.getElementById('faldon-module-select') : null;
+        if (faldonModSel) faldonModSel.value = scenario.moduleId;
+        if (typeof equipmentCatalog !== 'undefined' && equipmentCatalog && Array.isArray(equipmentCatalog.modules) && typeof panelConfig !== 'undefined') {
+          const m = equipmentCatalog.modules.find(x => x.id === scenario.moduleId);
+          if (m) {
+            panelConfig.potencia = m.wp || 450;
+            panelConfig.largo = m.l || 2.10;
+            panelConfig.ancho = m.w || 1.05;
+            panelConfig.precio = m.price || 115;
+            panelConfig.modelo = ((m.brand || '') + ' ' + (m.model || '')).trim();
+            panelConfig.rendimiento = m.eff || 21.5;
+            panelConfig.voc = m.voc || 41.5;
+            panelConfig.isc = m.isc || 13.8;
+            panelConfig.vmp = m.vmp || 34.5;
+            panelConfig.imp = m.imp || 13.05;
+          }
+        }
       }
 
       poly.modTilt = scenario.tilt;
@@ -1195,6 +1224,8 @@
       const isBallast = (sType === 'ballast_blocks');
       const isEW = (scenario.azimuth === 'east_west' || sType === 'triangles_15_ew' || sType === 'pergola_ew');
       const tipoEst = isPerg ? 'pergola' : (sType === 'coplanar' ? 'coplanar' : (isBallast ? 'balasto_bloques' : 'balasto'));
+
+      poly.arrangementMode = (sType === 'coplanar') ? 'coplanar' : ((sType === 'triangles_30') ? 'solar_optimal' : 'custom');
 
       poly.estructura = poly.estructura || {};
       poly.estructura.tipo = tipoEst;

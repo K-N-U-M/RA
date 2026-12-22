@@ -1274,7 +1274,8 @@ function checkUniversalGizmoHit(mx, my) {
     if (len > 1) {
       const proj = (dx * ax + dy * ay) / len;
       const perp = Math.abs(-dx * ay + dy * ax) / len;
-      if (proj >= 8 * s.scale && proj <= len + 14 && perp <= 14 * s.scale) {
+      const minProj = Math.min(8 * s.scale, len * 0.25);
+      if (proj >= minProj && proj <= len + 14 && perp <= 14 * s.scale) {
         axisCandidates.push({ name, perp });
       }
     }
@@ -2029,6 +2030,21 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
                 ent.position = plParent.origin;
               }
             } catch (_) {}
+          });
+        }
+        if (Array.isArray(WP.polylines)) {
+          WP.polylines.forEach(sib => {
+            if (!sib || sib === poly || sib.planeIdx !== poly.planeIdx || !Array.isArray(sib.points)) return;
+            sib.points = sib.points.map(pt => Cesium.Cartesian3.add(pt, delta, new Cesium.Cartesian3()));
+            sib._geometryDirty = true;
+            if (sib.lineEnt && sib.lineEnt.polyline) {
+              try {
+                const elevSib = (typeof wpElevatePointsForVisuals === 'function')
+                  ? wpElevatePointsForVisuals(sib.points, sib.planeIdx, 0.04)
+                  : sib.points;
+                sib.lineEnt.polyline.positions = [...elevSib, elevSib[0]];
+              } catch (_) {}
+            }
           });
         }
       }

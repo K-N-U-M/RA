@@ -65,7 +65,7 @@
   async function fetchLivePrices(forceRefresh) {
     if (!forceRefresh) {
       const cached = _readCache();
-      if (cached && Array.isArray(cached.hourlyPvpc)) {
+      if (cached && Array.isArray(cached.hourlyPvpc) && cached.hourlyPvpc.length > 0) {
         global.RAReeLivePrices.lastData = cached;
         return cached;
       }
