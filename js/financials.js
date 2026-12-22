@@ -983,9 +983,17 @@ var RAPricing = {
       cabPrice = protOnlyPrice + cablesOnlyPrice;
     }
 
-    // 6. Mano de Obra, Montaje y Medios Auxiliares de Seguridad en Altura (escalado por paneles)
+    // 6. Mano de Obra, Montaje y Medios Auxiliares de Seguridad en Altura (SSOT: Planificador de Obra)
     var moPrice = 0;
-    if (tree && Array.isArray(tree.laborAndSoftCosts) && tree.laborAndSoftCosts.length > 0) {
+    if (typeof window !== 'undefined' && window.RAInstallationPlanner && typeof window.RAInstallationPlanner.estimate === 'function') {
+      try {
+        var plannerEst = window.RAInstallationPlanner.estimate();
+        if (plannerEst && plannerEst.panelCount > 0 && typeof plannerEst.totalLaborEur === 'number' && plannerEst.totalLaborEur > 0) {
+          moPrice = Math.round(plannerEst.totalLaborEur);
+        }
+      } catch (_) {}
+    }
+    if (moPrice <= 0 && tree && Array.isArray(tree.laborAndSoftCosts) && tree.laborAndSoftCosts.length > 0) {
       tree.laborAndSoftCosts.forEach(function(item) {
         if (item.category === 'labor' || item.category === 'auxiliary') {
           moPrice += (item.totalEur || 0);

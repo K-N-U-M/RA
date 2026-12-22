@@ -19,10 +19,11 @@
   };
 
   let _userOverrides = {
-    crew: null,        // null = auto-recomendada
-    roofHeightM: null, // null = auto-detectada
-    hourlyRateEur: 38  // €/h-h orientativo mano de obra
+    crew: null,           // null = auto-recomendada
+    roofHeightM: null,    // null = auto-detectada
+    hourlyRateEur: null   // null = tarifa del catálogo (por defecto 32 €/h-h)
   };
+  let _isSyncingBudget = false;
 
   function getRecommendedCrew(panelCount) {
     const n = Math.max(0, Number(panelCount) || 0);
@@ -189,6 +190,30 @@
       logistics.push('Composición sugerida: ' + Math.max(1, crew - 1) + ' montador(es) + 1 electricista');
     }
 
+    let catalogHourlyRate = 32;
+    let lifelineBase = 280;
+    let scaffoldBase = 350;
+    if (typeof global !== 'undefined' && global.RAStructureCatalog && typeof global.RAStructureCatalog.getInstallationCosts === 'function') {
+      try {
+        const ic = global.RAStructureCatalog.getInstallationCosts();
+        if (ic && ic.labor && ic.labor.hourlyRate > 0) catalogHourlyRate = Number(ic.labor.hourlyRate);
+        if (ic && ic.auxiliary) {
+          if (ic.auxiliary.lifelineSafety >= 0) lifelineBase = Number(ic.auxiliary.lifelineSafety);
+          if (ic.auxiliary.scaffoldingLift >= 0) scaffoldBase = Number(ic.auxiliary.scaffoldingLift);
+        }
+      } catch (_) {}
+    }
+
+    const hourlyRateEur = (_userOverrides.hourlyRateEur !== null && _userOverrides.hourlyRateEur > 0)
+      ? _userOverrides.hourlyRateEur
+      : catalogHourlyRate;
+    const billedManHours = Math.max(4, Math.round(workingDays * crew * 8));
+    const laborOnlyEur = Math.round(billedManHours * hourlyRateEur);
+    const auxSafetyEur = (roofHeightM >= 8)
+      ? Math.round(lifelineBase + scaffoldBase)
+      : ((roofHeightM >= 3) ? Math.round(lifelineBase) : 0);
+    const totalLaborEur = laborOnlyEur + auxSafetyEur;
+
     return {
       panelCount,
       crew,
@@ -197,10 +222,15 @@
       tiltDeg: Math.round(tiltDeg),
       structureLabel: structInfo.label,
       totalManHours,
+      billedManHours,
       workingDays,
       daysRange,
       hasOverlap: crew >= 4,
-      estimatedLaborEur: Math.round(totalManHours * _userOverrides.hourlyRateEur),
+      hourlyRateEur,
+      laborOnlyEur,
+      auxSafetyEur,
+      totalLaborEur,
+      estimatedLaborEur: totalLaborEur,
       phases,
       logistics
     };
@@ -236,33 +266,11 @@
       return '<div style="font-size:9px;color:#94a3b8;">• ' + item + '</div>';
     }).join('');
 
-    const hasManualOverride = (_userOverrides.crew !== null || _userOverrides.roofHeightM !== null);
+    const hasManualOverride = (_userOverrides.crew !== null || _userOverrides.roofHeightM !== null || _userOverrides.hourlyRateEur !== null);
     const autoBtnHtml = hasManualOverride
       ? '<button type="button" onclick="window.RAInstallationPlanner.resetOverrides()" title="Volver a valores automáticos" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:800;cursor:pointer;">Auto</button>'
       : '';
 
-    // Desglose económico de mano de obra alineado con la Fuente de la Verdad (RAPricing)
-    let totalMoEur = est.estimatedLaborEur;
-    let moSourceLabel = 'Estimación base';
-    if (typeof window !== 'undefined' && window.RAPricing) {
-      try {
-        const effPr = (typeof window.RAPricing.getEffectivePricing === 'function')
-          ? window.RAPricing.getEffectivePricing()
-          : null;
-        if (effPr && typeof effPr.moPrice === 'number' && effPr.moPrice > 0) {
-          totalMoEur = Math.round(effPr.moPrice);
-          moSourceLabel = 'SSOT Presupuesto';
-        } else if (typeof window.RAPricing.computeDesignCostsFromTree === 'function') {
-          const dc = window.RAPricing.computeDesignCostsFromTree();
-          if (dc && typeof dc.moPrice === 'number' && dc.moPrice > 0) {
-            totalMoEur = Math.round(dc.moPrice);
-            moSourceLabel = 'SSOT Presupuesto';
-          }
-        }
-      } catch (_) {}
-    }
-
-    const effHourlyRate = est.totalManHours > 0 ? (totalMoEur / est.totalManHours) : 0;
     const fmtEur = function (v) {
       return Math.round(Number(v) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
     };
@@ -270,9 +278,9 @@
     const phaseCostsHtml = est.phases.map(function (p, idx) {
       let pCost = 0;
       if (idx === est.phases.length - 1) {
-        pCost = Math.max(0, totalMoEur - assignedSum);
+        pCost = Math.max(0, est.laborOnlyEur - assignedSum);
       } else if (est.totalManHours > 0) {
-        pCost = Math.round((p.manHours / est.totalManHours) * totalMoEur);
+        pCost = Math.round((p.manHours / est.totalManHours) * est.laborOnlyEur);
         assignedSum += pCost;
       }
       return (
@@ -283,16 +291,26 @@
       );
     }).join('');
 
+    const auxRowHtml = est.auxSafetyEur > 0
+      ? '<div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#cbd5e1;">' +
+          '<span>Medios auxiliares y seguridad (' + est.roofHeightM + ' m)</span>' +
+          '<span style="font-weight:800;color:#f8fafc;">' + fmtEur(est.auxSafetyEur) + '</span>' +
+        '</div>'
+      : '';
+
     const laborCostBlockHtml =
       '<div style="margin-top:8px;padding:7px 8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:6px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
-          '<span style="font-size:8.5px;color:#7dd3fc;text-transform:uppercase;font-weight:800;">Desglose Mano de Obra · ' + moSourceLabel + '</span>' +
-          '<span style="font-size:11px;font-weight:900;color:#f8fafc;">' + fmtEur(totalMoEur) + '</span>' +
+          '<span style="font-size:8.5px;color:#7dd3fc;text-transform:uppercase;font-weight:800;">Partida Mano de Obra (SSOT)</span>' +
+          '<span style="font-size:11px;font-weight:900;color:#f8fafc;">' + fmtEur(est.totalLaborEur) + '</span>' +
         '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:2px;">' + phaseCostsHtml + '</div>' +
-        '<div style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;font-size:8.5px;color:#94a3b8;">' +
-          '<span>Tarifa media efectiva</span>' +
-          '<span style="font-weight:700;color:#cbd5e1;">' + effHourlyRate.toFixed(1).replace('.', ',') + ' €/h-h</span>' +
+        '<div style="display:flex;flex-direction:column;gap:2px;">' + phaseCostsHtml + auxRowHtml + '</div>' +
+        '<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:8.5px;color:#94a3b8;">' +
+          '<span>' + est.workingDays + ' d × ' + est.crew + ' op. (' + est.billedManHours + ' h-h)</span>' +
+          '<label style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;">' +
+            '<span>Tarifa:</span>' +
+            '<input type="number" min="15" max="150" step="1" value="' + est.hourlyRateEur + '" onchange="window.RAInstallationPlanner.setHourlyRate(this.value)" style="width:42px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:8.5px;font-weight:700;text-align:right;"> €/h' +
+          '</label>' +
         '</div>' +
       '</div>';
 
@@ -326,22 +344,64 @@
       laborCostBlockHtml;
   }
 
+  function _syncBudgetSSOT(est) {
+    if (_isSyncingBudget || !est || est.panelCount <= 0) return;
+    _isSyncingBudget = true;
+    try {
+      const moEur = Math.round(est.totalLaborEur || 0);
+      if (typeof document !== 'undefined') {
+        const moEl = document.getElementById('cfg-pres-mo');
+        if (moEl) moEl.value = String(moEur);
+      }
+      if (typeof global !== 'undefined' && global.RAPricing) {
+        if (global.RAPricing.currentSessionPricing && typeof global.RAPricing.currentSessionPricing === 'object') {
+          global.RAPricing.currentSessionPricing.moPrice = moEur;
+        }
+        if (typeof global.RAPricing.computeDesignCostsFromTree === 'function') {
+          global.RAPricing.computeDesignCostsFromTree();
+        }
+      }
+      if (typeof global !== 'undefined' && global.BOMTreeEngine && typeof global.BOMTreeEngine.refresh === 'function') {
+        global.BOMTreeEngine.refresh();
+      }
+      if (typeof global !== 'undefined' && typeof global.recalculateFinancials === 'function') {
+        global.recalculateFinancials();
+      } else if (typeof global !== 'undefined' && typeof global.wpUpdateStep5UI === 'function') {
+        global.wpUpdateStep5UI();
+      }
+    } catch (_) {}
+    _isSyncingBudget = false;
+  }
+
+  function recalculateAndSync() {
+    const est = estimate();
+    renderPanel();
+    _syncBudgetSSOT(est);
+  }
+
   function adjustCrew(delta) {
     const cur = estimate().crew;
     _userOverrides.crew = Math.max(1, Math.min(16, cur + Number(delta || 0)));
-    renderPanel();
+    recalculateAndSync();
   }
 
   function setRoofHeight(val) {
     const h = Number(val);
     _userOverrides.roofHeightM = (isFinite(h) && h >= 1 && h <= 80) ? h : null;
-    renderPanel();
+    recalculateAndSync();
+  }
+
+  function setHourlyRate(val) {
+    const r = Number(val);
+    _userOverrides.hourlyRateEur = (isFinite(r) && r >= 15 && r <= 150) ? r : null;
+    recalculateAndSync();
   }
 
   function resetOverrides() {
     _userOverrides.crew = null;
     _userOverrides.roofHeightM = null;
-    renderPanel();
+    _userOverrides.hourlyRateEur = null;
+    recalculateAndSync();
   }
 
   function _attachStep5Observer() {
@@ -368,8 +428,10 @@
     estimate: estimate,
     collectSceneInputs: collectSceneInputs,
     renderPanel: renderPanel,
+    recalculateAndSync: recalculateAndSync,
     adjustCrew: adjustCrew,
     setRoofHeight: setRoofHeight,
+    setHourlyRate: setHourlyRate,
     resetOverrides: resetOverrides
   };
 
