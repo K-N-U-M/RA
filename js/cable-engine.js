@@ -1559,6 +1559,36 @@
         };
         createdList.push(mockEntity);
 
+        // Rayos X técnicos en tramos ocultos (Opción A): lo visible se dibuja sólido arriba;
+        // lo que pasa por dentro de pilares, bajo paneles o tras muros se ve discontinuo translúcido.
+        if (viewer.entities && typeof Cesium.PolylineDashMaterialProperty === 'function') {
+          try {
+            var isGndCable = !!(opts.isGrounding || colorHex === this.CONFIG.COLOR_GROUNDING);
+            var xrayMat = isGndCable
+              ? new Cesium.PolylineDashMaterialProperty({
+                  color: Cesium.Color.fromCssColorString('#16A34A').withAlpha(0.75),
+                  gapColor: Cesium.Color.fromCssColorString('#FACC15').withAlpha(0.42),
+                  dashLength: 12.0
+                })
+              : new Cesium.PolylineDashMaterialProperty({
+                  color: color.withAlpha(0.78),
+                  gapColor: Cesium.Color.TRANSPARENT,
+                  dashLength: 12.0
+                });
+            var xrayEnt = viewer.entities.add({
+              name: (opts.name || 'Cable') + ' (Rayos X oculto)',
+              polyline: {
+                positions: renderPositions,
+                width: Math.max(2.6, finalWidth * 0.78),
+                arcType: Cesium.ArcType.NONE,
+                material: Cesium.Color.TRANSPARENT,
+                depthFailMaterial: xrayMat
+              }
+            });
+            if (xrayEnt) createdList.push(xrayEnt);
+          } catch (_) {}
+        }
+
         // Alma metálica diferenciadora sobre bandeja portacables (sin coste extra de triangulación 3D)
         if (isTray) {
           var trayCorePoly = window._raCableEnginePrimitives.add({
