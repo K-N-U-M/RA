@@ -2071,6 +2071,97 @@
       var allStrings = ctx.allStrings;
       var cfg = ctx.cfg;
 
+      var _isGroundOrPergPoly = function (pl) {
+        var st = (pl && ((pl.estructura && pl.estructura.tipo) || pl.structureType || pl.modStructure || '')) || '';
+        return /pergola|carport|ground|suelo|marquesina|sunfer_38v/i.test(st);
+      };
+
+      var _findNearestCornerPair = function (pA, pB) {
+        if (!pA || !pB || !Array.isArray(pA.corners) || !Array.isArray(pB.corners) || !pA.corners.length || !pB.corners.length) {
+          return null;
+        }
+        var bestDist = Infinity;
+        var bestA = null;
+        var bestB = null;
+        for (var ia = 0; ia < pA.corners.length; ia++) {
+          var ca = self.toCartesian3(pA.corners[ia]);
+          if (!ca) continue;
+          for (var ib = 0; ib < pB.corners.length; ib++) {
+            var cb = self.toCartesian3(pB.corners[ib]);
+            if (!cb) continue;
+            var d = Cesium.Cartesian3.distance(ca, cb);
+            if (d < bestDist) {
+              bestDist = d;
+              bestA = ca;
+              bestB = cb;
+            }
+          }
+        }
+        return (bestA && bestB) ? { cA: bestA, cB: bestB, minDist: bestDist } : null;
+      };
+
+      var isSeparateGroundStructureJump = function (pA, pB) {
+        if (!pA || !pB) return false;
+        var WPcur = global.WP || (typeof window !== 'undefined' ? window.WP : null);
+        if (!WPcur || !Array.isArray(WPcur.polylines)) return false;
+        var plA = (typeof pA.polyIdx === 'number') ? WPcur.polylines[pA.polyIdx] : null;
+        var plB = (typeof pB.polyIdx === 'number') ? WPcur.polylines[pB.polyIdx] : null;
+        if (typeof pA.polyIdx === 'number' && typeof pB.polyIdx === 'number' && pA.polyIdx !== pB.polyIdx) {
+          return _isGroundOrPergPoly(plA) && _isGroundOrPergPoly(plB);
+        }
+        if (!_isGroundOrPergPoly(plA)) return false;
+        var pair = _findNearestCornerPair(pA, pB);
+        if (pair && pair.minDist > 0.18) return true;
+        var cA = self.toCartesian3(pA.center || (pA.corners && pA.corners[0]));
+        var cB = self.toCartesian3(pB.center || (pB.corners && pB.corners[0]));
+        return !!(cA && cB && Cesium.Cartesian3.distance(cA, cB) > 2.2);
+      };
+
+      var buildPergolaPillarJumpPath = function (ptA, ptB, pA, pB) {
+        var WPcur = global.WP || (typeof window !== 'undefined' ? window.WP : null);
+        var plA = (pA && typeof pA.polyIdx === 'number' && WPcur && Array.isArray(WPcur.polylines)) ? WPcur.polylines[pA.polyIdx] : null;
+        var plB = (pB && typeof pB.polyIdx === 'number' && WPcur && Array.isArray(WPcur.polylines)) ? WPcur.polylines[pB.polyIdx] : null;
+
+        var projectDownToRoof = function (topPt, pl) {
+          var up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(topPt, new Cesium.Cartesian3());
+          var estClear = (pl && pl.estructura && pl.estructura.clearance > 0) ? pl.estructura.clearance : 1.80;
+          var drop = estClear;
+          if (pl && Array.isArray(pl.points) && pl.points.length >= 3) {
+            var sumH = 0;
+            var cntH = 0;
+            for (var k = 0; k < pl.points.length; k++) {
+              var rp = self.toCartesian3(pl.points[k]);
+              if (rp) {
+                sumH += Cesium.Cartographic.fromCartesian(rp).height;
+                cntH++;
+              }
+            }
+            if (cntH > 0) {
+              var roofAvgH = sumH / cntH;
+              var topH = Cesium.Cartographic.fromCartesian(topPt).height;
+              var realDrop = topH - (roofAvgH + 0.08);
+              if (realDrop > 0.25 && realDrop < 6.0) drop = realDrop;
+            }
+          }
+          return Cesium.Cartesian3.subtract(topPt, Cesium.Cartesian3.multiplyByScalar(up, drop, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+        };
+
+        var pair = _findNearestCornerPair(pA, pB);
+        if (pair) {
+          var upA = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pair.cA, new Cesium.Cartesian3());
+          var upB = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pair.cB, new Cesium.Cartesian3());
+          var topA = Cesium.Cartesian3.subtract(pair.cA, Cesium.Cartesian3.multiplyByScalar(upA, 0.08, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var topB = Cesium.Cartesian3.subtract(pair.cB, Cesium.Cartesian3.multiplyByScalar(upB, 0.08, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+          var footA = projectDownToRoof(topA, plA);
+          var footB = projectDownToRoof(topB, plB);
+          return [ptA, topA, footA, footB, topB, ptB];
+        }
+
+        var fA = projectDownToRoof(ptA, plA);
+        var fB = projectDownToRoof(ptB, plB);
+        return [ptA, fA, fB, ptB];
+      };
+
       if (ctx.isMicroTopology) {
         // ── MODO MICROINVERSORES AC (PARTICIÓN POR RAMAL 20A Y CAÍDA EN BUS TRONCAL) ─
         var allMicroPanels = [];
@@ -2115,11 +2206,21 @@
             if (branchPanels.length === 0) continue;
 
             var trunkPts = [];
+            var prevMicroPanel = null;
+            var prevMicroPt = null;
             for (var mp = 0; mp < branchPanels.length; mp++) {
-              var jPt = self.toCartesian3(self._getJunctionBoxPos(branchPanels[mp]));
+              var curMicroPanel = branchPanels[mp];
+              var jPt = self.toCartesian3(self._getJunctionBoxPos(curMicroPanel));
               if (jPt) {
                 var elMPt = self.elevatePoint(jPt, self.CONFIG.TRAY_OFFSET, rBasis.normal);
-                trunkPts.push(elMPt);
+                if (prevMicroPanel && prevMicroPt && isSeparateGroundStructureJump(prevMicroPanel, curMicroPanel)) {
+                  var microJump = buildPergolaPillarJumpPath(prevMicroPt, elMPt, prevMicroPanel, curMicroPanel);
+                  for (var mj = 1; mj < microJump.length; mj++) trunkPts.push(microJump[mj]);
+                } else {
+                  trunkPts.push(elMPt);
+                }
+                prevMicroPanel = curMicroPanel;
+                prevMicroPt = elMPt;
                 var mNode = self.addJunctionConnectionNode(viewer, elMPt, { role: 'micro' });
                 if (mNode) sState.dcCableEntities.push(mNode);
               }
@@ -2257,98 +2358,6 @@
           ctx.yBranchNode = ctx.yBranchNodePos || ctx.yBranchNodeNeg;
         }
       }
-
-      var _isGroundOrPergPoly = function (pl) {
-        var st = (pl && ((pl.estructura && pl.estructura.tipo) || pl.structureType || pl.modStructure || '')) || '';
-        return /pergola|carport|ground|suelo|marquesina|sunfer_38v/i.test(st);
-      };
-
-      var _findNearestCornerPair = function (pA, pB) {
-        if (!pA || !pB || !Array.isArray(pA.corners) || !Array.isArray(pB.corners) || !pA.corners.length || !pB.corners.length) {
-          return null;
-        }
-        var bestDist = Infinity;
-        var bestA = null;
-        var bestB = null;
-        for (var ia = 0; ia < pA.corners.length; ia++) {
-          var ca = self.toCartesian3(pA.corners[ia]);
-          if (!ca) continue;
-          for (var ib = 0; ib < pB.corners.length; ib++) {
-            var cb = self.toCartesian3(pB.corners[ib]);
-            if (!cb) continue;
-            var d = Cesium.Cartesian3.distance(ca, cb);
-            if (d < bestDist) {
-              bestDist = d;
-              bestA = ca;
-              bestB = cb;
-            }
-          }
-        }
-        return (bestA && bestB) ? { cA: bestA, cB: bestB, minDist: bestDist } : null;
-      };
-
-      var isSeparateGroundStructureJump = function (pA, pB) {
-        if (!pA || !pB) return false;
-        var WPcur = global.WP || (typeof window !== 'undefined' ? window.WP : null);
-        if (!WPcur || !Array.isArray(WPcur.polylines)) return false;
-        var plA = (typeof pA.polyIdx === 'number') ? WPcur.polylines[pA.polyIdx] : null;
-        var plB = (typeof pB.polyIdx === 'number') ? WPcur.polylines[pB.polyIdx] : null;
-        if (typeof pA.polyIdx === 'number' && typeof pB.polyIdx === 'number' && pA.polyIdx !== pB.polyIdx) {
-          return _isGroundOrPergPoly(plA) && _isGroundOrPergPoly(plB);
-        }
-        if (!_isGroundOrPergPoly(plA)) return false;
-        var pair = _findNearestCornerPair(pA, pB);
-        if (pair && pair.minDist > 0.18) return true;
-        var cA = self.toCartesian3(pA.center || (pA.corners && pA.corners[0]));
-        var cB = self.toCartesian3(pB.center || (pB.corners && pB.corners[0]));
-        return !!(cA && cB && Cesium.Cartesian3.distance(cA, cB) > 2.2);
-      };
-
-      var buildPergolaPillarJumpPath = function (ptA, ptB, pA, pB) {
-        var WPcur = global.WP || (typeof window !== 'undefined' ? window.WP : null);
-        var plA = (pA && typeof pA.polyIdx === 'number' && WPcur && Array.isArray(WPcur.polylines)) ? WPcur.polylines[pA.polyIdx] : null;
-        var plB = (pB && typeof pB.polyIdx === 'number' && WPcur && Array.isArray(WPcur.polylines)) ? WPcur.polylines[pB.polyIdx] : null;
-
-        var projectDownToRoof = function (topPt, pl) {
-          var up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(topPt, new Cesium.Cartesian3());
-          var estClear = (pl && pl.estructura && pl.estructura.clearance > 0) ? pl.estructura.clearance : 1.80;
-          var drop = estClear;
-          // Si tenemos puntos del faldón, calcular la cota real de la cubierta bajo el pilar
-          if (pl && Array.isArray(pl.points) && pl.points.length >= 3) {
-            var sumH = 0;
-            var cntH = 0;
-            for (var k = 0; k < pl.points.length; k++) {
-              var rp = self.toCartesian3(pl.points[k]);
-              if (rp) {
-                sumH += Cesium.Cartographic.fromCartesian(rp).height;
-                cntH++;
-              }
-            }
-            if (cntH > 0) {
-              var roofAvgH = sumH / cntH;
-              var topH = Cesium.Cartographic.fromCartesian(topPt).height;
-              var realDrop = topH - (roofAvgH + 0.08);
-              if (realDrop > 0.25 && realDrop < 6.0) drop = realDrop;
-            }
-          }
-          return Cesium.Cartesian3.subtract(topPt, Cesium.Cartesian3.multiplyByScalar(up, drop, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-        };
-
-        var pair = _findNearestCornerPair(pA, pB);
-        if (pair) {
-          var upA = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pair.cA, new Cesium.Cartesian3());
-          var upB = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(pair.cB, new Cesium.Cartesian3());
-          var topA = Cesium.Cartesian3.subtract(pair.cA, Cesium.Cartesian3.multiplyByScalar(upA, 0.08, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-          var topB = Cesium.Cartesian3.subtract(pair.cB, Cesium.Cartesian3.multiplyByScalar(upB, 0.08, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-          var footA = projectDownToRoof(topA, plA);
-          var footB = projectDownToRoof(topB, plB);
-          return [ptA, topA, footA, footB, topB, ptB];
-        }
-
-        var fA = projectDownToRoof(ptA, plA);
-        var fB = projectDownToRoof(ptB, plB);
-        return [ptA, fA, fB, ptB];
-      };
 
       // 5. Generar y Renderizar Trazados DC para cada String con Retorno Compensado Anti-Bucle (UNE-EN 62305)
       allStrings.forEach(function (strObj, sIdx) {
