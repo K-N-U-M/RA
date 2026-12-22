@@ -660,7 +660,6 @@
         || byEff.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower))
         || results.find(s => !isSameConfig(s, bestEnergy) && !isSameConfig(s, bestPower))
         || bestPower;
-      const bestEfficiency = byEff[0] || bestEnergy;
 
       // Generar croquis de planta vectorial (SVG) SOLO para las 3 ganadoras
       const winners = [bestEnergy, bestPower, bestEconomy];
@@ -696,7 +695,6 @@
         appliedWalkwayM: effWalkwayM,
         bestEnergy: bestEnergy,
         bestPower: bestPower,
-        bestEfficiency: bestEfficiency,
         bestEconomy: bestEconomy,
         allScenarios: results
       };
@@ -1266,6 +1264,10 @@
 
       const structSel = document.getElementById('faldon-structure-select');
       if (structSel) structSel.value = sType;
+      const pergolaRow = document.getElementById('faldon-pergola-row');
+      if (pergolaRow) pergolaRow.style.display = isPerg ? 'flex' : 'none';
+      const ballastRow = document.getElementById('faldon-ballast-row');
+      if (ballastRow) ballastRow.style.display = isBallast ? 'flex' : 'none';
       const tiltSlider = document.getElementById('cfg-p2-tilt-slider');
       const tiltVal = document.getElementById('cfg-p2-tilt-val');
       if (tiltSlider && typeof scenario.numTilt === 'number') {

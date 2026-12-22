@@ -126,6 +126,12 @@
     const appliedVal = global.solarProjectConfig && typeof global.solarProjectConfig.customSurplusPriceEur === 'number'
       ? global.solarProjectConfig.customSurplusPriceEur
       : null;
+    if (appliedVal != null) {
+      const surplusInp = document.getElementById('step3-bill-surplus-price');
+      if (surplusInp && document.activeElement !== surplusInp) {
+        surplusInp.value = appliedVal.toFixed(3);
+      }
+    }
     const isApplied = appliedVal != null && data.spotEurKwh != null && Math.abs(appliedVal - data.spotEurKwh) < 0.0005;
 
     box.innerHTML = `

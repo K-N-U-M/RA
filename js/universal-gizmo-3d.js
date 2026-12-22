@@ -2036,6 +2036,13 @@ function updateUniversalTargetTransform(target, newPos, newRotDeg, deltaDeg, rot
           WP.polylines.forEach(sib => {
             if (!sib || sib === poly || sib.planeIdx !== poly.planeIdx || !Array.isArray(sib.points)) return;
             sib.points = sib.points.map(pt => Cesium.Cartesian3.add(pt, delta, new Cesium.Cartesian3()));
+            if (Array.isArray(sib.deletedPanels) && sib.deletedPanels.length > 0) {
+              sib.deletedPanels = sib.deletedPanels.map(dp => ({
+                u: dp.u,
+                v: dp.v,
+                center: dp.center ? Cesium.Cartesian3.add(dp.center, delta, new Cesium.Cartesian3()) : null
+              }));
+            }
             sib._geometryDirty = true;
             if (sib.lineEnt && sib.lineEnt.polyline) {
               try {
