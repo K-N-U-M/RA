@@ -44,8 +44,8 @@
     const side = Cesium.Cartesian3.cross(dir, ref, new Cesium.Cartesian3());
     if (Cesium.Cartesian3.magnitudeSquared(side) < 1e-8) return;
     Cesium.Cartesian3.normalize(side, side);
-    const up = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(side, dir, new Cesium.Cartesian3()), new Cesium.Cartesian3());
-    // Asegurar triedro derecho (det = +1): X=side, Y=up, Z=dir
+    const up = Cesium.Cartesian3.normalize(Cesium.Cartesian3.cross(dir, side, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+    // Asegurar triedro derecho (det = +1): X=side, Y=up, Z=dir -> side × up = +dir
     const rot = new Cesium.Matrix3(
       side.x, up.x, dir.x,
       side.y, up.y, dir.y,
