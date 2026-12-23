@@ -886,7 +886,7 @@ function step3UpdateHardwareSelection() {
         panelConfig.vmp = m.vmp || 34.5;
         panelConfig.imp = m.imp || 13.05;
       }
-      if (typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
+      if (moduleActuallyChanged && typeof populateStep3EquipmentSelectors === 'function') populateStep3EquipmentSelectors();
     }
   }
 
