@@ -397,11 +397,11 @@
 
   function renderMonthlySvg(comp) {
     const W = 680;
-    const H = 175;
+    const H = 205;
     const padL = 42;
     const padR = 14;
-    const padT = 16;
-    const padB = 24;
+    const padT = 22;
+    const padB = 36;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const maxEur = Math.max(40, ...comp.months.map(m => m.eurBefore));
@@ -411,11 +411,18 @@
     let bars = '';
     comp.months.forEach((m, i) => {
       const gx = padL + i * groupW;
+      const cx = gx + groupW / 2;
       const h1 = (m.eurBefore / maxEur) * plotH;
       const h2 = (m.eurAfter / maxEur) * plotH;
-      bars += `<rect x="${(gx + 3).toFixed(1)}" y="${(padT + plotH - h1).toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#EF4444" opacity="0.85" rx="2"/>`;
-      bars += `<rect x="${(gx + 5 + barW).toFixed(1)}" y="${(padT + plotH - h2).toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="#10B981" rx="2"/>`;
-      bars += `<text x="${(gx + groupW / 2).toFixed(1)}" y="${H - 6}" fill="#94A3B8" font-size="9" text-anchor="middle">${m.name}</text>`;
+      const y1 = padT + plotH - h1;
+      const y2 = padT + plotH - h2;
+      const kwhMes = Math.round(m.tramosBefore.punta + m.tramosBefore.llano + m.tramosBefore.valle);
+      bars += `<rect x="${(gx + 3).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#EF4444" opacity="0.85" rx="2"/>`;
+      bars += `<rect x="${(gx + 5 + barW).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="#10B981" rx="2"/>`;
+      bars += `<text x="${(gx + 3 + barW / 2).toFixed(1)}" y="${Math.max(11, y1 - 3).toFixed(1)}" fill="#FCA5A5" font-size="7.5" text-anchor="middle">${Math.round(m.eurBefore)}€</text>`;
+      bars += `<text x="${(gx + 5 + barW * 1.5).toFixed(1)}" y="${Math.max(11, y2 - 3).toFixed(1)}" fill="#6EE7B7" font-size="7.5" text-anchor="middle">${Math.round(m.eurAfter)}€</text>`;
+      bars += `<text x="${cx.toFixed(1)}" y="${H - 18}" fill="#E2E8F0" font-size="9" font-weight="600" text-anchor="middle">${m.name}</text>`;
+      bars += `<text x="${cx.toFixed(1)}" y="${H - 6}" fill="#94A3B8" font-size="7.5" text-anchor="middle">${kwhMes} kWh</text>`;
     });
 
     return `
