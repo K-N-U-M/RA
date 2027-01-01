@@ -44,6 +44,22 @@
     month: 6, // Julio por defecto (0-11)
     dayType: 'laborable', // 'laborable' | 'finde'
     activeAppliances: new Set(['fridge']),
+    applianceHours: {
+      fridge: 24,
+      ac: 4,
+      oven: 1,
+      vitro: 1.5,
+      washer: 2,
+      thermo: 3,
+      pool: 4,
+      ev: 4
+    },
+    tariff: {
+      punta: DEFAULT_TARIFF.punta,
+      llano: DEFAULT_TARIFF.llano,
+      valle: DEFAULT_TARIFF.valle,
+      surplus: DEFAULT_TARIFF.surplus
+    },
     includeInPdf: false,
     modalOpen: false
   };
@@ -107,10 +123,10 @@
       annualConsumptionKwh,
       monthlySolarKwh,
       tariff: {
-        punta: DEFAULT_TARIFF.punta,
-        llano: DEFAULT_TARIFF.llano,
-        valle: DEFAULT_TARIFF.valle,
-        surplus: surplusPrice
+        punta: Number(state.tariff.punta) || DEFAULT_TARIFF.punta,
+        llano: Number(state.tariff.llano) || DEFAULT_TARIFF.llano,
+        valle: Number(state.tariff.valle) || DEFAULT_TARIFF.valle,
+        surplus: Number(state.tariff.surplus) >= 0 ? Number(state.tariff.surplus) : surplusPrice
       }
     };
   }
@@ -157,8 +173,24 @@
     for (let h = 0; h < 24; h++) {
       const solar = solarSum > 0 ? (dailySolarKwh * solarRaw[h]) / solarSum : 0;
       const baseLoad = (dailyBaseKwh * loadProfile[h]) / loadSum;
-      // Los electrodomésticos encendidos en vivo suman carga en horas activas diurnas/tarde
-      const appLoad = includeAppliances && h >= 9 && h <= 22 ? extraKw * 0.45 : (includeAppliances ? extraKw * 0.15 : 0);
+      // Carga de electrodomésticos según las horas/día seleccionadas para cada uno
+      let appLoad = 0;
+      if (includeAppliances) {
+        APPLIANCES.forEach(app => {
+          if (!state.activeAppliances.has(app.id)) return;
+          const hrs = Math.max(0.5, Math.min(24, Number(state.applianceHours[app.id] || 2)));
+          if (hrs >= 24) {
+            appLoad += app.kw;
+          } else {
+            // Ventana activa centrada en horario habitual (desde las 10:00 o 12:00)
+            const startH = app.id === 'ev' ? 0 : 10;
+            const endH = startH + hrs;
+            if (h >= startH && h < endH) {
+              appLoad += app.kw * Math.min(1, endH - h);
+            }
+          }
+        });
+      }
       const totalLoad = baseLoad + appLoad;
 
       const solarDirect = Math.min(solar, totalLoad);
@@ -387,19 +419,32 @@
       `<option value="${i}" ${i === state.month ? 'selected' : ''}>${m}</option>`
     ).join('');
 
+    const hourChoices = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 24];
     const applianceButtons = APPLIANCES.map(app => {
       const on = state.activeAppliances.has(app.id);
+      const curH = Number(state.applianceHours[app.id] || 2);
+      const opts = hourChoices.map(hVal =>
+        `<option value="${hVal}" ${curH === hVal ? 'selected' : ''}>${hVal}h/día</option>`
+      ).join('');
       return `
-        <button type="button" onclick="window.RAConsumptionSim.toggleAppliance('${app.id}')"
-          style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;border:1px solid ${on ? '#38BDF8' : '#334155'};background:${on ? 'rgba(56,189,248,0.16)' : '#1E293B'};color:${on ? '#F8FAFC' : '#94A3B8'};">
-          <span>${app.icon} ${app.name}</span>
-          <strong style="color:${on ? '#38BDF8' : '#64748B'};">${app.kw.toFixed(2)} kW</strong>
-        </button>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" onclick="window.RAConsumptionSim.toggleAppliance('${app.id}')"
+            style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:11px;border:1px solid ${on ? '#38BDF8' : '#334155'};background:${on ? 'rgba(56,189,248,0.16)' : '#1E293B'};color:${on ? '#F8FAFC' : '#94A3B8'};">
+            <span>${app.icon} ${app.name}</span>
+            <strong style="color:${on ? '#38BDF8' : '#64748B'};">${app.kw.toFixed(2)} kW</strong>
+          </button>
+          <select onchange="window.RAConsumptionSim.setApplianceHours('${app.id}', this.value)" title="Horas de uso al día"
+            style="width:66px;padding:6px 4px;border-radius:6px;font-size:10px;background:#0F172A;color:#E2E8F0;border:1px solid ${on ? '#38BDF8' : '#334155'};">
+            ${opts}
+          </select>
+        </div>
       `;
     }).join('');
 
+    const savingsPct = comp.totalBeforeEur > 0 ? Math.round((savingsEur / comp.totalBeforeEur) * 100) : 0;
+
     container.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;padding:10px;background:#0F172A;border-radius:8px;border:1px solid #1E293B;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;padding:10px;background:#0F172A;border-radius:8px;border:1px solid #1E293B;">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <label style="font-size:11px;color:#94A3B8;">Mes:
             <select onchange="window.RAConsumptionSim.setMonth(this.value)" style="background:#1E293B;color:#F8FAFC;border:1px solid #334155;border-radius:5px;padding:4px 8px;font-size:11px;">
@@ -409,12 +454,22 @@
           <button type="button" onclick="window.RAConsumptionSim.setDayType('laborable')" style="padding:4px 10px;border-radius:5px;font-size:11px;cursor:pointer;border:1px solid ${state.dayType === 'laborable' ? '#38BDF8' : '#334155'};background:${state.dayType === 'laborable' ? '#0284C7' : '#1E293B'};color:#fff;">Laborable</button>
           <button type="button" onclick="window.RAConsumptionSim.setDayType('finde')" style="padding:4px 10px;border-radius:5px;font-size:11px;cursor:pointer;border:1px solid ${state.dayType === 'finde' ? '#38BDF8' : '#334155'};background:${state.dayType === 'finde' ? '#0284C7' : '#1E293B'};color:#fff;">Fin de semana</button>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <span style="font-size:11px;color:#10B981;font-weight:600;">Ahorro anual est.: ${Math.round(savingsEur)} €/año</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:11px;color:#F87171;">Sin FV: <strong>${Math.round(comp.totalBeforeEur)} €/año</strong></span>
+          <span style="font-size:11px;color:#38BDF8;">Con FV: <strong>${Math.round(comp.totalAfterEur)} €/año</strong></span>
+          <span style="font-size:11px;color:#10B981;font-weight:700;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:5px;">Ahorro: ${Math.round(savingsEur)} €/año (${savingsPct}%)</span>
           <button type="button" onclick="window.RAConsumptionSim.togglePdfExport()" style="padding:5px 11px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ${state.includeInPdf ? '#10B981' : '#F59E0B'};background:${state.includeInPdf ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.18)'};color:${state.includeInPdf ? '#34D399' : '#FBBF24'};">
             ${state.includeInPdf ? '✅ Incluido en Propuesta y Dossier PDF' : '📄 Volcar comparativa a Propuesta y Dossier PDF'}
           </button>
         </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;padding:8px 10px;background:#0F172A;border-radius:8px;border:1px solid #1E293B;font-size:11px;color:#94A3B8;">
+        <span style="font-weight:600;color:#E2E8F0;">💶 Precio electricidad (€/kWh):</span>
+        <label>Punta: <input type="number" step="0.005" min="0" value="${state.tariff.punta}" onchange="window.RAConsumptionSim.setTariff('punta', this.value)" style="width:66px;background:#1E293B;color:#F8FAFC;border:1px solid #334155;border-radius:4px;padding:2px 5px;font-size:11px;"></label>
+        <label>Llano: <input type="number" step="0.005" min="0" value="${state.tariff.llano}" onchange="window.RAConsumptionSim.setTariff('llano', this.value)" style="width:66px;background:#1E293B;color:#F8FAFC;border:1px solid #334155;border-radius:4px;padding:2px 5px;font-size:11px;"></label>
+        <label>Valle: <input type="number" step="0.005" min="0" value="${state.tariff.valle}" onchange="window.RAConsumptionSim.setTariff('valle', this.value)" style="width:66px;background:#1E293B;color:#F8FAFC;border:1px solid #334155;border-radius:4px;padding:2px 5px;font-size:11px;"></label>
+        <label>Excedente: <input type="number" step="0.005" min="0" value="${state.tariff.surplus}" onchange="window.RAConsumptionSim.setTariff('surplus', this.value)" style="width:66px;background:#1E293B;color:#38BDF8;border:1px solid #334155;border-radius:4px;padding:2px 5px;font-size:11px;"></label>
       </div>
 
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;">
@@ -548,12 +603,26 @@
     `;
   }
 
+  function setApplianceHours(id, hours) {
+    state.applianceHours[id] = Math.max(0.5, Math.min(24, Number(hours) || 2));
+    renderModalContent();
+  }
+
+  function setTariff(key, val) {
+    if (key in state.tariff) {
+      state.tariff[key] = Math.max(0, Number(val) || 0);
+      renderModalContent();
+    }
+  }
+
   global.RAConsumptionSim = {
     open,
     close,
     setMonth,
     setDayType,
     toggleAppliance,
+    setApplianceHours,
+    setTariff,
     togglePdfExport,
     buildPdfSectionHtml,
     simulate24h,
