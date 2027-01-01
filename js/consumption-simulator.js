@@ -106,13 +106,21 @@
     const batteryKwh = bat ? Number(bat.capacityKwh || bat.kwh || 5) * Math.max(1, batCount) : 5.0;
     const hasBattery = Boolean(bat) || batteryKwh > 0;
 
-    // Consumo anual (kWh)
-    const annualConsumptionKwh = Number(cfg.manualAnnualConsumptionKWh || 0) ||
-      (cfg.billMonthlyConsumptionKWh && Array.isArray(cfg.billMonthlyConsumptionKWh.monthlyKWh)
-        ? cfg.billMonthlyConsumptionKWh.monthlyKWh.reduce((a, b) => a + Number(b || 0), 0)
-        : 4800);
+    // Consumo mensual real de factura (si existe) o simulado
+    const billArr = (cfg.billMonthlyConsumptionKWh && Array.isArray(cfg.billMonthlyConsumptionKWh.monthlyKWh) && cfg.billMonthlyConsumptionKWh.monthlyKWh.length === 12)
+      ? cfg.billMonthlyConsumptionKWh.monthlyKWh.map(v => Math.max(0, Number(v) || 0))
+      : null;
+    const hasBill = Boolean(billArr && billArr.some(v => v > 0));
 
-    // Producción mensual (kWh)
+    const annualConsumptionKwh = hasBill
+      ? billArr.reduce((a, b) => a + b, 0)
+      : (Number(cfg.manualAnnualConsumptionKWh || 0) || 4800);
+
+    const monthlyBillKwh = hasBill
+      ? billArr
+      : new Array(12).fill(annualConsumptionKwh / 12);
+
+    // Producción solar mensual (kWh)
     let monthlySolarKwh = null;
     if (!sim.annualHeatmapDirty && Array.isArray(sim.monthlyKwh) && sim.monthlyKwh.length === 12 && sim.monthlyKwh.some(v => v > 0)) {
       monthlySolarKwh = sim.monthlyKwh.map(Number);
@@ -120,6 +128,14 @@
       const annualEst = kwp * 1550;
       const sumF = SOLAR_MONTH_FACTORS.reduce((a, b) => a + b, 0);
       monthlySolarKwh = SOLAR_MONTH_FACTORS.map(f => (annualEst * f) / sumF);
+    }
+
+    // Producción eólica mensual (kWh) si existe en el proyecto
+    let monthlyWindKwh = new Array(12).fill(0);
+    if (Array.isArray(sim.monthlyWindKwh) && sim.monthlyWindKwh.length === 12) {
+      monthlyWindKwh = sim.monthlyWindKwh.map(v => Math.max(0, Number(v) || 0));
+    } else if (global.windSimState && Array.isArray(global.windSimState.monthlyKwh) && global.windSimState.monthlyKwh.length === 12) {
+      monthlyWindKwh = global.windSimState.monthlyKwh.map(v => Math.max(0, Number(v) || 0));
     }
 
     const surplusPrice = (typeof cfg.customSurplusPriceEur === 'number' && cfg.customSurplusPriceEur > 0)
@@ -130,8 +146,11 @@
       kwp,
       inverterKw,
       batteryKwh: hasBattery ? batteryKwh : 0,
+      hasBill,
       annualConsumptionKwh,
+      monthlyBillKwh,
       monthlySolarKwh,
+      monthlyWindKwh,
       tariff: {
         punta: Number(state.tariff.punta) || DEFAULT_TARIFF.punta,
         llano: Number(state.tariff.llano) || DEFAULT_TARIFF.llano,
@@ -145,7 +164,8 @@
     const params = getProjectParams();
     const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][monthIdx];
     const dailySolarKwh = params.monthlySolarKwh[monthIdx] / daysInMonth;
-    const dailyBaseKwh = (params.annualConsumptionKwh / 365) * (dayType === 'finde' ? 1.12 : 0.96);
+    const dailyWindKwh = (params.monthlyWindKwh[monthIdx] || 0) / daysInMonth;
+    const dailyBaseKwh = (params.monthlyBillKwh[monthIdx] / daysInMonth) * (dayType === 'finde' ? 1.12 : 0.96);
 
     const [sunrise, sunset] = SUN_WINDOWS[monthIdx];
     const solarRaw = [];
@@ -181,7 +201,7 @@
     const hours = [];
 
     for (let h = 0; h < 24; h++) {
-      const solar = solarSum > 0 ? (dailySolarKwh * solarRaw[h]) / solarSum : 0;
+      const solar = (solarSum > 0 ? (dailySolarKwh * solarRaw[h]) / solarSum : 0) + (dailyWindKwh / 24);
       const baseLoad = (dailyBaseKwh * loadProfile[h]) / loadSum;
       // Carga de electrodomésticos según las horas/día seleccionadas para cada uno
       let appLoad = 0;
@@ -498,9 +518,11 @@
           </div>
           ${render24hSvg(sim)}
 
-          <div style="font-size:11px;font-weight:600;color:#E2E8F0;margin:12px 0 6px;display:flex;justify-content:space-between;">
-            <span>Comparativa Mensual Antes vs. Después (Tramos 2.0TD)</span>
-            <span style="font-size:10px;color:#94A3B8;">🔴 Antes (${Math.round(comp.totalBeforeEur)} €/año) · 🟢 Después (${Math.round(comp.totalAfterEur)} €/año)</span>
+          <div style="font-size:11px;font-weight:600;color:#E2E8F0;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span>Comparativa Mensual: Factura (Antes) vs. FV + Batería + Eólica (Después)</span>
+            <span style="font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;${sim.params.hasBill ? 'background:rgba(16,185,129,0.15);color:#34D399;border:1px solid rgba(16,185,129,0.35);' : 'background:rgba(245,158,11,0.15);color:#FBBF24;border:1px solid rgba(245,158,11,0.35);'}">
+              ${sim.params.hasBill ? '📄 Datos reales de factura del cliente' : '⚠️ Sin factura de cliente: consumo simulado'}
+            </span>
           </div>
           ${renderMonthlySvg(comp)}
         </div>
