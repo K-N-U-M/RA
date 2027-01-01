@@ -656,7 +656,7 @@
       let html = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:11px;font-weight:700;color:var(--text-slate-300);">FABRICANTE ACTIVO:</span>
+            <span style="font-size:11px;font-weight:600;color:var(--text-slate-300);">FABRICANTE ACTIVO:</span>
             <div style="display:flex;gap:4px;">
               ${Object.keys(structuresState).map(k => {
                 const s = structuresState[k];
@@ -675,7 +675,7 @@
         </div>
 
         <div style="background:rgba(30,41,59,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;margin-bottom:14px;">
-          <div style="font-weight:800;font-size:12px;color:#fff;margin-bottom:2px;">${mfg.brand} (${mfg.country})</div>
+          <div style="font-weight:600;font-size:12px;color:#fff;margin-bottom:2px;">${mfg.brand} (${mfg.country})</div>
           <div style="font-size:10px;color:var(--text-slate-400);">${mfg.description}</div>
         </div>
 
@@ -695,7 +695,7 @@
                 <td><b>Perfil carril guía de aluminio 40x40 EN AW-6063 T6</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">m lineal</span></td>
                 <td style="text-align:center;color:#38BDF8;">Barras de ${mfg.barLengthM.toFixed(2)} m (${(mfg.railPricePerMeter * mfg.barLengthM).toFixed(2)} €/barra)</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.railPricePerMeter.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.railPricePerMeter.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -704,7 +704,7 @@
                 <td><b>Pieza corredera de empalme de carril con tornillos Inox A2</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">ud</span></td>
                 <td style="text-align:center;color:var(--text-slate-400);">Kit unión con prisioneros</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.splicePrice.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.splicePrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -713,7 +713,7 @@
                 <td><b>Salvatejas regulable Inox A2 (cubierta teja)</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">ud</span></td>
                 <td style="text-align:center;color:var(--text-slate-400);">Regulable con tirafondos forjado</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.tileHookPrice.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.tileHookPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -722,7 +722,7 @@
                 <td><b>Tornillo autorroscante bimetálico EPDM (cubierta chapa)</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">ud</span></td>
                 <td style="text-align:center;color:var(--text-slate-400);">Fijación greca cubierta chapa</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.sheetScrewPrice.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.sheetScrewPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -731,7 +731,7 @@
                 <td><b>Escuadra A-Frame de aluminio premontada (plana/suelo)</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">ud</span></td>
                 <td style="text-align:center;color:var(--text-slate-400);">Triángulo 15º / 30º con tornillería</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.trianglePrice.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.trianglePrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -740,7 +740,7 @@
                 <td><b>Bloque prefabricado de hormigón para lastre (cubierta plana)</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">ud</span></td>
                 <td style="text-align:center;color:#38BDF8;">Masa: ${(mfg.ballastBlockWeightKg || 45).toFixed(0)} kg</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.ballastBlockPrice.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.ballastBlockPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -749,7 +749,7 @@
                 <td><b>Grapa final de aluminio anodizado (End Clamp)</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">ud</span></td>
                 <td style="text-align:center;color:var(--text-slate-400);">Extremos de fila de módulos</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.endClampPrice.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.endClampPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -758,7 +758,7 @@
                 <td><b>Grapa intermedia con puesta a tierra (Mid Clamp)</b></td>
                 <td style="text-align:center;"><span class="cat-badge cat-badge-blue">ud</span></td>
                 <td style="text-align:center;color:var(--text-slate-400);">Unión entre paneles contiguos</td>
-                <td style="text-align:center;font-weight:bold;color:#FBBF24;">${mfg.midClampPrice.toFixed(2)} €</td>
+                <td style="text-align:center;font-weight:600;color:#FBBF24;">${mfg.midClampPrice.toFixed(2)} €</td>
                 <td style="text-align:right;">
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </td>
@@ -801,7 +801,7 @@
 
       let html = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">
-          <div style="font-size:11px;font-weight:700;color:var(--text-slate-300);">
+          <div style="font-size:11px;font-weight:600;color:var(--text-slate-300);">
             DESGLOSE ECONÓMICO DE MANO DE OBRA, INGENIERÍA Y TRAMITACIÓN LEGAL (ESPAÑA)
           </div>
           <button type="button" class="cat-btn" style="color:var(--text-slate-400);font-size:10px;" onclick="RAStructureCatalog.resetInstallationCosts()">
@@ -814,7 +814,7 @@
           <!-- Bloque 1: Mano de Obra -->
           <div style="background:rgba(30,41,59,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <span style="font-weight:800;font-size:11.5px;color:#38BDF8;">👷 Mano de Obra Especialista</span>
+              <span style="font-weight:600;font-size:11.5px;color:#38BDF8;">👷 Mano de Obra Especialista</span>
               <span class="cat-badge cat-badge-cyan">${laborTotal.toFixed(2)} €</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px;font-size:10.5px;">
@@ -840,9 +840,9 @@
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed rgba(255,255,255,0.1);padding-top:6px;">
-                <span style="color:#F59E0B;font-weight:700;">Tarifa horaria oficial:</span>
+                <span style="color:#F59E0B;font-weight:600;">Tarifa horaria oficial:</span>
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <span style="font-size:11px;color:#F59E0B;font-weight:bold;">${costs.labor.hourlyRate.toFixed(2)} €/h</span>
+                  <span style="font-size:11px;color:#F59E0B;font-weight:600;">${costs.labor.hourlyRate.toFixed(2)} €/h</span>
                   <button class="cat-btn cat-btn-edit cat-btn-icon" title="Editar precio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
                 </div>
               </div>
@@ -852,7 +852,7 @@
           <!-- Bloque 2: Ingeniería, Industria / CCAA y Autorizaciones -->
           <div style="background:rgba(30,41,59,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <span style="font-weight:800;font-size:11.5px;color:#A78BFA;">📐 Ingeniería, CIE &amp; Industria</span>
+              <span style="font-weight:600;font-size:11.5px;color:#A78BFA;">📐 Ingeniería, CIE &amp; Industria</span>
               <span class="cat-badge cat-badge-purple">${engTotal.toFixed(2)} €</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;font-size:10.5px;">
@@ -905,7 +905,7 @@
           <!-- Bloque 3: Ayuntamiento y Distribuidora (Opción 2 Llave en Mano) -->
           <div style="background:rgba(30,41,59,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <span style="font-weight:800;font-size:11.5px;color:#F59E0B;">🏛️ Ayuntamiento &amp; Distribuidora</span>
+              <span style="font-weight:600;font-size:11.5px;color:#F59E0B;">🏛️ Ayuntamiento &amp; Distribuidora</span>
               <span class="cat-badge cat-badge-amber">${permitsTotal.toFixed(2)} €</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;font-size:10.5px;">
@@ -957,7 +957,7 @@
           <!-- Bloque 4: Medios Auxiliares y Seguridad -->
           <div style="background:rgba(30,41,59,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <span style="font-weight:800;font-size:11.5px;color:#10B981;">🦺 Seguridad y Pequeño Material</span>
+              <span style="font-weight:600;font-size:11.5px;color:#10B981;">🦺 Seguridad y Pequeño Material</span>
               <span class="cat-badge cat-badge-emerald">${(auxTotal + smallMatTotal).toFixed(2)} €</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px;font-size:10.5px;">

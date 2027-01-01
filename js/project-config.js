@@ -539,8 +539,8 @@ function wpSyncGridSupplyUI(totalKwp) {
         '<div style="margin-top:2px;padding-top:5px;border-top:1px dashed rgba(245,158,11,0.35);font-size:9.5px;color:#FDE68A;line-height:1.35;">' +
           '<strong>⚠️ Posible cambio a trifásica requerido:</strong> La factura auditada es <b>' + upg.billTariff + '</b> (' + upg.potP1 + ' kW), pero esta instalación funciona en <b>trifásica (400 V)</b>. Si el suministro actual es monofásico, conlleva adecuación de derivación/CGMP, nuevo CIE y trámite con distribuidora.' +
           '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;">' +
-            '<button type="button" onclick="if(typeof wpOpenPricingReviewModal===\'function\') wpOpenPricingReviewModal();" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(245,158,11,0.55);background:rgba(15,23,42,0.65);color:#FBBF24;">⚡ Incluir partida en presupuesto</button>' +
-            '<button type="button" onclick="if(window.solarProjectConfig){window.solarProjectConfig.billAlreadyThreePhase=true;} if(typeof wpSyncGridSupplyUI===\'function\') wpSyncGridSupplyUI();" style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.45);color:#CBD5E1;">✓ Ya es trifásica</button>' +
+            '<button type="button" onclick="if(typeof wpOpenPricingReviewModal===\'function\') wpOpenPricingReviewModal();" style="font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(245,158,11,0.55);background:rgba(15,23,42,0.65);color:#FBBF24;">⚡ Incluir partida en presupuesto</button>' +
+            '<button type="button" onclick="if(window.solarProjectConfig){window.solarProjectConfig.billAlreadyThreePhase=true;} if(typeof wpSyncGridSupplyUI===\'function\') wpSyncGridSupplyUI();" style="font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(148,163,184,0.4);background:rgba(15,23,42,0.45);color:#CBD5E1;">✓ Ya es trifásica</button>' +
           '</div>' +
         '</div>';
     } else {
@@ -800,7 +800,7 @@ function wpUpdateStep2ModuleBadge() {
   if (!catalog || !badge) return;
   const mod = catalog.modules.find(m => m.id === cfg.selectedModuleId) || catalog.modules[0];
   if (mod) {
-    badge.innerHTML = '<span><i data-lucide="ruler" class="icon-sm"></i> ' + (mod.l || 2.1).toFixed(2) + '×' + (mod.w || 1.05).toFixed(2) + 'm · ' + (mod.wp || 450) + ' Wp</span><span style="color:#38BDF8;font-weight:bold;">' + (mod.eff ? (mod.eff + '%') : '') + ' · ' + (mod.price || 115) + ' €</span>';
+    badge.innerHTML = '<span><i data-lucide="ruler" class="icon-sm"></i> ' + (mod.l || 2.1).toFixed(2) + '×' + (mod.w || 1.05).toFixed(2) + 'm · ' + (mod.wp || 450) + ' Wp</span><span style="color:#38BDF8;font-weight:600;">' + (mod.eff ? (mod.eff + '%') : '') + ' · ' + (mod.price || 115) + ' €</span>';
   }
 }
 window.wpUpdateStep2ModuleBadge = wpUpdateStep2ModuleBadge;
@@ -1193,12 +1193,12 @@ function step3UpdateHardwareSelection() {
         : `⚠️ Corriente Imp (${reqImp.toFixed(1)} A) produce recorte (clipping) en MPPT`;
       remedyBoxes.push(
         `<div style="background:${bg};border:1px solid ${border};border-radius:5px;padding:6px 7px;display:flex;flex-direction:column;gap:4px;">` +
-          `<div style="font-size:9.5px;font-weight:800;color:${titleCol};line-height:1.3;">${titleTxt}</div>` +
+          `<div style="font-size:9.5px;font-weight:600;color:${titleCol};line-height:1.3;">${titleTxt}</div>` +
           `<div style="font-size:9px;color:#E2E8F0;line-height:1.3;">Solución: reparte en más canales MPPT (${_invCount + 1} inversores), cambia a un equipo con mayor corriente admisible o pasa a microinversores.</div>` +
           `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:1px;">` +
-            (bestAlt ? `<button type="button" onclick="wpApplyRecommendedInverter('${bestAlt.id}')" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Cambiar a ${bestAlt.brand} ${bestAlt.kw} kW</button>` : '') +
-            `<button type="button" onclick="wpStepQuantity('inverters', 1)" style="background:rgba(255,255,255,0.14);color:#F8FAFC;border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer;">+1 Inversor</button>` +
-            `<button type="button" onclick="if(typeof wpApplyTopologyFixFromChecklist==='function') wpApplyTopologyFixFromChecklist('microinverter')" style="background:#10B981;color:#052E16;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Usar Microinversores</button>` +
+            (bestAlt ? `<button type="button" onclick="wpApplyRecommendedInverter('${bestAlt.id}')" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;cursor:pointer;">Cambiar a ${bestAlt.brand} ${bestAlt.kw} kW</button>` : '') +
+            `<button type="button" onclick="wpStepQuantity('inverters', 1)" style="background:rgba(255,255,255,0.14);color:#F8FAFC;border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;cursor:pointer;">+1 Inversor</button>` +
+            `<button type="button" onclick="if(typeof wpApplyTopologyFixFromChecklist==='function') wpApplyTopologyFixFromChecklist('microinverter')" style="background:#10B981;color:#052E16;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;cursor:pointer;">Usar Microinversores</button>` +
           `</div>` +
         `</div>`
       );
@@ -1206,10 +1206,10 @@ function step3UpdateHardwareSelection() {
     if (_isOverCTE) {
       remedyBoxes.push(
         `<div style="background:rgba(185,28,28,0.30);border:1px solid #F87171;border-radius:5px;padding:6px 7px;display:flex;flex-direction:column;gap:4px;">` +
-          `<div style="font-size:9.5px;font-weight:800;color:#FEE2E2;line-height:1.3;">⛔ Sobrecarga por lastre (~${_kgPerM2.toFixed(1)} kg/m²) supera el límite orientativo de 100 kg/m²</div>` +
+          `<div style="font-size:9.5px;font-weight:600;color:#FEE2E2;line-height:1.3;">⛔ Sobrecarga por lastre (~${_kgPerM2.toFixed(1)} kg/m²) supera el límite orientativo de 100 kg/m²</div>` +
           `<div style="font-size:9px;color:#E2E8F0;line-height:1.3;">Solución: reduce bloques de hormigón en Paso 1/2 o cambia a estructura coplanar anclada sin lastre (~15 kg/m²).</div>` +
           `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:1px;">` +
-            `<button type="button" onclick="if(typeof wpApplyLightweightCoplanarFix==='function') wpApplyLightweightCoplanarFix()" style="background:#FBBF24;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Pasar a Coplanar Ligera</button>` +
+            `<button type="button" onclick="if(typeof wpApplyLightweightCoplanarFix==='function') wpApplyLightweightCoplanarFix()" style="background:#FBBF24;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;cursor:pointer;">Pasar a Coplanar Ligera</button>` +
           `</div>` +
         `</div>`
       );
@@ -1367,11 +1367,11 @@ function wpUpdateStep4Checklist() {
       chkStr.title = cfg.mpptHomogeneity.violations.slice(0, 5).map(v => v.msg).join('\n') + '\n(Clic para ver soluciones)';
       solItems.push(
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(185,28,28,0.28);border:1px solid #F87171;border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#FEE2E2;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>' + mpptConflicts + ' choques MPPT:</b> Faldones distintos comparten canal.</span>' +
+          '<span style="color:#FEE2E2;font-weight:600;font-size:9.5px;flex:1;min-width:160px;"><b>' + mpptConflicts + ' choques MPPT:</b> Faldones distintos comparten canal.</span>' +
           '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-            '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'optimizer\')" style="background:#F59E0B;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">+ Optimizadores DC</button>' +
-            '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'microinverter\')" style="background:#10B981;color:#fff;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:900;cursor:pointer;">Usar Microinversores</button>' +
-            '<button type="button" onclick="wpStepQuantity(\'inverters\', 1)" style="background:rgba(255,255,255,0.14);color:#F8FAFC;border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer;">+1 Inversor</button>' +
+            '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'optimizer\')" style="background:#F59E0B;color:#0F172A;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;cursor:pointer;">+ Optimizadores DC</button>' +
+            '<button type="button" onclick="wpApplyTopologyFixFromChecklist(\'microinverter\')" style="background:#10B981;color:#fff;border:none;border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;cursor:pointer;">Usar Microinversores</button>' +
+            '<button type="button" onclick="wpStepQuantity(\'inverters\', 1)" style="background:rgba(255,255,255,0.14);color:#F8FAFC;border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;cursor:pointer;">+1 Inversor</button>' +
           '</div>' +
         '</div>'
       );
@@ -1418,8 +1418,8 @@ function wpUpdateStep4Checklist() {
       chkRebt.title = 'Caída de tensión en tramo supera el 1.5 % (criterio de proyecto). Clic para recalcular secciones.';
       solItems.push(
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#92400E;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Caída de tensión alta:</b> Acerca cuadro/inversor o amplía sección de cable.</span>' +
-          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Secciones REBT</button>' +
+          '<span style="color:#92400E;font-weight:600;font-size:9.5px;flex:1;min-width:160px;"><b>Caída de tensión alta:</b> Acerca cuadro/inversor o amplía sección de cable.</span>' +
+          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:600;cursor:pointer;">Recalcular Secciones REBT</button>' +
         '</div>'
       );
     } else if (ampacityFail) {
@@ -1431,8 +1431,8 @@ function wpUpdateStep4Checklist() {
       chkRebt.title = 'La caída de tensión cumple (' + dVdc.toFixed(1) + '% / ' + dVac.toFixed(1) + '%), pero la corriente supera un único cable. Clic para recalcular.';
       solItems.push(
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#92400E;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>Corriente elevada:</b> ΔV cumple, pero requiere doble terna o líneas paralelas por inversor.</span>' +
-          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Cableado</button>' +
+          '<span style="color:#92400E;font-weight:600;font-size:9.5px;flex:1;min-width:160px;"><b>Corriente elevada:</b> ΔV cumple, pero requiere doble terna o líneas paralelas por inversor.</span>' +
+          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:600;cursor:pointer;">Recalcular Cableado</button>' +
         '</div>'
       );
     } else if (globalFail) {
@@ -1443,8 +1443,8 @@ function wpUpdateStep4Checklist() {
       chkRebt.title = 'La caída de tensión acumulada DC + AC (' + totalDropPct.toFixed(2) + '%) supera el 2.5 %. Clic para recalcular.';
       solItems.push(
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.45);border-radius:6px;padding:5px 7px;">' +
-          '<span style="color:#92400E;font-weight:700;font-size:9.5px;flex:1;min-width:160px;"><b>ΔV acumulada > 2.5%:</b> Recalcula secciones o reduce longitud de tirada.</span>' +
-          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:900;cursor:pointer;">Recalcular Secciones</button>' +
+          '<span style="color:#92400E;font-weight:600;font-size:9.5px;flex:1;min-width:160px;"><b>ΔV acumulada > 2.5%:</b> Recalcula secciones o reduce longitud de tirada.</span>' +
+          '<button type="button" onclick="wpFixRebtSectionFromChecklist()" style="background:#38BDF8;color:#0F172A;border:none;border-radius:4px;padding:3px 8px;font-size:9px;font-weight:600;cursor:pointer;">Recalcular Secciones</button>' +
         '</div>'
       );
     } else {
@@ -1815,21 +1815,21 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
     const hardMaxTotalInput = Math.max(softMaxTotalInput, unitHardMaxKw * invCount);
     const currentRatioPct = (totalKwp / (invCount * (inv.kw || 5.0))) * 100;
     if (totalKwp > hardMaxTotalInput) {
-      warningHtml = '<br><span style="color:var(--rose-400);font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> PELIGRO REBT/IEC: Sobrecarga DC/AC (' + totalKwp.toFixed(2) + ' kWp &gt; ' + hardMaxTotalInput.toFixed(2) + ' kW máx). ¡Añada inversores!</span>';
+      warningHtml = '<br><span style="color:var(--rose-400);font-size: 10px;font-weight:600;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> PELIGRO REBT/IEC: Sobrecarga DC/AC (' + totalKwp.toFixed(2) + ' kWp &gt; ' + hardMaxTotalInput.toFixed(2) + ' kW máx). ¡Añada inversores!</span>';
       if (inputInv) { inputInv.style.borderColor = 'var(--rose-500)'; inputInv.style.color = 'var(--rose-400)'; }
     } else if (totalKwp > softMaxTotalInput) {
-      warningHtml = '<br><span style="color:#F59E0B;font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="info" class="icon-sm"></i> Ratio DC/AC al ' + currentRatioPct.toFixed(0) + '%: posible recorte puntual en pico, sin riesgo (límite ficha: ' + hardMaxTotalInput.toFixed(1) + ' kWp).</span>';
+      warningHtml = '<br><span style="color:#F59E0B;font-size: 10px;font-weight:600;margin-top:2px;display:inline-block;"><i data-lucide="info" class="icon-sm"></i> Ratio DC/AC al ' + currentRatioPct.toFixed(0) + '%: posible recorte puntual en pico, sin riesgo (límite ficha: ' + hardMaxTotalInput.toFixed(1) + ' kWp).</span>';
       if (inputInv) { inputInv.style.borderColor = '#F59E0B'; inputInv.style.color = '#FBBF24'; }
     } else if (currentRatioPct < 75.0 && invCount > 1) {
-      warningHtml = '<br><span style="color:#F59E0B;font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> INVERSOR SOBREDIMENSIONADO: Ratio DC/AC (' + currentRatioPct.toFixed(1) + '% &lt; 75%). Reduzca unidades o elija inversores de menor potencia unitaria (ej. 5 kW).</span>';
+      warningHtml = '<br><span style="color:#F59E0B;font-size: 10px;font-weight:600;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> INVERSOR SOBREDIMENSIONADO: Ratio DC/AC (' + currentRatioPct.toFixed(1) + '% &lt; 75%). Reduzca unidades o elija inversores de menor potencia unitaria (ej. 5 kW).</span>';
       if (inputInv) { inputInv.style.borderColor = '#F59E0B'; inputInv.style.color = '#FBBF24'; }
     } else {
       if (inputInv) { inputInv.style.borderColor = ''; inputInv.style.color = '#fff'; }
     }
     if (invIsMan) {
-      explainInv.innerHTML = '<span style="color:var(--sky-400);font-weight:bold;"><i data-lucide=\"edit-2\" class=\"icon-sm\"></i> MANUAL: ' + invCount + ' uds</span> (Auto calculó ' + invAuto + ' uds · ' + panelsPerInv + ' placas/inv en ' + totalMppts + ' MPPTs)' + warningHtml;
+      explainInv.innerHTML = '<span style="color:var(--sky-400);font-weight:600;"><i data-lucide=\"edit-2\" class=\"icon-sm\"></i> MANUAL: ' + invCount + ' uds</span> (Auto calculó ' + invAuto + ' uds · ' + panelsPerInv + ' placas/inv en ' + totalMppts + ' MPPTs)' + warningHtml;
     } else {
-      explainInv.innerHTML = '<span style="color:var(--emerald-400);font-weight:bold;"><i data-lucide=\"zap\" class=\"icon-sm\"></i> AUTO: ' + invCount + ' ' + (invCount === 1 ? 'inversor' : 'inversores') + '</span> (' + totalKwp.toFixed(2) + ' kWp / ' + (maxKwInput || 6.5).toFixed(2) + ' kWp máx · ' + panelsPerInv + ' placas/inv en ' + totalMppts + ' MPPTs)' + warningHtml;
+      explainInv.innerHTML = '<span style="color:var(--emerald-400);font-weight:600;"><i data-lucide=\"zap\" class=\"icon-sm\"></i> AUTO: ' + invCount + ' ' + (invCount === 1 ? 'inversor' : 'inversores') + '</span> (' + totalKwp.toFixed(2) + ' kWp / ' + (maxKwInput || 6.5).toFixed(2) + ' kWp máx · ' + panelsPerInv + ' placas/inv en ' + totalMppts + ' MPPTs)' + warningHtml;
     }
   }
 
@@ -1848,15 +1848,15 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
     let miWarningHtml = '';
     const maxPanels = miCount * ratio;
     if (count > maxPanels) {
-      miWarningHtml = '<br><span style="color:var(--rose-400);font-size: 10px;font-weight:bold;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> PELIGRO IEC: Faltan entradas (' + count + ' placas &gt; ' + maxPanels + ' permitidas). ¡Añada equipos!</span>';
+      miWarningHtml = '<br><span style="color:var(--rose-400);font-size: 10px;font-weight:600;margin-top:2px;display:inline-block;"><i data-lucide="alert-triangle" class="icon-sm"></i> PELIGRO IEC: Faltan entradas (' + count + ' placas &gt; ' + maxPanels + ' permitidas). ¡Añada equipos!</span>';
       if (inputMi) { inputMi.style.borderColor = 'var(--rose-500)'; inputMi.style.color = 'var(--rose-400)'; }
     } else {
       if (inputMi) { inputMi.style.borderColor = ''; inputMi.style.color = '#fff'; }
     }
     if (miIsMan) {
-      explainMi.innerHTML = '<span style="color:var(--sky-400);font-weight:bold;"><i data-lucide=\"edit-2\" class=\"icon-sm\"></i> MANUAL: ' + miCount + ' uds</span> (Auto calculó ' + miAuto + ' uds)' + miWarningHtml;
+      explainMi.innerHTML = '<span style="color:var(--sky-400);font-weight:600;"><i data-lucide=\"edit-2\" class=\"icon-sm\"></i> MANUAL: ' + miCount + ' uds</span> (Auto calculó ' + miAuto + ' uds)' + miWarningHtml;
     } else {
-      explainMi.innerHTML = '<span style="color:var(--emerald-400);font-weight:bold;"><i data-lucide=\"zap\" class=\"icon-sm\"></i> AUTO: ' + miCount + ' uds</span> (' + ratio + ' placas por microinversor)' + miWarningHtml;
+      explainMi.innerHTML = '<span style="color:var(--emerald-400);font-weight:600;"><i data-lucide=\"zap\" class=\"icon-sm\"></i> AUTO: ' + miCount + ' uds</span> (' + ratio + ' placas por microinversor)' + miWarningHtml;
     }
   }
 
@@ -1877,9 +1877,9 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
     } else {
       const totStorage = (batCount * bat.kwh).toFixed(1);
       if (batIsMan) {
-        explainBat.innerHTML = '<span style="color:var(--sky-400);font-weight:bold;"><i data-lucide=\"edit-2\" class=\"icon-sm\"></i> MANUAL: ' + batCount + ' ' + (batCount === 1 ? 'módulo' : 'módulos') + '</span> (' + totStorage + ' kWh · Auto calculó ' + batAuto + ' uds)';
+        explainBat.innerHTML = '<span style="color:var(--sky-400);font-weight:600;"><i data-lucide=\"edit-2\" class=\"icon-sm\"></i> MANUAL: ' + batCount + ' ' + (batCount === 1 ? 'módulo' : 'módulos') + '</span> (' + totStorage + ' kWh · Auto calculó ' + batAuto + ' uds)';
       } else {
-        explainBat.innerHTML = '<span style="color:var(--emerald-400);font-weight:bold;"><i data-lucide=\"zap\" class=\"icon-sm\"></i> AUTO: ' + batCount + ' ' + (batCount === 1 ? 'módulo' : 'módulos') + '</span> (' + totStorage + ' kWh recomendados · ~1 kWh/kWp)';
+        explainBat.innerHTML = '<span style="color:var(--emerald-400);font-weight:600;"><i data-lucide=\"zap\" class=\"icon-sm\"></i> AUTO: ' + batCount + ' ' + (batCount === 1 ? 'módulo' : 'módulos') + '</span> (' + totStorage + ' kWh recomendados · ~1 kWh/kWp)';
       }
     }
   }
@@ -1889,14 +1889,14 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
   if (invSummaryEl && inv) {
     const totAcKw = (invCount * (inv.kw || 10.0)).toFixed(1);
     const totMppts = (inv.mppt || 2) * invCount;
-    invSummaryEl.innerHTML = '<span style="color:#38BDF8;font-weight:700;">' + invCount + 'x ' + (invCount > 1 ? 'Inversores' : 'Inversor') + '</span><span style="color:#94a3b8;">' + totAcKw + ' kW AC total · ' + totMppts + ' MPPTs</span>';
+    invSummaryEl.innerHTML = '<span style="color:#38BDF8;font-weight:600;">' + invCount + 'x ' + (invCount > 1 ? 'Inversores' : 'Inversor') + '</span><span style="color:#94a3b8;">' + totAcKw + ' kW AC total · ' + totMppts + ' MPPTs</span>';
   }
 
   const batSummaryEl = document.getElementById('step3-battery-live-summary');
   if (batSummaryEl) {
     if (bat && bat.kwh > 0 && batCount > 0) {
       const totKwh = (batCount * bat.kwh).toFixed(1);
-      batSummaryEl.innerHTML = '<span style="color:#34D399;font-weight:700;">' + batCount + 'x ' + (batCount > 1 ? 'Módulos' : 'Módulo') + '</span><span style="color:#94a3b8;">' + totKwh + ' kWh total LFP</span>';
+      batSummaryEl.innerHTML = '<span style="color:#34D399;font-weight:600;">' + batCount + 'x ' + (batCount > 1 ? 'Módulos' : 'Módulo') + '</span><span style="color:#94a3b8;">' + totKwh + ' kWh total LFP</span>';
     } else {
       batSummaryEl.innerHTML = '<span style="color:#94a3b8;">Conexión directa (Sin batería)</span>';
     }
@@ -1960,11 +1960,11 @@ function step3RenderAutoSizingUI(count, totalKwp, mod, inv, mi, bat, maxKwInput,
     if (topo === 'optimizer') {
       const optCostTot = finalOptimizersCount * optUnitPrice;
       if (finalOptimizersCount === 0) {
-        optSummaryEl.innerHTML = '<span style="color:#10B981;font-weight:700;"><i data-lucide="check" class="icon-sm"></i> 0 Optimizadores necesarios (0 sombras)</span><span style="color:#94a3b8;">0 € · Strings directos de máxima eficiencia</span>';
+        optSummaryEl.innerHTML = '<span style="color:#10B981;font-weight:600;"><i data-lucide="check" class="icon-sm"></i> 0 Optimizadores necesarios (0 sombras)</span><span style="color:#94a3b8;">0 € · Strings directos de máxima eficiencia</span>';
       } else if (finalOptimizersCount < count) {
-        optSummaryEl.innerHTML = '<span style="color:#FBBF24;font-weight:700;">' + finalOptimizersCount + 'x Optimizadores selectivos (' + Math.round((finalOptimizersCount / count) * 100) + '% del campo)</span><span style="color:#94a3b8;">' + optCostTot.toLocaleString('es-ES') + ' € · Mitigación focalizada</span>';
+        optSummaryEl.innerHTML = '<span style="color:#FBBF24;font-weight:600;">' + finalOptimizersCount + 'x Optimizadores selectivos (' + Math.round((finalOptimizersCount / count) * 100) + '% del campo)</span><span style="color:#94a3b8;">' + optCostTot.toLocaleString('es-ES') + ' € · Mitigación focalizada</span>';
       } else {
-        optSummaryEl.innerHTML = '<span style="color:#FBBF24;font-weight:700;">' + finalOptimizersCount + 'x Optimizadores (1 por panel)</span><span style="color:#94a3b8;">' + optCostTot.toLocaleString('es-ES') + ' € · Cobertura 100%</span>';
+        optSummaryEl.innerHTML = '<span style="color:#FBBF24;font-weight:600;">' + finalOptimizersCount + 'x Optimizadores (1 por panel)</span><span style="color:#94a3b8;">' + optCostTot.toLocaleString('es-ES') + ' € · Cobertura 100%</span>';
       }
     } else {
       optSummaryEl.innerHTML = '';
@@ -2228,14 +2228,14 @@ function wpRenderOptimizerCompatibilityAlert(inv, opt, mod, topo) {
       res.missingFields.map(escHtml).join(' · ') + '</div>';
   }
   if (!hasAnyCompatible) {
-    itemsHtml += '<div style="font-size:9.5px;color:#FCA5A5;margin-top:4px;font-weight:700;">' +
+    itemsHtml += '<div style="font-size:9.5px;color:#FCA5A5;margin-top:4px;font-weight:600;">' +
       'No existe ningún optimizador compatible en tu catálogo para esta combinación de inversor y módulo. Añádelo al catálogo o importa su ficha PDF.</div>';
   }
 
   const needsFullCoverageBtn = (window.solarProjectConfig && window.solarProjectConfig.optimizerCoverage !== 'full') &&
     [...res.errors, ...(res.warnings || [])].some(msg => msg.toLowerCase().includes('integral'));
 
-  const btnStyle = 'font-size:9px;font-weight:700;padding:3px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.65);color:#F8FAFC;';
+  const btnStyle = 'font-size:9px;font-weight:600;padding:3px 7px;border-radius:4px;cursor:pointer;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.65);color:#F8FAFC;';
   const actionsHtml = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">' +
     (needsFullCoverageBtn ? '<button type="button" onclick="var s=document.getElementById(\'step3-sel-optimizer-coverage\');if(s){s.value=\'full\';s.dispatchEvent(new Event(\'change\'));}" style="' + btnStyle + 'color:#FBBF24;border-color:rgba(245,158,11,0.55);">🌐 Cambiar a Integral (100%)</button>' : '') +
     (opt ? '<button type="button" onclick="step3EditCurrentEquipment(\'optimizers\')" style="' + btnStyle + 'color:#FCD34D;border-color:rgba(245,158,11,0.45);">✏️ Completar / Editar ficha</button>' : '') +
@@ -2245,7 +2245,7 @@ function wpRenderOptimizerCompatibilityAlert(inv, opt, mod, topo) {
 
   alertEl.style.display = 'block';
   alertEl.innerHTML = '<div style="background:' + bgCol + ';border:1px solid ' + borderCol + ';border-radius:6px;padding:7px 8px;">' +
-    '<div style="font-size:10px;font-weight:800;color:' + titleCol + ';">' + title + '</div>' +
+    '<div style="font-size:10px;font-weight:600;color:' + titleCol + ';">' + title + '</div>' +
     itemsHtml +
     actionsHtml +
     '</div>';
@@ -2718,7 +2718,7 @@ function wpRenderAutoEngineeringBanner(info, isManualOverride = false) {
     banner.innerHTML = `
       <div style="background:#f3f5f8;border:1px solid rgba(217,119,6,0.45);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 12px rgba(30,36,43,0.08);margin-bottom:6px;">
         <div style="display:flex;align-items:center;gap:6px;">
-          <span style="background:rgba(217,119,6,0.12);color:#b45309;border:1px solid rgba(217,119,6,0.3);padding:2px 6px;border-radius:4px;font-size:9.5px;font-weight:900;">
+          <span style="background:rgba(217,119,6,0.12);color:#b45309;border:1px solid rgba(217,119,6,0.3);padding:2px 6px;border-radius:4px;font-size:9.5px;font-weight:600;">
             🛠️ MODO MANUAL
           </span>
           <span style="font-size:10px;color:#57606a;">
@@ -2726,10 +2726,10 @@ function wpRenderAutoEngineeringBanner(info, isManualOverride = false) {
           </span>
         </div>
         <div style="display:flex;gap:4px;align-items:center;">
-          <button type="button" class="doc-mini-btn" onclick="wpOpenSmartInverterMatchingModal()" style="background:rgba(232, 162, 4,0.10);border:1px solid #e8a204;color:#e8a204;font-size:9.5px;font-weight:bold;padding:3px 7px;cursor:pointer;" title="Comparar alternativas técnicas 1x Central vs Nx Modulares vs MLPE">
+          <button type="button" class="doc-mini-btn" onclick="wpOpenSmartInverterMatchingModal()" style="background:rgba(232, 162, 4,0.10);border:1px solid #e8a204;color:#e8a204;font-size:9.5px;font-weight:600;padding:3px 7px;cursor:pointer;" title="Comparar alternativas técnicas 1x Central vs Nx Modulares vs MLPE">
             <i data-lucide="sparkles" class="icon-sm"></i> ALTERNATIVAS
           </button>
-          <button type="button" class="doc-mini-btn" onclick="if(window.solarProjectConfig) window.solarProjectConfig.userManuallySelectedInverter=false; window.solarProjectConfig.userManuallySelectedBattery=false; wpAutoSelectOptimalEngineering(true);" style="background:linear-gradient(135deg,#059669,#10B981);border:none;color:#fff;font-size:9.5px;font-weight:900;padding:3px 8px;border-radius:4px;cursor:pointer;" title="Volver a calcular la topología e inversor óptimo por IA">
+          <button type="button" class="doc-mini-btn" onclick="if(window.solarProjectConfig) window.solarProjectConfig.userManuallySelectedInverter=false; window.solarProjectConfig.userManuallySelectedBattery=false; wpAutoSelectOptimalEngineering(true);" style="background:linear-gradient(135deg,#059669,#10B981);border:none;color:#fff;font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:4px;cursor:pointer;" title="Volver a calcular la topología e inversor óptimo por IA">
             <i data-lucide="rotate-ccw" class="icon-sm"></i> RESTAURAR AUTO
           </button>
         </div>
@@ -2759,10 +2759,10 @@ function wpRenderAutoEngineeringBanner(info, isManualOverride = false) {
     banner.innerHTML = `
       <div style="background:#f8fafc;border:2px solid #d97706;border-radius:8px;padding:8px;box-shadow:0 4px 14px rgba(217,119,6,0.14);margin-bottom:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;border-bottom:1px solid #dfe3e8;padding-bottom:3px;">
-          <span style="font-size:10px;font-weight:900;color:#b45309;">
+          <span style="font-size:10px;font-weight:600;color:#b45309;">
             ⚠️ NINGÚN INVERSOR COMPATIBLE EN TU CATÁLOGO
           </span>
-          <span class="card-tag" style="background:rgba(220,38,38,0.12);border:1px solid #dc2626;color:#dc2626;font-size:9px;font-weight:900;">
+          <span class="card-tag" style="background:rgba(220,38,38,0.12);border:1px solid #dc2626;color:#dc2626;font-size:9px;font-weight:600;">
             BUSCAR EQUIPO REAL
           </span>
         </div>
@@ -2775,13 +2775,13 @@ function wpRenderAutoEngineeringBanner(info, isManualOverride = false) {
           • Entradas: <b>≥ ${reqMppt} MPPT</b> · Tensión DC máx.: <b>≥ ${reqVdc} V</b>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px;border-top:1px solid #dfe3e8;padding-top:5px;">
-          <button type="button" class="doc-mini-btn" onclick="wpOpenAiSearchWithSpec('${searchQ}', 'inverters')" style="background:#0284c7;border:none;color:#ffffff;font-size:10px;font-weight:900;padding:4px 9px;border-radius:5px;cursor:pointer;" title="Abrir el Buscador Web IA pre-rellenado con estas características">
+          <button type="button" class="doc-mini-btn" onclick="wpOpenAiSearchWithSpec('${searchQ}', 'inverters')" style="background:#0284c7;border:none;color:#ffffff;font-size:10px;font-weight:600;padding:4px 9px;border-radius:5px;cursor:pointer;" title="Abrir el Buscador Web IA pre-rellenado con estas características">
             🔍 BUSCAR EQUIPO COMPATIBLE CON IA
           </button>
-          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('ai_import')" style="background:rgba(232,162,4,0.12);border:1px solid #d97706;color:#92400e;font-size:9.5px;font-weight:bold;padding:3px 7px;border-radius:5px;cursor:pointer;" title="Importar ficha PDF de un inversor real">
+          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('ai_import')" style="background:rgba(232,162,4,0.12);border:1px solid #d97706;color:#92400e;font-size:9.5px;font-weight:600;padding:3px 7px;border-radius:5px;cursor:pointer;" title="Importar ficha PDF de un inversor real">
             📄 SUBIR PDF
           </button>
-          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('inverters')" style="background:#ebedf0;border:1px solid #cbd5e1;color:#334155;font-size:9.5px;font-weight:bold;padding:3px 7px;border-radius:5px;cursor:pointer;" title="Abrir catálogo de inversores">
+          <button type="button" class="doc-mini-btn" onclick="openEquipmentCatalogModal('inverters')" style="background:#ebedf0;border:1px solid #cbd5e1;color:#334155;font-size:9.5px;font-weight:600;padding:3px 7px;border-radius:5px;cursor:pointer;" title="Abrir catálogo de inversores">
             CATÁLOGO
           </button>
         </div>
@@ -2807,14 +2807,14 @@ function wpRenderAutoEngineeringBanner(info, isManualOverride = false) {
   banner.innerHTML = `
     <div style="background:#f3f5f8;border:1.5px solid ${topoColors[info.topology] || '#e8a204'};border-radius:8px;padding:9px 10px;box-shadow:0 4px 14px rgba(30,36,43,0.08);margin-bottom:6px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-bottom:1px solid #dfe3e8;padding-bottom:5px;">
-        <span style="font-size:10.5px;font-weight:900;color:${topoColors[info.topology] || '#e8a204'};display:flex;align-items:center;gap:5px;">
+        <span style="font-size:10.5px;font-weight:600;color:${topoColors[info.topology] || '#e8a204'};display:flex;align-items:center;gap:5px;">
           <i data-lucide="cpu" class="icon-sm"></i> PILOTO AUTOMÁTICO ACTIVO: ${topoLabels[info.topology] || info.topology}
         </span>
         <div style="display:flex;gap:4px;align-items:center;">
-          <span class="card-tag" style="background:rgba(5,150,105,0.12);color:#059669;font-size:9.5px;font-weight:800;border:1px solid rgba(5,150,105,0.3);">
+          <span class="card-tag" style="background:rgba(5,150,105,0.12);color:#059669;font-size:9.5px;font-weight:600;border:1px solid rgba(5,150,105,0.3);">
             ✓ AUTO-INGENIERÍA OK
           </span>
-          <button type="button" class="doc-mini-btn" onclick="wpOpenSmartInverterMatchingModal()" style="background:rgba(232, 162, 4,0.10);border:1px solid #e8a204;color:#e8a204;font-size:9.5px;font-weight:bold;padding:2px 6px;cursor:pointer;" title="Comparar alternativas técnicas: 1x Central vs Nx Modulares vs MLPE">
+          <button type="button" class="doc-mini-btn" onclick="wpOpenSmartInverterMatchingModal()" style="background:rgba(232, 162, 4,0.10);border:1px solid #e8a204;color:#e8a204;font-size:9.5px;font-weight:600;padding:2px 6px;cursor:pointer;" title="Comparar alternativas técnicas: 1x Central vs Nx Modulares vs MLPE">
             <i data-lucide="sparkles" class="icon-sm"></i> ALTERNATIVAS
           </button>
         </div>
@@ -3371,14 +3371,14 @@ function wpRenderElectronicsRackUI() {
   rackContainer.innerHTML = items.map(item => `
     <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.08);border-left:3px solid ${item.tagColor};border-radius:4px;padding:6px 8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
-        <span style="font-size:9px;font-weight:900;color:${item.tagColor};letter-spacing:0.4px;">
+        <span style="font-size:9px;font-weight:600;color:${item.tagColor};letter-spacing:0.4px;">
           ${item.badge}
         </span>
-        <span style="font-size:9.5px;font-weight:700;color:#F8FAFC;">
+        <span style="font-size:9.5px;font-weight:600;color:#F8FAFC;">
           ${item.price.toLocaleString('es-ES')} €
         </span>
       </div>
-      <div style="font-size:10.5px;font-weight:800;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+      <div style="font-size:10.5px;font-weight:600;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
         ${item.title}
       </div>
       <div style="font-size:9.5px;color:#94A3B8;margin-top:2px;line-height:1.25;">
@@ -3388,7 +3388,7 @@ function wpRenderElectronicsRackUI() {
         <span style="color:#CBD5E1;background:rgba(255,255,255,0.06);padding:1px 4px;border-radius:3px;">
           📍 ${item.tag}
         </span>
-        <span style="color:#10B981;font-weight:700;">
+        <span style="color:#10B981;font-weight:600;">
           ✓ En servicio
         </span>
       </div>
@@ -3471,7 +3471,7 @@ function wpRenderStep4RoofScopeUI() {
   // Renderizar píldoras del Scope Bar
   const isAllActive = currentScope === 'all';
   let pillsHtml = `
-    <button type="button" onclick="wpSetStep4RoofScope('all')" style="flex-shrink:0;padding:4px 8px;border-radius:5px;font-size:9.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all 0.15s;${isAllActive ? 'background:#38BDF8;color:#0F172A;border:1px solid #38BDF8;' : 'background:rgba(0,0,0,0.4);color:#94A3B8;border:1px solid rgba(255,255,255,0.1);'}">
+    <button type="button" onclick="wpSetStep4RoofScope('all')" style="flex-shrink:0;padding:4px 8px;border-radius:5px;font-size:9.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all 0.15s;${isAllActive ? 'background:#38BDF8;color:#0F172A;border:1px solid #38BDF8;' : 'background:rgba(0,0,0,0.4);color:#94A3B8;border:1px solid rgba(255,255,255,0.1);'}">
       <i data-lucide="globe" class="icon-sm"></i> TODA LA INSTALACIÓN
     </button>
   `;
@@ -3483,9 +3483,9 @@ function wpRenderStep4RoofScopeUI() {
     const label = `F${idx + 1}`;
 
     pillsHtml += `
-      <button type="button" onclick="wpSetStep4RoofScope(${idx})" style="flex-shrink:0;padding:4px 8px;border-radius:5px;font-size:9.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all 0.15s;${isAct ? 'background:#F59E0B;color:#0F172A;border:1px solid #F59E0B;' : 'background:rgba(0,0,0,0.4);color:#CBD5E1;border:1px solid rgba(255,255,255,0.1);'}">
+      <button type="button" onclick="wpSetStep4RoofScope(${idx})" style="flex-shrink:0;padding:4px 8px;border-radius:5px;font-size:9.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all 0.15s;${isAct ? 'background:#F59E0B;color:#0F172A;border:1px solid #F59E0B;' : 'background:rgba(0,0,0,0.4);color:#CBD5E1;border:1px solid rgba(255,255,255,0.1);'}">
         <span>🏠 ${label}:</span>
-        <span style="font-weight:bold;opacity:0.9;">${nPanels} mod (${kwp} kWp)</span>
+        <span style="font-weight:600;opacity:0.9;">${nPanels} mod (${kwp} kWp)</span>
       </button>
     `;
   });
@@ -3555,7 +3555,7 @@ function wpRenderStep4RoofScopeUI() {
           
           optimizerDetailBadge = `
             <div style="margin-top:4px;padding:3px 6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;gap:6px;">
-              <span style="color:#FBBF24;font-weight:700;display:flex;align-items:center;gap:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <span style="color:#FBBF24;font-weight:600;display:flex;align-items:center;gap:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                 <i data-lucide="settings" class="icon-sm"></i> ${faldonOptCount}× ${_optModelLabel}
               </span>
               <span style="color:#CBD5E1;background:rgba(0,0,0,0.4);padding:1px 4px;border-radius:3px;flex-shrink:0;">
@@ -3570,7 +3570,7 @@ function wpRenderStep4RoofScopeUI() {
           mpptDesc = `MPPT ${idx + 1} (Directo sin MLPE · 0 sombras)`;
           optimizerDetailBadge = `
             <div style="margin-top:4px;padding:3px 6px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;">
-              <span style="color:#34D399;font-weight:700;display:flex;align-items:center;gap:3px;">
+              <span style="color:#34D399;font-weight:600;display:flex;align-items:center;gap:3px;">
                 <i data-lucide="check" class="icon-sm"></i> 0 Optimizadores (Faldón sin sombras)
               </span>
               <span style="color:#94A3B8;">
@@ -3589,7 +3589,7 @@ function wpRenderStep4RoofScopeUI() {
         mpptDesc = 'MPPT distribuido por panel (conversión AC)';
         optimizerDetailBadge = `
           <div style="margin-top:4px;padding:3px 6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;gap:6px;">
-            <span style="color:#34D399;font-weight:700;display:flex;align-items:center;gap:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span style="color:#34D399;font-weight:600;display:flex;align-items:center;gap:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
               <i data-lucide="cpu" class="icon-sm"></i> ${_miCnt}× ${_miLabel}
             </span>
             <span style="color:#CBD5E1;background:rgba(0,0,0,0.4);padding:1px 4px;border-radius:3px;flex-shrink:0;">
@@ -3601,7 +3601,7 @@ function wpRenderStep4RoofScopeUI() {
         // Inversor String puro
         optimizerDetailBadge = `
           <div style="margin-top:4px;padding:3px 6px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);border-radius:4px;display:flex;align-items:center;justify-content:space-between;font-size:8.5px;">
-            <span style="color:#38BDF8;font-weight:700;display:flex;align-items:center;gap:3px;">
+            <span style="color:#38BDF8;font-weight:600;display:flex;align-items:center;gap:3px;">
               <i data-lucide="zap" class="icon-sm"></i> Sin MLPE en faldón
             </span>
             <span style="color:#94A3B8;">
@@ -3622,7 +3622,7 @@ function wpRenderStep4RoofScopeUI() {
         <div style="background:rgba(0,0,0,0.3);border:1px solid ${borderClr};border-left:3px solid ${topoColor};border-radius:5px;padding:6px 8px;opacity:${opacity};transition:all 0.2s;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
             <div style="display:flex;align-items:center;gap:5px;">
-              <span style="font-size:10px;font-weight:900;color:#F8FAFC;">
+              <span style="font-size:10px;font-weight:600;color:#F8FAFC;">
                 🏠 F${idx + 1}: ${r.name || ('Faldón ' + (idx + 1))}
               </span>
               <span style="font-size:8.5px;color:#94A3B8;background:rgba(255,255,255,0.06);padding:1px 4px;border-radius:3px;">
@@ -3643,7 +3643,7 @@ function wpRenderStep4RoofScopeUI() {
             <div style="background:rgba(255,255,255,0.03);padding:4px 6px;border-radius:4px;">
               <span style="color:#94A3B8;display:block;font-size:8.5px;text-transform:uppercase;">Placa Fotovoltaica:</span>
               <b style="color:#E2E8F0;">${modName}</b>
-              <div style="color:#FBBF24;font-size:9px;font-weight:700;margin-top:1px;">
+              <div style="color:#FBBF24;font-size:9px;font-weight:600;margin-top:1px;">
                 ${nPanels} uds · ${kwp} kWp (${r.wp || 450} Wp/ud)
               </div>
             </div>
@@ -3668,7 +3668,7 @@ function wpRenderStep4RoofScopeUI() {
             <span style="display:flex;align-items:center;gap:3px;">
               <i data-lucide="link" class="icon-sm" style="color:#F59E0B;"></i> Puentes: <b style="color:#E2E8F0;">${estJumpers} uds</b>
             </span>
-            <span style="display:flex;align-items:center;gap:3px;color:#10B981;font-weight:700;">
+            <span style="display:flex;align-items:center;gap:3px;color:#10B981;font-weight:600;">
               <i data-lucide="check" class="icon-sm"></i> Sin sombras cruzadas
             </span>
           </div>
@@ -3768,7 +3768,7 @@ function wpSyncStep4ContextualMlpeBox() {
     if (fichaBtn) fichaBtn.style.display = 'none';
     if (explain) explain.style.display = 'none';
     mixedBox.innerHTML =
-      '<span style="color:#38BDF8;font-weight:700;">Inversor String puro</span> (' + roofItem.panelCount + ' placas sin MLPE). ' +
+      '<span style="color:#38BDF8;font-weight:600;">Inversor String puro</span> (' + roofItem.panelCount + ' placas sin MLPE). ' +
       '<button type="button" onclick="wpOpenRoofOverrideModal(' + activeScope + ')" class="doc-mini-btn" style="margin-left:6px;padding:1px 6px;font-size:9px;">Cambiar</button>';
     mixedBox.style.display = 'block';
     return;
@@ -4187,22 +4187,22 @@ function wpOpenRoofOverrideModal(polyIdx) {
   modalEl.innerHTML = `
     <div style="background:#f3f5f8;border:1px solid rgba(255,255,255,0.88);border-radius:18px;padding:18px;max-width:460px;width:92%;box-shadow:12px 12px 28px rgba(163,177,198,0.5),-10px -10px 24px rgba(255,255,255,0.94);font-family:Inter,system-ui,sans-serif;color:#382a21;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #dfe3e8;padding-bottom:8px;">
-        <span style="font-size:12.5px;font-weight:900;color:#c27d03;display:flex;align-items:center;gap:6px;">
+        <span style="font-size:12.5px;font-weight:600;color:#c27d03;display:flex;align-items:center;gap:6px;">
           <i data-lucide="sliders" class="icon-sm"></i> AJUSTE QUIRÚRGICO: FALDÓN ${polyIdx + 1}
         </span>
-        <button type="button" onclick="document.getElementById('step4-roof-override-modal').style.display='none'" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.8);border-radius:8px;width:28px;height:28px;color:#57606a;cursor:pointer;font-size:14px;font-weight:bold;">✕</button>
+        <button type="button" onclick="document.getElementById('step4-roof-override-modal').style.display='none'" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.8);border-radius:8px;width:28px;height:28px;color:#57606a;cursor:pointer;font-size:14px;font-weight:600;">✕</button>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:10px;font-size:11.5px;">
         <div>
-          <label style="color:#57606a;display:block;margin-bottom:4px;font-weight:700;">Módulo Fotovoltaico Asignado:</label>
+          <label style="color:#57606a;display:block;margin-bottom:4px;font-weight:600;">Módulo Fotovoltaico Asignado:</label>
           <select id="modal-roof-override-module" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:7px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;">
             ${moduleOptions}
           </select>
         </div>
 
         <div>
-          <label style="color:#57606a;display:block;margin-bottom:4px;font-weight:700;">Electrónica y Topología de este Faldón:</label>
+          <label style="color:#57606a;display:block;margin-bottom:4px;font-weight:600;">Electrónica y Topología de este Faldón:</label>
           <select id="modal-roof-override-topo" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:7px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;">
             <option value="inherit" ${currentTopo === 'inherit' ? 'selected' : ''}>— Heredar Configuración Global (${globalTopo === 'microinverter' ? 'Microinversores' : (globalTopo === 'optimizer' ? 'Optimizadores' : 'String')}) —</option>
             <option value="inverter" ${currentTopo === 'inverter' ? 'selected' : ''}>⚡ Inversor Central (String puro a MPPT dedicado)</option>
@@ -4213,13 +4213,13 @@ function wpOpenRoofOverrideModal(polyIdx) {
 
         <div id="modal-roof-override-opt-wrap" style="display:none;flex-direction:column;gap:8px;padding:8px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:8px;">
           <div>
-            <label style="color:#92400e;display:block;margin-bottom:4px;font-weight:700;">Modelo de Optimizador DC:</label>
+            <label style="color:#92400e;display:block;margin-bottom:4px;font-weight:600;">Modelo de Optimizador DC:</label>
             <select id="modal-roof-override-optimizer" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:6px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;">
               ${optOptions}
             </select>
           </div>
           <div>
-            <label style="color:#92400e;display:block;margin-bottom:4px;font-weight:700;">Cobertura de Optimizadores:</label>
+            <label style="color:#92400e;display:block;margin-bottom:4px;font-weight:600;">Cobertura de Optimizadores:</label>
             <select id="modal-roof-override-coverage" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:6px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;">
               <option value="inherit" ${currentCoverage === 'inherit' ? 'selected' : ''}>— Heredar Configuración Global —</option>
               <option value="selective" ${currentCoverage === 'selective' ? 'selected' : ''}>🎯 Solo placas con sombra (&gt;8%)</option>
@@ -4229,7 +4229,7 @@ function wpOpenRoofOverrideModal(polyIdx) {
         </div>
 
         <div id="modal-roof-override-micro-wrap" style="display:none;flex-direction:column;gap:6px;padding:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:8px;">
-          <label style="color:#065f46;display:block;margin-bottom:2px;font-weight:700;">Modelo de Microinversor AC para este Faldón:</label>
+          <label style="color:#065f46;display:block;margin-bottom:2px;font-weight:600;">Modelo de Microinversor AC para este Faldón:</label>
           <select id="modal-roof-override-micro" onchange="wpUpdateRoofOverridePreview()" style="width:100%;padding:6px;background:#ffffff;color:#382a21;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;">
             ${microOptions}
           </select>
@@ -4241,7 +4241,7 @@ function wpOpenRoofOverrideModal(polyIdx) {
 
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;border-top:1px solid #dfe3e8;padding-top:12px;">
         <button type="button" onclick="document.getElementById('step4-roof-override-modal').style.display='none'" class="doc-mini-btn" style="padding:7px 14px;font-size:11px;background:#ebedf0;color:#382a21;">Cancelar</button>
-        <button type="button" class="primary" onclick="wpSaveRoofOverride(${polyIdx})" style="background:linear-gradient(135deg,#e8a204,#d63d1b);border:none;color:#ffffff;font-weight:900;padding:7px 16px;border-radius:8px;cursor:pointer;font-size:11px;">Guardar Faldón</button>
+        <button type="button" class="primary" onclick="wpSaveRoofOverride(${polyIdx})" style="background:linear-gradient(135deg,#e8a204,#d63d1b);border:none;color:#ffffff;font-weight:600;padding:7px 16px;border-radius:8px;cursor:pointer;font-size:11px;">Guardar Faldón</button>
       </div>
     </div>
   `;

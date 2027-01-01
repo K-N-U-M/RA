@@ -1057,14 +1057,14 @@ Normas estrictas:
                 <span style="font-size:20px;">📄</span>
               </div>
               <div>
-                <h3 style="margin:0;font-size:15px;font-weight:800;letter-spacing:-0.3px;color:#382a21;text-transform:uppercase;">Auditoría de Factura Eléctrica &amp; Comparativa de Ahorro</h3>
+                <h3 style="margin:0;font-size:15px;font-weight:600;letter-spacing:-0.3px;color:#382a21;text-transform:uppercase;">Auditoría de Factura Eléctrica &amp; Comparativa de Ahorro</h3>
                 <span style="font-size:10.5px;color:#57606a;font-weight:600;">Doble motor: IA Multimodal (PDF / Fotos) + Motor Local Offline (CSV / Reglas)</span>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;">
               <div id="bill-ai-key-pill" style="display:flex;align-items:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.35);padding:4px 10px;border-radius:20px;font-size:10px;cursor:pointer;transition:all 0.2s;">
                 <span id="bill-ai-key-dot" style="width:7px;height:7px;border-radius:50%;background:#a855f7;"></span>
-                <span id="bill-ai-key-text" style="color:#7c3aed;font-weight:700;">IA Gemini</span>
+                <span id="bill-ai-key-text" style="color:#7c3aed;font-weight:600;">IA Gemini</span>
               </div>
               <button id="btn-close-bill-modal" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.85);color:#382a21;width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all 0.2s;">✕</button>
             </div>
@@ -1079,17 +1079,17 @@ Normas estrictas:
               <!-- Selector de Motor (Tabs Segmentados) -->
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:10px;font-weight:800;color:#57606a;text-transform:uppercase;letter-spacing:0.5px;">Motor de Procesamiento:</span>
-                  <span id="engine-hint-label" style="font-size: 10px;color:#a855f7;font-weight:700;">Recomendado para PDFs y fotos</span>
+                  <span style="font-size:10px;font-weight:600;color:#57606a;text-transform:uppercase;letter-spacing:0.5px;">Motor de Procesamiento:</span>
+                  <span id="engine-hint-label" style="font-size: 10px;color:#a855f7;font-weight:600;">Recomendado para PDFs y fotos</span>
                 </div>
                 <div style="display:grid;grid-template-columns:1.2fr 1.3fr 1.1fr;gap:6px;background:#f3f5f8;padding:4px;border-radius:8px;border:1px solid #dfe3e8;">
-                  <button id="engine-tab-auto" type="button" style="background:rgba(245,158,11,0.25);border:1px solid #f59e0b;color:#b45309;font-size:10px;font-weight:800;padding:6px;border-radius:6px;cursor:pointer;transition:all 0.2s;">
+                  <button id="engine-tab-auto" type="button" style="background:rgba(245,158,11,0.25);border:1px solid #f59e0b;color:#b45309;font-size:10px;font-weight:600;padding:6px;border-radius:6px;cursor:pointer;transition:all 0.2s;">
                     🔄 Auto (Inteligente)
                   </button>
-                  <button id="engine-tab-ai" type="button" style="background:transparent;border:1px solid transparent;color:#57606a;font-size:10px;font-weight:700;padding:6px;border-radius:6px;cursor:pointer;transition:all 0.2s;">
+                  <button id="engine-tab-ai" type="button" style="background:transparent;border:1px solid transparent;color:#57606a;font-size:10px;font-weight:600;padding:6px;border-radius:6px;cursor:pointer;transition:all 0.2s;">
                     🧠 Motor IA (Gemini)
                   </button>
-                  <button id="engine-tab-local" type="button" style="background:transparent;border:1px solid transparent;color:#57606a;font-size:10px;font-weight:700;padding:6px;border-radius:6px;cursor:pointer;transition:all 0.2s;">
+                  <button id="engine-tab-local" type="button" style="background:transparent;border:1px solid transparent;color:#57606a;font-size:10px;font-weight:600;padding:6px;border-radius:6px;cursor:pointer;transition:all 0.2s;">
                     ⚡ Local (CSV/Reglas)
                   </button>
                 </div>
@@ -1098,7 +1098,7 @@ Normas estrictas:
               <!-- Mini Diálogo de Configuración de API Key (Oculto por defecto) -->
               <div id="bill-api-key-box" style="display:none;background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.35);border-radius:8px;padding:10px;flex-direction:column;gap:6px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:10px;font-weight:800;color:#7c3aed;">🔑 Configuración de Google Gemini API Key</span>
+                  <span style="font-size:10px;font-weight:600;color:#7c3aed;">🔑 Configuración de Google Gemini API Key</span>
                   <button id="btn-close-key-box" type="button" style="background:none;border:none;color:#57606a;cursor:pointer;font-size:11px;">✕</button>
                 </div>
                 <div style="font-size: 10px;color:#57606a;">
@@ -1106,7 +1106,7 @@ Normas estrictas:
                 </div>
                 <div style="display:flex;gap:6px;">
                   <input type="password" id="bill-gemini-key-input" placeholder="AIzaSy..." style="flex:1;background:#ffffff;border:1px solid #cbd5e1;color:#382a21;font-size:10px;padding:5px 8px;border-radius:4px;">
-                  <button id="btn-save-bill-gemini-key" type="button" style="background:#a855f7;border:none;color:#382a21;font-size:10px;font-weight:800;padding:5px 12px;border-radius:4px;cursor:pointer;">Guardar</button>
+                  <button id="btn-save-bill-gemini-key" type="button" style="background:#a855f7;border:none;color:#382a21;font-size:10px;font-weight:600;padding:5px 12px;border-radius:4px;cursor:pointer;">Guardar</button>
                 </div>
               </div>
 
@@ -1116,13 +1116,13 @@ Normas estrictas:
                 
                 <div id="dropzone-idle-content" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
                   <span style="font-size:28px;">📄⚡</span>
-                  <span style="font-size:12px;font-weight:800;color:#c27d03;">Arrastra tu factura aquí o haz clic para subir</span>
+                  <span style="font-size:12px;font-weight:600;color:#c27d03;">Arrastra tu factura aquí o haz clic para subir</span>
                   <span style="font-size: 10px;color:#57606a;">Soporta: <b>PDF oficial</b> · <b>Fotos del móvil (JPG/PNG)</b> · <b>CSV Datadis</b> · <b>TXT</b></span>
                 </div>
 
                 <div id="dropzone-loading-content" style="display:none;flex-direction:column;align-items:center;gap:10px;padding:6px 0;">
                   <div style="width:26px;height:26px;border:3px solid rgba(168,85,247,0.3);border-top-color:#c084fc;border-radius:50%;animation:billSpin 0.8s linear infinite;"></div>
-                  <span id="dropzone-loading-msg" style="font-size:11.5px;font-weight:800;color:#7c3aed;">Analizando factura con IA de Google Gemini...</span>
+                  <span id="dropzone-loading-msg" style="font-size:11.5px;font-weight:600;color:#7c3aed;">Analizando factura con IA de Google Gemini...</span>
                   <span style="font-size: 10px;color:#57606a;">Extrayendo CUPS, potencias contratadas, consumos horarios y términos económicos...</span>
                 </div>
               </div>
@@ -1130,10 +1130,10 @@ Normas estrictas:
               <!-- Pegar texto directo opcional -->
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:10px;font-weight:700;color:#57606a;text-transform:uppercase;">O pega el texto copiado de la factura:</span>
+                  <span style="font-size:10px;font-weight:600;color:#57606a;text-transform:uppercase;">O pega el texto copiado de la factura:</span>
                   <div style="display:flex;gap:6px;">
-                    <button id="btn-parse-pasted-local" type="button" style="font-size: 10px;background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#b45309;padding:2px 8px;border-radius:4px;cursor:pointer;font-weight:700;">⚡ Analizar Local</button>
-                    <button id="btn-parse-pasted-ai" type="button" style="font-size: 10px;background:rgba(168,85,247,0.22);border:1px solid #a855f7;color:#7c3aed;padding:2px 8px;border-radius:4px;cursor:pointer;font-weight:800;">🧠 Analizar con IA</button>
+                    <button id="btn-parse-pasted-local" type="button" style="font-size: 10px;background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#b45309;padding:2px 8px;border-radius:4px;cursor:pointer;font-weight:600;">⚡ Analizar Local</button>
+                    <button id="btn-parse-pasted-ai" type="button" style="font-size: 10px;background:rgba(168,85,247,0.22);border:1px solid #a855f7;color:#7c3aed;padding:2px 8px;border-radius:4px;cursor:pointer;font-weight:600;">🧠 Analizar con IA</button>
                   </div>
                 </div>
                 <textarea id="bill-raw-textarea" rows="2" placeholder="Pega aquí el texto copiado de tu factura (Endesa, Iberdrola, Naturgy, etc.)..." style="width:100%;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#382a21;font-size: 10px;font-family:monospace;padding:8px;resize:none;box-sizing:border-box;"></textarea>
@@ -1141,17 +1141,17 @@ Normas estrictas:
 
               <!-- Formulario de Campos Auditados / Editables -->
               <div style="background:#f3f5f8;border:1px solid #dfe3e8;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-                <div style="font-size:10px;font-weight:800;color:#c27d03;text-transform:uppercase;border-bottom:1px solid #dfe3e8;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-size:10px;font-weight:600;color:#c27d03;text-transform:uppercase;border-bottom:1px solid #dfe3e8;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
                   <span>Datos Extraídos de la Factura</span>
                   <div style="display:flex;align-items:center;gap:6px;">
-                    <span id="bill-detected-source-badge" style="display:none;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#059669;font-size: 10px;font-weight:800;padding:1px 6px;border-radius:4px;">🧠 IA</span>
-                    <span id="bill-detected-company" style="color:#0284c7;font-weight:700;">Sin factura</span>
+                    <span id="bill-detected-source-badge" style="display:none;background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#059669;font-size: 10px;font-weight:600;padding:1px 6px;border-radius:4px;">🧠 IA</span>
+                    <span id="bill-detected-company" style="color:#0284c7;font-weight:600;">Sin factura</span>
                   </div>
                 </div>
 
                 <!-- Datos del Titular / Cliente detectados (vista previa editable → documentación) -->
                 <div id="bill-titular-block" style="display:none;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:6px;padding:8px 10px;">
-                  <div style="font-size: 10px;font-weight:800;color:#0284c7;text-transform:uppercase;margin-bottom:6px;">Datos del Titular / Cliente (se aplican a la documentación si están vacíos)</div>
+                  <div style="font-size: 10px;font-weight:600;color:#0284c7;text-transform:uppercase;margin-bottom:6px;">Datos del Titular / Cliente (se aplican a la documentación si están vacíos)</div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
                     <input type="text" id="bill-edit-tit-nombre" placeholder="Nombre / Razón social" style="width:100%;background:#ffffff;border:1px solid #cbd5e1;color:#382a21;font-size:10px;padding:4px 6px;border-radius:4px;box-sizing:border-box;">
                     <input type="text" id="bill-edit-tit-nif" placeholder="NIF / CIF" style="width:100%;background:#ffffff;border:1px solid #cbd5e1;color:#382a21;font-size:10px;padding:4px 6px;border-radius:4px;box-sizing:border-box;">
@@ -1168,7 +1168,7 @@ Normas estrictas:
                 <div id="bill-ai-diag-card" style="display:none;background:#f3f5f8;border:1px solid rgba(168,85,247,0.35);border-radius:6px;padding:8px 10px;gap:6px;align-items:flex-start;">
                   <span style="font-size:14px;">💡</span>
                   <div style="display:flex;flex-direction:column;gap:2px;">
-                    <span style="font-size: 10px;font-weight:800;color:#7c3aed;text-transform:uppercase;">Diagnóstico Inteligente:</span>
+                    <span style="font-size: 10px;font-weight:600;color:#7c3aed;text-transform:uppercase;">Diagnóstico Inteligente:</span>
                     <span id="bill-ai-diag-text" style="font-size: 10px;color:#382a21;line-height:1.35;">-</span>
                   </div>
                 </div>
@@ -1178,18 +1178,18 @@ Normas estrictas:
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                     <div style="display:flex;align-items:center;gap:6px;">
                       <span style="font-size:12px;">📊</span>
-                      <span style="font-size:10px;font-weight:800;color:#382a21;">Consumo Anual Acumulado:</span>
-                      <span id="bill-annual-source-pill" style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:4px;background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.45);color:#0284c7;">--</span>
+                      <span style="font-size:10px;font-weight:600;color:#382a21;">Consumo Anual Acumulado:</span>
+                      <span id="bill-annual-source-pill" style="font-size:9px;font-weight:600;padding:1px 6px;border-radius:4px;background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.45);color:#0284c7;">--</span>
                     </div>
-                    <span id="bill-ai-history-kwh" style="font-size:12px;font-weight:900;color:#0284c7;">0 kWh/año</span>
+                    <span id="bill-ai-history-kwh" style="font-size:12px;font-weight:600;color:#0284c7;">0 kWh/año</span>
                   </div>
                   <div id="bill-annual-formula-text" style="font-size:9.5px;color:#382a21;line-height:1.35;">--</div>
                   <div id="bill-annual-discrepancy-alert" style="display:none;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);border-radius:5px;padding:5px 8px;font-size:9.5px;color:#b45309;line-height:1.35;"></div>
                   <div id="bill-annual-mode-switch" style="display:none;flex-wrap:wrap;gap:4px;"></div>
                   <div id="bill-monthly-bars-wrap" style="display:none;flex-direction:column;gap:4px;border-top:1px dashed #cbd5e1;padding-top:6px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#57606a;font-weight:700;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#57606a;font-weight:600;">
                       <span>MESES EXTRAÍDOS DEL GRÁFICO (EDITABLES EN kWh):</span>
-                      <span id="bill-monthly-bars-sum" style="color:#0284c7;font-weight:800;">0 kWh</span>
+                      <span id="bill-monthly-bars-sum" style="color:#0284c7;font-weight:600;">0 kWh</span>
                     </div>
                     <div id="bill-monthly-bars-strip" style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:4px;"></div>
                   </div>
@@ -1209,11 +1209,11 @@ Normas estrictas:
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <div>
                     <label style="font-size: 10px;color:#57606a;display:block;margin-bottom:2px;">Importe Factura (€):</label>
-                    <input type="number" id="bill-edit-total" value="125.00" step="1" style="width:100%;background:#ffffff;border:1px solid rgba(245,158,11,0.5);color:#c27d03;font-weight:800;font-size:11px;padding:4px 6px;border-radius:4px;box-sizing:border-box;">
+                    <input type="number" id="bill-edit-total" value="125.00" step="1" style="width:100%;background:#ffffff;border:1px solid rgba(245,158,11,0.5);color:#c27d03;font-weight:600;font-size:11px;padding:4px 6px;border-radius:4px;box-sizing:border-box;">
                   </div>
                   <div>
                     <label style="font-size: 10px;color:#57606a;display:block;margin-bottom:2px;">Consumo Facturado (kWh):</label>
-                    <input type="number" id="bill-edit-kwh" value="450" step="10" style="width:100%;background:#ffffff;border:1px solid rgba(14,165,233,0.5);color:#0284c7;font-weight:800;font-size:11px;padding:4px 6px;border-radius:4px;box-sizing:border-box;">
+                    <input type="number" id="bill-edit-kwh" value="450" step="10" style="width:100%;background:#ffffff;border:1px solid rgba(14,165,233,0.5);color:#0284c7;font-weight:600;font-size:11px;padding:4px 6px;border-radius:4px;box-sizing:border-box;">
                   </div>
                 </div>
 
@@ -1239,7 +1239,7 @@ Normas estrictas:
                   </div>
                 </div>
 
-                <button id="btn-recalculate-bill" style="background:rgba(245,158,11,0.2);border:1px solid #f59e0b;color:#b45309;font-size:10px;font-weight:800;padding:6px;border-radius:5px;cursor:pointer;margin-top:2px;">
+                <button id="btn-recalculate-bill" style="background:rgba(245,158,11,0.2);border:1px solid #f59e0b;color:#b45309;font-size:10px;font-weight:600;padding:6px;border-radius:5px;cursor:pointer;margin-top:2px;">
                   🔄 Actualizar Comparativa de Ahorro
                 </button>
               </div>
@@ -1252,13 +1252,13 @@ Normas estrictas:
               <!-- Tarjeta de Resumen de Impacto -->
               <div style="background:#f3f5f8;border:1px solid rgba(16,185,129,0.35);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;">
                 <div>
-                  <div style="font-size: 10px;color:#57606a;font-weight:700;text-transform:uppercase;">Ahorro Anual Estimado</div>
-                  <div id="bill-resumen-ahorro-anual" style="font-size:22px;font-weight:900;color:#059669;">0 € / año</div>
-                  <div id="bill-resumen-ahorro-mes" style="font-size:11px;color:#059669;font-weight:700;">0 € / mes de reducción</div>
+                  <div style="font-size: 10px;color:#57606a;font-weight:600;text-transform:uppercase;">Ahorro Anual Estimado</div>
+                  <div id="bill-resumen-ahorro-anual" style="font-size:22px;font-weight:600;color:#059669;">0 € / año</div>
+                  <div id="bill-resumen-ahorro-mes" style="font-size:11px;color:#059669;font-weight:600;">0 € / mes de reducción</div>
                 </div>
                 <div style="text-align:right;">
-                  <div style="font-size: 10px;color:#57606a;font-weight:700;text-transform:uppercase;">Reducción en Factura</div>
-                  <div id="bill-resumen-pct-ahorro" style="font-size:24px;font-weight:900;color:#b45309;">-0%</div>
+                  <div style="font-size: 10px;color:#57606a;font-weight:600;text-transform:uppercase;">Reducción en Factura</div>
+                  <div id="bill-resumen-pct-ahorro" style="font-size:24px;font-weight:600;color:#b45309;">-0%</div>
                   <div id="bill-resumen-autarquia" style="font-size:10px;color:#382a21;font-weight:600;">Autarquía: 0%</div>
                 </div>
               </div>
@@ -1266,8 +1266,8 @@ Normas estrictas:
               <!-- Gráfico SVG Comparativo: Factura Actual vs Con Solar -->
               <div style="background:#f3f5f8;border:1px solid #dfe3e8;border-radius:8px;padding:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                  <span style="font-size:10px;font-weight:800;color:#382a21;text-transform:uppercase;">Comparativa Mensual (€/mes)</span>
-                  <span style="font-size: 10px;color:#059669;font-weight:700;">Antes vs Después</span>
+                  <span style="font-size:10px;font-weight:600;color:#382a21;text-transform:uppercase;">Comparativa Mensual (€/mes)</span>
+                  <span style="font-size: 10px;color:#059669;font-weight:600;">Antes vs Después</span>
                 </div>
                 <div id="bill-comparison-chart-wrap" style="height:140px;width:100%;position:relative;">
                   <!-- SVG Inyectado dinámicamente -->
@@ -1287,13 +1287,13 @@ Normas estrictas:
                   <tbody>
                     <tr style="border-bottom:1px solid #dfe3e8;">
                       <td style="padding:4px;">Gasto Mensual Medio</td>
-                      <td id="table-val-gasto-sin" style="text-align:right;padding:4px;font-weight:700;">125 €</td>
-                      <td id="table-val-gasto-con" style="text-align:right;padding:4px;font-weight:700;color:#059669;">35 €</td>
+                      <td id="table-val-gasto-sin" style="text-align:right;padding:4px;font-weight:600;">125 €</td>
+                      <td id="table-val-gasto-con" style="text-align:right;padding:4px;font-weight:600;color:#059669;">35 €</td>
                     </tr>
                     <tr style="border-bottom:1px solid #dfe3e8;">
                       <td style="padding:4px;">Gasto Anual Acumulado</td>
-                      <td id="table-val-anual-sin" style="text-align:right;padding:4px;font-weight:700;">1.500 €</td>
-                      <td id="table-val-anual-con" style="text-align:right;padding:4px;font-weight:700;color:#059669;">420 €</td>
+                      <td id="table-val-anual-sin" style="text-align:right;padding:4px;font-weight:600;">1.500 €</td>
+                      <td id="table-val-anual-con" style="text-align:right;padding:4px;font-weight:600;color:#059669;">420 €</td>
                     </tr>
                     <tr style="border-bottom:1px solid #dfe3e8;">
                       <td style="padding:4px;">
@@ -1306,7 +1306,7 @@ Normas estrictas:
                     <tr>
                       <td style="padding:4px;">Balance Neto (con cuota fin.)</td>
                       <td style="text-align:right;padding:4px;color:#57606a;">-</td>
-                      <td id="table-val-balance-fin" style="text-align:right;padding:4px;font-weight:800;color:#b45309;">+38 €/mes</td>
+                      <td id="table-val-balance-fin" style="text-align:right;padding:4px;font-weight:600;color:#b45309;">+38 €/mes</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1322,10 +1322,10 @@ Normas estrictas:
               Los datos auditados se aplican automáticamente al modelo financiero y a la propuesta PDF.
             </div>
             <div style="display:flex;gap:10px;">
-              <button id="btn-cancel-bill-modal" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.85);color:#382a21;font-size:11px;font-weight:700;padding:8px 16px;border-radius:6px;cursor:pointer;">
+              <button id="btn-cancel-bill-modal" style="background:#ebedf0;border:1px solid rgba(255,255,255,0.85);color:#382a21;font-size:11px;font-weight:600;padding:8px 16px;border-radius:6px;cursor:pointer;">
                 Cerrar
               </button>
-              <button id="btn-apply-bill-data" style="background:linear-gradient(135deg,#e8a204,#d63d1b);border:none;color:#ffffff;font-size:11px;font-weight:800;padding:8px 20px;border-radius:6px;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,0.35);">
+              <button id="btn-apply-bill-data" style="background:linear-gradient(135deg,#e8a204,#d63d1b);border:none;color:#ffffff;font-size:11px;font-weight:600;padding:8px 20px;border-radius:6px;cursor:pointer;box-shadow:0 0 12px rgba(16,185,129,0.35);">
                 ✓ Aplicar Datos Reales al Presupuesto
               </button>
             </div>
@@ -1451,7 +1451,7 @@ Normas estrictas:
           btn.type = 'button';
           btn.textContent = opt.label;
           const isActive = (trace.mode === opt.id);
-          btn.style.cssText = 'font-size:9px;font-weight:800;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid ' +
+          btn.style.cssText = 'font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;cursor:pointer;border:1px solid ' +
             (isActive ? '#38bdf8' : 'rgba(255,255,255,0.2)') + ';background:' +
             (isActive ? 'rgba(56,189,248,0.25)' : 'rgba(0,0,0,0.35)') + ';color:' +
             (isActive ? '#e0f2fe' : '#cbd5e1') + ';';
@@ -1506,13 +1506,13 @@ Normas estrictas:
           cell.style.cssText = 'display:flex;flex-direction:column;gap:2px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:4px;padding:3px 4px;';
           const lbl = document.createElement('span');
           lbl.textContent = (labels[idx] && String(labels[idx]).trim()) ? String(labels[idx]).trim() : (MONTH_LABELS_ES[idx] || ('M' + (idx + 1)));
-          lbl.style.cssText = 'font-size:8px;color:#94a3b8;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+          lbl.style.cssText = 'font-size:8px;color:#94a3b8;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
           const inp = document.createElement('input');
           inp.type = 'number';
           inp.min = '0';
           inp.step = '1';
           inp.value = Math.round(parseFloat(val) || 0);
-          inp.style.cssText = 'width:100%;box-sizing:border-box;background:transparent;border:none;border-top:1px solid rgba(255,255,255,0.08);color:#38bdf8;font-size:9.5px;font-weight:800;text-align:center;padding:2px 0;outline:none;';
+          inp.style.cssText = 'width:100%;box-sizing:border-box;background:transparent;border:none;border-top:1px solid rgba(255,255,255,0.08);color:#38bdf8;font-size:9.5px;font-weight:600;text-align:center;padding:2px 0;outline:none;';
 
           const _applyMonthInputChange = (fullRefresh) => {
             const newVal = Math.max(0, parseFloat(inp.value) || 0);
@@ -1552,7 +1552,7 @@ Normas estrictas:
         const seedBtn = document.createElement('button');
         seedBtn.type = 'button';
         seedBtn.textContent = '📅 Introducir consumos mensuales (Ene–Dic)';
-        seedBtn.style.cssText = 'width:100%;font-size:10px;font-weight:800;padding:6px 10px;border-radius:5px;cursor:pointer;border:1px dashed rgba(56,189,248,0.5);background:rgba(14,165,233,0.12);color:#7dd3fc;';
+        seedBtn.style.cssText = 'width:100%;font-size:10px;font-weight:600;padding:6px 10px;border-radius:5px;cursor:pointer;border:1px dashed rgba(56,189,248,0.5);background:rgba(14,165,233,0.12);color:#7dd3fc;';
         seedBtn.onclick = () => {
           const baseAnnual = (trace && trace.annualKWh > 0) ? trace.annualKWh : 4500;
           const seeded = _resolveMonthlyCalendarConsumption(null, baseAnnual);

@@ -111,7 +111,7 @@
       box.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;color:#64748b;">
           <span>⚡ Mercado REE: no disponible ahora</span>
-          <button type="button" onclick="window.RAReeLivePrices.refresh(true)" style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;border-radius:4px;padding:2px 6px;font-size:9px;font-weight:700;cursor:pointer;">Reintentar</button>
+          <button type="button" onclick="window.RAReeLivePrices.refresh(true)" style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;border-radius:4px;padding:2px 6px;font-size:9px;font-weight:600;cursor:pointer;">Reintentar</button>
         </div>`;
       return;
     }
@@ -136,24 +136,24 @@
 
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-        <span style="font-size:9px;font-weight:800;color:#0369a1;text-transform:uppercase;">⚡ Mercado Hoy · REE (${data.date})</span>
+        <span style="font-size:9px;font-weight:600;color:#0369a1;text-transform:uppercase;">⚡ Mercado Hoy · REE (${data.date})</span>
         <div style="display:flex;align-items:center;gap:4px;">
-          <button type="button" onclick="window.RAReeLivePrices.openRetailersModal()" title="Ver estudio de precios medios de comercializadoras en España" style="background:#fef3c7;border:1px solid #fcd34d;color:#b45309;border-radius:4px;padding:1px 6px;font-size:8.5px;font-weight:800;cursor:pointer;">🏢 Media ES</button>
-          <button type="button" onclick="window.RAReeLivePrices.open24hModal()" title="Ver curva horaria de precios últimas 24h" style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;border-radius:4px;padding:1px 6px;font-size:8.5px;font-weight:800;cursor:pointer;">📊 24h</button>
-          <button type="button" onclick="window.RAReeLivePrices.refresh(true)" title="Actualizar precios REE" style="background:#e2e8f0;border:none;color:#334155;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700;cursor:pointer;">↻</button>
+          <button type="button" onclick="window.RAReeLivePrices.openRetailersModal()" title="Ver estudio de precios medios de comercializadoras en España" style="background:#fef3c7;border:1px solid #fcd34d;color:#b45309;border-radius:4px;padding:1px 6px;font-size:8.5px;font-weight:600;cursor:pointer;">🏢 Media ES</button>
+          <button type="button" onclick="window.RAReeLivePrices.open24hModal()" title="Ver curva horaria de precios últimas 24h" style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;border-radius:4px;padding:1px 6px;font-size:8.5px;font-weight:600;cursor:pointer;">📊 24h</button>
+          <button type="button" onclick="window.RAReeLivePrices.refresh(true)" title="Actualizar precios REE" style="background:#e2e8f0;border:none;color:#334155;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:600;cursor:pointer;">↻</button>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
         <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:5px;padding:5px 6px;">
-          <div style="font-size:8px;color:#64748b;font-weight:700;text-transform:uppercase;">Compra PVPC</div>
-          <div style="font-size:11px;font-weight:900;color:#b45309;margin-top:1px;">${pvpcStr}</div>
+          <div style="font-size:8px;color:#64748b;font-weight:600;text-transform:uppercase;">Compra PVPC</div>
+          <div style="font-size:11px;font-weight:600;color:#b45309;margin-top:1px;">${pvpcStr}</div>
         </div>
         <div style="background:#ffffff;border:1px solid #bbf7d0;border-radius:5px;padding:5px 6px;display:flex;align-items:center;justify-content:space-between;gap:4px;">
           <div>
-            <div style="font-size:8px;color:#047857;font-weight:700;text-transform:uppercase;">Excedente Spot</div>
-            <div style="font-size:11px;font-weight:900;color:#059669;margin-top:1px;">${spotStr}</div>
+            <div style="font-size:8px;color:#047857;font-weight:600;text-transform:uppercase;">Excedente Spot</div>
+            <div style="font-size:11px;font-weight:600;color:#059669;margin-top:1px;">${spotStr}</div>
           </div>
-          ${data.spotEurKwh != null ? `<button type="button" onclick="window.RAReeLivePrices.applySpotPrice()" style="background:${isApplied ? '#059669' : '#ecfdf5'};border:1px solid #10b981;color:${isApplied ? '#fff' : '#047857'};border-radius:4px;padding:2px 6px;font-size:8.5px;font-weight:800;cursor:pointer;">${isApplied ? '✓' : 'Aplicar'}</button>` : ''}
+          ${data.spotEurKwh != null ? `<button type="button" onclick="window.RAReeLivePrices.applySpotPrice()" style="background:${isApplied ? '#059669' : '#ecfdf5'};border:1px solid #10b981;color:${isApplied ? '#fff' : '#047857'};border-radius:4px;padding:2px 6px;font-size:8.5px;font-weight:600;cursor:pointer;">${isApplied ? '✓' : 'Aplicar'}</button>` : ''}
         </div>
       </div>`;
   }
@@ -249,18 +249,18 @@
       <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;max-width:680px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(15,23,42,0.28);font-family:Inter,system-ui,sans-serif;position:relative;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">
           <div>
-            <div style="font-size:13px;font-weight:900;color:#0f172a;">⚡ Precios de la Energía · Últimas 24h (REE)</div>
+            <div style="font-size:13px;font-weight:600;color:#0f172a;">⚡ Precios de la Energía · Últimas 24h (REE)</div>
             <div style="font-size:10.5px;color:#64748b;">Fecha: ${data.date} · Compra PVPC vs. Excedente Spot horario (€/kWh)</div>
           </div>
-          <button type="button" onclick="document.getElementById('ra-ree-24h-modal').remove()" style="background:#f1f5f9;border:none;border-radius:6px;width:28px;height:28px;font-size:14px;font-weight:800;color:#475569;cursor:pointer;">✕</button>
+          <button type="button" onclick="document.getElementById('ra-ree-24h-modal').remove()" style="background:#f1f5f9;border:none;border-radius:6px;width:28px;height:28px;font-size:14px;font-weight:600;color:#475569;cursor:pointer;">✕</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
           <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:7px 10px;">
-            <div style="font-size:9px;font-weight:800;color:#b45309;text-transform:uppercase;">🟨 Compra PVPC (€/kWh)</div>
+            <div style="font-size:9px;font-weight:600;color:#b45309;text-transform:uppercase;">🟨 Compra PVPC (€/kWh)</div>
             <div style="font-size:11px;color:#78350f;margin-top:2px;">Mín: <b>${minPvpc} €</b> · Medio: <b>${data.pvpcEurKwh != null ? data.pvpcEurKwh.toFixed(3).replace('.', ',') : 'N/D'} €</b> · Máx: <b>${maxPvpc} €</b></div>
           </div>
           <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:7px 10px;">
-            <div style="font-size:9px;font-weight:800;color:#047857;text-transform:uppercase;">🟩 Excedente Spot (€/kWh)</div>
+            <div style="font-size:9px;font-weight:600;color:#047857;text-transform:uppercase;">🟩 Excedente Spot (€/kWh)</div>
             <div style="font-size:11px;color:#064e3b;margin-top:2px;">Mín: <b>${minSpot} €</b> · Medio: <b>${data.spotEurKwh != null ? data.spotEurKwh.toFixed(3).replace('.', ',') : 'N/D'} €</b> · Máx: <b>${maxSpot} €</b></div>
           </div>
         </div>
@@ -292,7 +292,7 @@
         const hNext = String((Number(h) + 1) % 24).padStart(2, '0');
         const pv = Number(col.getAttribute('data-pv')).toFixed(3).replace('.', ',');
         const sp = Number(col.getAttribute('data-sp')).toFixed(3).replace('.', ',');
-        tip.innerHTML = `<div style="font-weight:800;color:#0284c7;margin-bottom:2px;">🕒 ${h}:00 – ${hNext}:00</div>` +
+        tip.innerHTML = `<div style="font-weight:600;color:#0284c7;margin-bottom:2px;">🕒 ${h}:00 – ${hNext}:00</div>` +
           `<div>🟨 Compra PVPC: <b style="color:#b45309;">${pv} €/kWh</b></div>` +
           `<div>🟩 Excedente Spot: <b style="color:#059669;">${sp} €/kWh</b></div>`;
         tip.style.display = 'block';
@@ -343,12 +343,12 @@
 
     const rowsHtml = SPAIN_RETAILERS_BENCHMARK.map(r => `
       <tr style="border-bottom:1px solid #e2e8f0;">
-        <td style="padding:6px 8px;font-weight:800;color:#0f172a;">${r.name}</td>
+        <td style="padding:6px 8px;font-weight:600;color:#0f172a;">${r.name}</td>
         <td style="padding:6px 8px;color:#475569;">${r.plan}</td>
-        <td style="padding:6px 8px;text-align:right;font-weight:900;color:#059669;">${r.price.toFixed(3).replace('.', ',')} €/kWh</td>
+        <td style="padding:6px 8px;text-align:right;font-weight:600;color:#059669;">${r.price.toFixed(3).replace('.', ',')} €/kWh</td>
         <td style="padding:6px 8px;color:#64748b;font-size:9.5px;">${r.note}</td>
         <td style="padding:6px 8px;text-align:right;">
-          <button type="button" onclick="window.RAReeLivePrices.applyCustomSurplusPrice(${r.price}, '${r.name}');document.getElementById('ra-ree-retailers-modal').remove();" style="background:#ecfdf5;border:1px solid #10b981;color:#047857;border-radius:4px;padding:2px 7px;font-size:9px;font-weight:800;cursor:pointer;">Usar</button>
+          <button type="button" onclick="window.RAReeLivePrices.applyCustomSurplusPrice(${r.price}, '${r.name}');document.getElementById('ra-ree-retailers-modal').remove();" style="background:#ecfdf5;border:1px solid #10b981;color:#047857;border-radius:4px;padding:2px 7px;font-size:9px;font-weight:600;cursor:pointer;">Usar</button>
         </td>
       </tr>`).join('');
 
@@ -360,17 +360,17 @@
       <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;max-width:660px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(15,23,42,0.28);font-family:Inter,system-ui,sans-serif;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">
           <div>
-            <div style="font-size:13px;font-weight:900;color:#0f172a;">🏢 Estudio Comercializadoras España · Compensación Excedentes</div>
+            <div style="font-size:13px;font-weight:600;color:#0f172a;">🏢 Estudio Comercializadoras España · Compensación Excedentes</div>
             <div style="font-size:10.5px;color:#64748b;">Referencia mercado libre 2026 (RD 244/2019 · topado al término de energía mensual)</div>
           </div>
-          <button type="button" onclick="document.getElementById('ra-ree-retailers-modal').remove()" style="background:#f1f5f9;border:none;border-radius:6px;width:28px;height:28px;font-size:14px;font-weight:800;color:#475569;cursor:pointer;">✕</button>
+          <button type="button" onclick="document.getElementById('ra-ree-retailers-modal').remove()" style="background:#f1f5f9;border:none;border-radius:6px;width:28px;height:28px;font-size:14px;font-weight:600;color:#475569;cursor:pointer;">✕</button>
         </div>
         <div style="background:#ecfdf5;border:1px solid #86efac;border-radius:8px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div>
-            <div style="font-size:9px;font-weight:800;color:#047857;text-transform:uppercase;">Media Nacional Comercializadoras</div>
-            <div style="font-size:16px;font-weight:900;color:#065f46;">${avgStr} €/kWh</div>
+            <div style="font-size:9px;font-weight:600;color:#047857;text-transform:uppercase;">Media Nacional Comercializadoras</div>
+            <div style="font-size:16px;font-weight:600;color:#065f46;">${avgStr} €/kWh</div>
           </div>
-          <button type="button" onclick="window.RAReeLivePrices.applyCustomSurplusPrice(${avg.toFixed(4)}, 'Media España');document.getElementById('ra-ree-retailers-modal').remove();" style="background:#059669;border:none;color:#fff;border-radius:6px;padding:6px 12px;font-size:10.5px;font-weight:800;cursor:pointer;">✓ Aplicar Media (${avgStr} €/kWh)</button>
+          <button type="button" onclick="window.RAReeLivePrices.applyCustomSurplusPrice(${avg.toFixed(4)}, 'Media España');document.getElementById('ra-ree-retailers-modal').remove();" style="background:#059669;border:none;color:#fff;border-radius:6px;padding:6px 12px;font-size:10.5px;font-weight:600;cursor:pointer;">✓ Aplicar Media (${avgStr} €/kWh)</button>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
           <thead>

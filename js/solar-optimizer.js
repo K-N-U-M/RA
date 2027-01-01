@@ -1008,9 +1008,9 @@
 
       const _renderWinnerCard = (item, idx, badgeTxt, accent, softBg, borderCol, titleCol, mainVal, mainUnit, btnTxt, btnPrimary) => `
         <div style="background:${softBg};border:${btnPrimary ? '2px' : '1px'} solid ${borderCol};border-radius:10px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 3px 10px rgba(15,23,42,0.06);">
-          <div style="position:absolute;top:-9px;right:10px;background:${accent};color:#ffffff;font-size:9.5px;font-weight:900;padding:2px 8px;border-radius:10px;letter-spacing:0.3px;">${badgeTxt}</div>
+          <div style="position:absolute;top:-9px;right:10px;background:${accent};color:#ffffff;font-size:9.5px;font-weight:600;padding:2px 8px;border-radius:10px;letter-spacing:0.3px;">${badgeTxt}</div>
           <div>
-            <div style="font-size:11px;font-weight:800;color:${titleCol};margin-top:4px;line-height:1.25;">${item.title}</div>
+            <div style="font-size:11px;font-weight:600;color:${titleCol};margin-top:4px;line-height:1.25;">${item.title}</div>
             <div style="font-size:9.5px;color:#475569;margin:2px 0 6px 0;">
               ${item.orientLabel} · Paso: <b>${item.rowPitchM > 0 ? item.rowPitchM + ' m' : 'Coplanar'}</b>
             </div>
@@ -1018,8 +1018,8 @@
               ${item.sketchSvg || '<div style="height:82px;display:flex;align-items:center;justify-content:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;font-size:9.5px;color:#64748b;">Sin croquis disponible</div>'}
             </div>
             <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:2px;">
-              <span style="font-size:${btnPrimary ? '21px' : '18px'};font-weight:900;color:#0f172a;font-family:'JetBrains Mono',monospace;">${mainVal}</span>
-              <span style="font-size:10px;color:${titleCol};font-weight:800;">${mainUnit}</span>
+              <span style="font-size:${btnPrimary ? '21px' : '18px'};font-weight:600;color:#0f172a;font-family:'JetBrains Mono',monospace;">${mainVal}</span>
+              <span style="font-size:10px;color:${titleCol};font-weight:600;">${mainUnit}</span>
             </div>
             <div style="font-size:9.5px;color:#1e293b;line-height:1.35;">
               <b>${item.modules} placas</b> · <b style="color:#b45309;">${item.kwp} kWp</b> · ${item.kwhYear.toLocaleString('es-ES')} kWh/a<br>
@@ -1029,7 +1029,7 @@
               Ratio: <b>${item.eurPerKwhYear.toFixed(2).replace('.', ',')} €/kWh·año</b> · ~${item.estCostEur.toLocaleString('es-ES')} €
             </div>
           </div>
-          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx >= 0 ? idx : 0})" style="margin-top:8px;background:${btnPrimary ? accent : '#ffffff'};color:${btnPrimary ? '#ffffff' : titleCol};border:1px solid ${borderCol};border-radius:6px;padding:6px;font-size:10px;font-weight:900;cursor:pointer;width:100%;">
+          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx >= 0 ? idx : 0})" style="margin-top:8px;background:${btnPrimary ? accent : '#ffffff'};color:${btnPrimary ? '#ffffff' : titleCol};border:1px solid ${borderCol};border-radius:6px;padding:6px;font-size:10px;font-weight:600;cursor:pointer;width:100%;">
             ${btnTxt}
           </button>
         </div>`;
@@ -1042,39 +1042,39 @@
             <div style="display:flex;align-items:center;gap:10px;">
               <div style="width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg, #0284c7, #0369a1);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;">🏆</div>
               <div>
-                <div style="font-size:13.5px;font-weight:900;color:#0f172a;letter-spacing:0.2px;">COMPARATIVA DE INGENIERÍA · 3 ALTERNATIVAS ÓPTIMAS</div>
+                <div style="font-size:13.5px;font-weight:600;color:#0f172a;letter-spacing:0.2px;">COMPARATIVA DE INGENIERÍA · 3 ALTERNATIVAS ÓPTIMAS</div>
                 <div style="font-size:10px;color:#475569;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
                   <span>Faldón: <b style="color:#0284c7;">${benchmark.polyName}</b> (${benchmark.faldonAreaM2} m²)</span>
-                  <span style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:700;">Margen: ${sbTxt} · ${wkTxt}</span>
-                  <span style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:700;">${benchmark.candidateModulesCount} tamaños de placa · ${benchmark.allScenarios.length} casos</span>
+                  <span style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:600;">Margen: ${sbTxt} · ${wkTxt}</span>
+                  <span style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:600;">${benchmark.candidateModulesCount} tamaños de placa · ${benchmark.allScenarios.length} casos</span>
                 </div>
               </div>
             </div>
-            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;">✕</button>
+            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;">✕</button>
           </div>
 
           <!-- Barra rápida + Asistente de 4 preguntas -->
           <div style="padding:8px 16px;border-bottom:1px solid #cbd5e1;background:#f1f5f9;display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'all', null, null)" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:800;cursor:pointer;border:1px solid ${!isCustomMode ? '#0284c7' : '#cbd5e1'};background:${!isCustomMode ? '#0284c7' : '#ffffff'};color:${!isCustomMode ? '#ffffff' : '#334155'};">
+                <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'all', null, null)" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:600;cursor:pointer;border:1px solid ${!isCustomMode ? '#0284c7' : '#cbd5e1'};background:${!isCustomMode ? '#0284c7' : '#ffffff'};color:${!isCustomMode ? '#ffffff' : '#334155'};">
                   Barrido completo
                 </button>
                 ${benchmark.userTilt > 0 ? `
-                <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'custom_tilt', null, null)" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:800;cursor:pointer;border:1px solid ${isCustomMode ? '#059669' : '#cbd5e1'};background:${isCustomMode ? '#059669' : '#ffffff'};color:${isCustomMode ? '#ffffff' : '#334155'};">
+                <button type="button" onclick="RASolarOptimizer.setFilterAndRefresh(${pIdx}, 'custom_tilt', null, null)" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:600;cursor:pointer;border:1px solid ${isCustomMode ? '#059669' : '#cbd5e1'};background:${isCustomMode ? '#059669' : '#ffffff'};color:${isCustomMode ? '#ffffff' : '#334155'};">
                   🎯 Solo mi ángulo (${benchmark.userTilt}°)
                 </button>` : ''}
-                <button type="button" onclick="RASolarOptimizer.updateWizardField(${pIdx}, 'wizardOpen', ${!isWizardOpen})" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:800;cursor:pointer;border:1px solid #6366f1;background:${isWizardOpen ? '#4f46e5' : '#eef2ff'};color:${isWizardOpen ? '#ffffff' : '#4338ca'};">
+                <button type="button" onclick="RASolarOptimizer.updateWizardField(${pIdx}, 'wizardOpen', ${!isWizardOpen})" style="padding:4px 9px;border-radius:6px;font-size:9.5px;font-weight:600;cursor:pointer;border:1px solid #6366f1;background:${isWizardOpen ? '#4f46e5' : '#eef2ff'};color:${isWizardOpen ? '#ffffff' : '#4338ca'};">
                   ⚙️ Ajustar criterios del estudio (4 preguntas)
                 </button>
               </div>
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <label style="display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:#334155;cursor:pointer;">
+                <label style="display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:600;color:#334155;cursor:pointer;">
                   <input type="checkbox" ${benchmark.lockAzimuth ? 'checked' : ''} onchange="RASolarOptimizer.setFilterAndRefresh(${pIdx}, null, null, this.checked)" style="accent-color:#0284c7;">
                   <span>🧭 Fijar acimut (${benchmark.userAz}°)</span>
                 </label>
                 ${benchmark.isFlatRoof && !isCustomMode ? `
-                <label style="display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:#334155;cursor:pointer;">
+                <label style="display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:600;color:#334155;cursor:pointer;">
                   <input type="checkbox" ${benchmark.excludeCoplanar ? 'checked' : ''} onchange="RASolarOptimizer.setFilterAndRefresh(${pIdx}, null, this.checked, null)" style="accent-color:#059669;">
                   <span>Excluir Coplanar 0°</span>
                 </label>` : ''}
@@ -1084,7 +1084,7 @@
             <!-- Panel colapsable de 4 preguntas -->
             <div id="ra-opt-wizard-body" style="display:${isWizardOpen ? 'grid' : 'none'};grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;">
               <div>
-                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">1. Objetivo prioritario</div>
+                <div style="font-size:9px;font-weight:600;color:#475569;text-transform:uppercase;margin-bottom:4px;">1. Objetivo prioritario</div>
                 <select onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'goal', this.value)" style="width:100%;font-size:10px;padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">
                   <option value="energy" ${benchmark.goal === 'energy' ? 'selected' : ''}>Máxima energía anual (kWh/año)</option>
                   <option value="power" ${benchmark.goal === 'power' ? 'selected' : ''}>Máxima potencia instalada (kWp)</option>
@@ -1092,7 +1092,7 @@
                 </select>
               </div>
               <div>
-                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">2. Estructuras permitidas</div>
+                <div style="font-size:9px;font-weight:600;color:#475569;text-transform:uppercase;margin-bottom:4px;">2. Estructuras permitidas</div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:9.5px;color:#1e293b;">
                   <label><input type="checkbox" ${stFlags.coplanar ? 'checked' : ''} onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'struct:coplanar', this.checked)"> Coplanar</label>
                   <label><input type="checkbox" ${stFlags.ballast ? 'checked' : ''} onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'struct:ballast', this.checked)"> Lastre</label>
@@ -1102,7 +1102,7 @@
                 </div>
               </div>
               <div>
-                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">3. Tamaños de placa</div>
+                <div style="font-size:9px;font-weight:600;color:#475569;text-transform:uppercase;margin-bottom:4px;">3. Tamaños de placa</div>
                 <select onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'modulesMode', this.value)" style="width:100%;font-size:10px;padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">
                   <option value="current" ${benchmark.modulesMode === 'current' ? 'selected' : ''}>Solo placa actual del faldón</option>
                   <option value="top_catalog" ${benchmark.modulesMode === 'top_catalog' ? 'selected' : ''}>3 tamaños clave del catálogo (rápido)</option>
@@ -1110,7 +1110,7 @@
                 </select>
               </div>
               <div>
-                <div style="font-size:9px;font-weight:900;color:#475569;text-transform:uppercase;margin-bottom:4px;">4. Inclinación máx. (viento / estética)</div>
+                <div style="font-size:9px;font-weight:600;color:#475569;text-transform:uppercase;margin-bottom:4px;">4. Inclinación máx. (viento / estética)</div>
                 <select onchange="RASolarOptimizer.updateWizardField(${pIdx}, 'maxTilt', Number(this.value))" style="width:100%;font-size:10px;padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">
                   <option value="15" ${benchmark.maxTilt === 15 ? 'selected' : ''}>Hasta 15° (perfil bajo / mucho viento)</option>
                   <option value="20" ${benchmark.maxTilt === 20 ? 'selected' : ''}>Hasta 20° (equilibrado)</option>
@@ -1134,7 +1134,7 @@
 
             <!-- MATRIZ DETALLADA DE ESCENARIOS EVALUADOS -->
             <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
-              <div style="padding:7px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:10px;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <div style="padding:7px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:10px;font-weight:600;color:#0f172a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
                 <span>MATRIZ COMPLETA DE COMBINACIONES (${benchmark.allScenarios.length} CASOS)</span>
                 <span style="color:#475569;font-weight:600;">Pre-estudio orientativo · Valida sombras 3D en el Paso 3</span>
               </div>
@@ -1159,21 +1159,21 @@
                       const isBestEcon = (s === bEc);
                       return `
                       <tr style="border-bottom:1px solid #e2e8f0;background:${idx === 0 ? 'rgba(16,185,129,0.12)' : (idx % 2 === 0 ? '#ffffff' : '#f8fafc')};">
-                        <td style="padding:5px 7px;color:${idx === 0 ? '#047857' : '#475569'};font-weight:800;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
+                        <td style="padding:5px 7px;color:${idx === 0 ? '#047857' : '#475569'};font-weight:600;">${idx === 0 ? '🥇 1' : (idx === 1 ? '🥈 2' : (idx === 2 ? '🥉 3' : (idx + 1)))}</td>
                         <td style="padding:5px 7px;font-weight:${idx === 0 ? '800' : '600'};color:${idx === 0 ? '#065f46' : '#0f172a'};">${s.title}</td>
                         <td style="padding:5px 7px;color:#475569;" title="${s.moduleLabel}">${s.moduleWp}W ${s.moduleSizeLabel ? ('· ' + s.moduleSizeLabel) : ''}</td>
                         <td style="padding:5px 7px;">
-                          <span style="padding:1px 5px;border-radius:4px;font-size:9px;background:${s.isHybrid ? 'rgba(126,34,206,0.12)' : '#e2e8f0'};color:${s.isHybrid ? '#6b21a8' : '#1e293b'};font-weight:700;">
+                          <span style="padding:1px 5px;border-radius:4px;font-size:9px;background:${s.isHybrid ? 'rgba(126,34,206,0.12)' : '#e2e8f0'};color:${s.isHybrid ? '#6b21a8' : '#1e293b'};font-weight:600;">
                             ${s.orientLabel}
                           </span>
                         </td>
                         <td style="padding:5px 7px;text-align:right;color:#334155;">${s.rowPitchM > 0 ? s.rowPitchM + ' m' : 'Copl.'}</td>
-                        <td style="padding:5px 7px;text-align:right;font-weight:800;">${s.modules}</td>
-                        <td style="padding:5px 7px;text-align:right;font-weight:700;color:#b45309;">${s.kwp}</td>
+                        <td style="padding:5px 7px;text-align:right;font-weight:600;">${s.modules}</td>
+                        <td style="padding:5px 7px;text-align:right;font-weight:600;color:#b45309;">${s.kwp}</td>
                         <td style="padding:5px 7px;text-align:right;font-weight:${isBestEcon ? '900' : '600'};color:${isBestEcon ? '#047857' : '#334155'};">${s.eurPerKwhYear.toFixed(2).replace('.', ',')} €${isBestEcon ? ' ★' : ''}</td>
-                        <td style="padding:5px 7px;text-align:right;font-weight:800;color:${idx === 0 ? '#047857' : '#0f172a'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString('es-ES')}</td>
+                        <td style="padding:5px 7px;text-align:right;font-weight:600;color:${idx === 0 ? '#047857' : '#0f172a'};font-family:'JetBrains Mono',monospace;">${s.kwhYear.toLocaleString('es-ES')}</td>
                         <td style="padding:5px 7px;text-align:center;">
-                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:#f1f5f9;border:1px solid #94a3b8;color:#0f172a;border-radius:4px;padding:2px 7px;font-size:9.5px;font-weight:700;cursor:pointer;">Aplicar</button>
+                          <button type="button" onclick="RASolarOptimizer.applyByIndex(${pIdx}, ${idx})" style="background:#f1f5f9;border:1px solid #94a3b8;color:#0f172a;border-radius:4px;padding:2px 7px;font-size:9.5px;font-weight:600;cursor:pointer;">Aplicar</button>
                         </td>
                       </tr>`;
                     }).join('')}
@@ -1185,11 +1185,11 @@
 
           <!-- Pie de Modal -->
           <div style="padding:9px 16px;border-top:1px solid #cbd5e1;background:#f1f5f9;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:#1e293b;cursor:pointer;user-select:none;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600;color:#1e293b;cursor:pointer;user-select:none;">
               <input type="checkbox" ${isPdfTop3Checked ? 'checked' : ''} onchange="RASolarOptimizer.toggleIncludeTop3InPdf(this.checked)" style="accent-color:#059669;width:14px;height:14px;cursor:pointer;">
               <span>📄 Incluir Top 3 con croquis de planta en el informe comercial PDF</span>
             </label>
-            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#ffffff;color:#0f172a;border:1px solid #94a3b8;border-radius:6px;padding:5px 14px;font-size:10px;font-weight:700;cursor:pointer;">
+            <button type="button" onclick="document.getElementById('ra-solar-optimizer-modal').style.display='none'" style="background:#ffffff;color:#0f172a;border:1px solid #94a3b8;border-radius:6px;padding:5px 14px;font-size:10px;font-weight:600;cursor:pointer;">
               Cerrar
             </button>
           </div>

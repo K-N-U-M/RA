@@ -93,7 +93,7 @@
         b.type = 'button';
         b.textContent = s.label;
         const active = (sortMode === s.id);
-        b.style.cssText = 'padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:700;cursor:pointer;border:1px solid ' +
+        b.style.cssText = 'padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:600;cursor:pointer;border:1px solid ' +
           (active ? '#0284c7' : '#cbd5e1') + ';background:' + (active ? '#0284c7' : '#ffffff') + ';color:' + (active ? '#ffffff' : '#334155') + ';';
         b.onclick = function (e) {
           e.stopPropagation();
@@ -151,7 +151,7 @@
         if (o.price > 0) {
           const prSpan = document.createElement('span');
           prSpan.textContent = Math.round(o.price) + '€';
-          prSpan.style.cssText = 'font-size:9.5px;color:#64748b;font-weight:700;flex-shrink:0;';
+          prSpan.style.cssText = 'font-size:9.5px;color:#64748b;font-weight:600;flex-shrink:0;';
           item.appendChild(prSpan);
         }
         item.onmouseenter = function () { if (!isCur) item.style.background = '#f8fafc'; };
@@ -205,7 +205,7 @@
     trigger.style.cssText =
       'width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;' +
       'padding:4px 8px;background:#0f172a;color:#f8fafc;border:1px solid rgba(255,255,255,0.18);' +
-      'border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;text-align:left;min-width:0;flex:1;';
+      'border-radius:4px;font-size:10px;font-weight:600;cursor:pointer;text-align:left;min-width:0;flex:1;';
     trigger.innerHTML = '<span class="ra-ss-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></span><span style="opacity:0.75;font-size:9px;flex-shrink:0;">🔍 ▾</span>';
 
     sel.style.display = 'none';
