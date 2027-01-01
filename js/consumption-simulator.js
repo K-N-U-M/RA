@@ -43,7 +43,7 @@
   const state = {
     month: 6, // Julio por defecto (0-11)
     dayType: 'laborable', // 'laborable' | 'finde'
-    activeAppliances: new Set(['fridge']),
+    activeAppliances: new Set(), // Vacío por defecto: la factura base ya incluye consumos habituales
     applianceHours: {
       fridge: 24,
       ac: 4,
@@ -100,11 +100,12 @@
     const invCount = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.count) || 1;
     const inverterKw = inv ? Number(inv.powerKw || inv.kw || 5) * invCount : 5.0;
 
-    // Batería
-    const bat = (cat.batteries || []).find(b => b.id === cfg.selectedBatteryId);
-    const batCount = (cfg.autoSizing && cfg.autoSizing.batteries && cfg.autoSizing.batteries.count) || (bat ? 1 : 0);
-    const batteryKwh = bat ? Number(bat.capacityKwh || bat.kwh || 5) * Math.max(1, batCount) : 5.0;
-    const hasBattery = Boolean(bat) || batteryKwh > 0;
+    // Batería (sin inventar 5 kWh fantasma si no hay batería seleccionada)
+    const hasBatSelection = Boolean(cfg.selectedBatteryId && cfg.selectedBatteryId !== 'bat_none');
+    const bat = hasBatSelection ? (cat.batteries || []).find(b => b.id === cfg.selectedBatteryId) : null;
+    const batCount = bat ? Math.max(1, (cfg.autoSizing && cfg.autoSizing.batteries && cfg.autoSizing.batteries.count) || 1) : 0;
+    const batteryKwh = bat ? Number(bat.capacityKwh || bat.kwh || bat.energyKwh || 0) * batCount : 0;
+    const hasBattery = batteryKwh > 0;
 
     // Consumo mensual real de factura (si existe) o simulado
     const billArr = (cfg.billMonthlyConsumptionKWh && Array.isArray(cfg.billMonthlyConsumptionKWh.monthlyKWh) && cfg.billMonthlyConsumptionKWh.monthlyKWh.length === 12)
@@ -132,9 +133,12 @@
       monthlySolarKwh = SOLAR_MONTH_FACTORS.map(f => (annualEst * f) / sumF);
     }
 
-    // Producción eólica mensual (kWh) si existe en el proyecto
+    // Producción eólica mensual (kWh) alineada con window.windParkSummary (SSOT)
     let monthlyWindKwh = new Array(12).fill(0);
-    if (Array.isArray(sim.monthlyWindKwh) && sim.monthlyWindKwh.length === 12) {
+    const wPark = global.windParkSummary;
+    if (wPark && Array.isArray(wPark.monthlyKwh) && wPark.monthlyKwh.length === 12 && wPark.monthlyKwh.some(v => v > 0)) {
+      monthlyWindKwh = wPark.monthlyKwh.map(v => Math.max(0, Number(v) || 0));
+    } else if (Array.isArray(sim.monthlyWindKwh) && sim.monthlyWindKwh.length === 12) {
       monthlyWindKwh = sim.monthlyWindKwh.map(v => Math.max(0, Number(v) || 0));
     } else if (global.windSimState && Array.isArray(global.windSimState.monthlyKwh) && global.windSimState.monthlyKwh.length === 12) {
       monthlyWindKwh = global.windSimState.monthlyKwh.map(v => Math.max(0, Number(v) || 0));
@@ -162,12 +166,20 @@
     };
   }
 
-  function simulate24h(monthIdx, dayType, includeAppliances) {
-    const params = getProjectParams();
+  function simulate24h(monthIdx, dayType, includeAppliances, preloadedParams) {
+    const params = preloadedParams || getProjectParams();
     const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][monthIdx];
+    const labDays = Math.round(daysInMonth * (5 / 7));
+    const finDays = daysInMonth - labDays;
+    // Normalización exacta para que la media ponderada laborable/finde coincida al kWh con la factura mensual
+    const rawLab = 0.96;
+    const rawFin = 1.12;
+    const weightedAvg = (labDays * rawLab + finDays * rawFin) / daysInMonth;
+    const dayFactor = (dayType === 'finde' ? rawFin : rawLab) / weightedAvg;
+
     const dailySolarKwh = params.monthlySolarKwh[monthIdx] / daysInMonth;
     const dailyWindKwh = (params.monthlyWindKwh[monthIdx] || 0) / daysInMonth;
-    const dailyBaseKwh = (params.monthlyBillKwh[monthIdx] / daysInMonth) * (dayType === 'finde' ? 1.12 : 0.96);
+    const dailyBaseKwh = (params.monthlyBillKwh[monthIdx] / daysInMonth) * dayFactor;
 
     const [sunrise, sunset] = SUN_WINDOWS[monthIdx];
     const solarRaw = [];
@@ -191,78 +203,122 @@
     ];
     const loadSum = loadProfile.reduce((a, b) => a + b, 0);
 
-    let extraKw = 0;
+    let extraKwNominal = 0;
     if (includeAppliances) {
       APPLIANCES.forEach(app => {
-        if (state.activeAppliances.has(app.id)) extraKw += app.kw;
+        if (state.activeAppliances.has(app.id)) extraKwNominal += app.kw;
       });
     }
 
-    const batCap = params.batteryKwh;
-    let socKwh = batCap * 0.25; // Inicio del día al 25%
-    const hours = [];
-
-    for (let h = 0; h < 24; h++) {
-      const solar = (solarSum > 0 ? (dailySolarKwh * solarRaw[h]) / solarSum : 0) + (dailyWindKwh / 24);
-      const baseLoad = (dailyBaseKwh * loadProfile[h]) / loadSum;
-      // Carga de electrodomésticos según las horas/día seleccionadas para cada uno
-      let appLoad = 0;
-      if (includeAppliances) {
+    // Precalcular carga horaria de electrodomésticos y pico simultáneo real
+    const appLoads = new Array(24).fill(0);
+    let peakExtraKw = 0;
+    let extraDailyKwh = 0;
+    if (includeAppliances) {
+      for (let h = 0; h < 24; h++) {
+        let sumH = 0;
         APPLIANCES.forEach(app => {
           if (!state.activeAppliances.has(app.id)) return;
           const hrs = Math.max(0.5, Math.min(24, Number(state.applianceHours[app.id] || 2)));
           if (hrs >= 24) {
-            appLoad += app.kw;
+            sumH += app.kw;
           } else {
             const startH = Number(state.applianceStart[app.id] ?? 10);
             const relH = (h - startH + 24) % 24;
             if (relH < hrs) {
-              appLoad += app.kw * Math.min(1, hrs - relH);
+              sumH += app.kw * Math.min(1, hrs - relH);
             }
           }
         });
+        appLoads[h] = sumH;
+        if (sumH > peakExtraKw) peakExtraKw = sumH;
+        extraDailyKwh += sumH;
       }
-      const totalLoad = baseLoad + appLoad;
-
-      const solarDirect = Math.min(solar, totalLoad);
-      let remainingLoad = totalLoad - solarDirect;
-      let surplus = solar - solarDirect;
-
-      let batCharge = 0;
-      let batDischarge = 0;
-
-      if (batCap > 0) {
-        if (surplus > 0 && socKwh < batCap) {
-          batCharge = Math.min(surplus, batCap - socKwh, params.inverterKw);
-          socKwh += batCharge;
-          surplus -= batCharge;
-        }
-        if (remainingLoad > 0 && socKwh > batCap * 0.1) {
-          batDischarge = Math.min(remainingLoad, socKwh - batCap * 0.1, params.inverterKw);
-          socKwh -= batDischarge;
-          remainingLoad -= batDischarge;
-        }
-      }
-
-      const gridImport = Math.max(0, remainingLoad);
-      const socPct = batCap > 0 ? Math.round((socKwh / batCap) * 100) : 0;
-      const tramo = getTramo20TD(h, dayType);
-
-      hours.push({
-        hour: h,
-        tramo,
-        solar,
-        totalLoad,
-        solarDirect,
-        batDischarge,
-        batCharge,
-        gridImport,
-        surplus,
-        socPct
-      });
     }
 
-    return { hours, params, extraKw };
+    const batCap = params.batteryKwh;
+    const minSoc = batCap * 0.1;
+    const chargeEff = 0.95;
+    let socKwh = batCap * 0.5;
+    let hours = [];
+    let totals = {};
+
+    // 2 pasadas: la primera lleva la batería a régimen permanente periódico; la segunda registra el día final
+    for (let pass = 0; pass < (batCap > 0 ? 2 : 1); pass++) {
+      hours = [];
+      totals = {
+        solar: 0,
+        wind: 0,
+        gen: 0,
+        load: 0,
+        solarDirect: 0,
+        batCharge: 0,
+        batDischarge: 0,
+        gridImport: 0,
+        surplus: 0
+      };
+
+      for (let h = 0; h < 24; h++) {
+        const solarH = solarSum > 0 ? (dailySolarKwh * solarRaw[h]) / solarSum : 0;
+        const windH = dailyWindKwh / 24;
+        const gen = solarH + windH;
+        const baseLoad = (dailyBaseKwh * loadProfile[h]) / loadSum;
+        const totalLoad = baseLoad + appLoads[h];
+
+        const solarDirect = Math.min(gen, totalLoad);
+        let remainingLoad = totalLoad - solarDirect;
+        let availSurplus = gen - solarDirect;
+
+        let batCharge = 0;
+        let batDischarge = 0;
+
+        if (batCap > 0) {
+          if (availSurplus > 0 && socKwh < batCap) {
+            const maxStore = (batCap - socKwh) / chargeEff;
+            batCharge = Math.min(availSurplus, maxStore, params.inverterKw);
+            socKwh += batCharge * chargeEff;
+            availSurplus -= batCharge;
+          }
+          if (remainingLoad > 0 && socKwh > minSoc) {
+            batDischarge = Math.min(remainingLoad, socKwh - minSoc, params.inverterKw);
+            socKwh -= batDischarge;
+            remainingLoad -= batDischarge;
+          }
+        }
+
+        const surplus = Math.max(0, availSurplus);
+        const gridImport = Math.max(0, remainingLoad);
+        const socPct = batCap > 0 ? Math.round((socKwh / batCap) * 100) : 0;
+        const tramo = getTramo20TD(h, dayType);
+
+        totals.solar += solarH;
+        totals.wind += windH;
+        totals.gen += gen;
+        totals.load += totalLoad;
+        totals.solarDirect += solarDirect;
+        totals.batCharge += batCharge;
+        totals.batDischarge += batDischarge;
+        totals.gridImport += gridImport;
+        totals.surplus += surplus;
+
+        hours.push({
+          hour: h,
+          tramo,
+          solar: gen,
+          solarOnly: solarH,
+          windOnly: windH,
+          totalLoad,
+          solarDirect,
+          batDischarge,
+          batCharge,
+          gridImport,
+          surplus,
+          socPct
+        });
+      }
+    }
+
+    return { hours, params, extraKw: peakExtraKw, extraKwNominal, extraDailyKwh, totals };
   }
 
   function computeMonthlyComparison() {
@@ -270,11 +326,12 @@
     const months = [];
     let totalBeforeEur = 0;
     let totalAfterEur = 0;
+    let totalSurplusKwh = 0;
 
     for (let m = 0; m < 12; m++) {
       const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m];
-      const simLab = simulate24h(m, 'laborable', false);
-      const simFin = simulate24h(m, 'finde', false);
+      const simLab = simulate24h(m, 'laborable', false, params);
+      const simFin = simulate24h(m, 'finde', false, params);
 
       const tramosBefore = { punta: 0, llano: 0, valle: 0 };
       const tramosAfter = { punta: 0, llano: 0, valle: 0 };
@@ -308,6 +365,7 @@
 
       totalBeforeEur += eurBefore;
       totalAfterEur += eurAfter;
+      totalSurplusKwh += surplusKwh;
 
       months.push({
         monthIdx: m,
@@ -320,23 +378,23 @@
       });
     }
 
-    return { months, totalBeforeEur, totalAfterEur };
+    return { months, totalBeforeEur, totalAfterEur, totalSurplusKwh };
   }
 
   function render24hSvg(simResult) {
     const W = 680;
     const H = 230;
-    const padL = 38;
-    const padR = 38;
+    const padL = 42;
+    const padR = 42;
     const padT = 18;
     const padB = 26;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
     const maxKwh = Math.max(
-      2.5,
-      ...simResult.hours.map(h => Math.max(h.totalLoad, h.solar, h.solarDirect + h.batDischarge + h.gridImport + h.surplus))
-    );
+      1.5,
+      ...simResult.hours.map(h => Math.max(h.totalLoad, h.solar, h.solarDirect + h.batDischarge + h.gridImport + h.batCharge + h.surplus))
+    ) * 1.08;
 
     const barW = (plotW / 24) * 0.72;
     const stepX = plotW / 24;
@@ -345,6 +403,12 @@
     let loadPoints = [];
     let socPoints = [];
 
+    // Guías horizontales sutiles
+    const yMid = (padT + plotH * 0.5).toFixed(1);
+    const yTop = padT.toFixed(1);
+    bars += `<line x1="${padL}" y1="${yMid}" x2="${W - padR}" y2="${yMid}" stroke="#1E293B" stroke-width="1" stroke-dasharray="3 3"/>`;
+    bars += `<line x1="${padL}" y1="${yTop}" x2="${W - padR}" y2="${yTop}" stroke="#1E293B" stroke-width="1" stroke-dasharray="3 3"/>`;
+
     simResult.hours.forEach((h, i) => {
       const x = padL + i * stepX + (stepX - barW) / 2;
       const cx = padL + i * stepX + stepX / 2;
@@ -352,6 +416,7 @@
       const hSolar = (h.solarDirect / maxKwh) * plotH;
       const hBat = (h.batDischarge / maxKwh) * plotH;
       const hGrid = (h.gridImport / maxKwh) * plotH;
+      const hCharge = (h.batCharge / maxKwh) * plotH;
       const hSurp = (h.surplus / maxKwh) * plotH;
 
       let y = padT + plotH;
@@ -367,9 +432,13 @@
         y -= hGrid;
         bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${hGrid.toFixed(1)}" fill="#EF4444" rx="1"/>`;
       }
+      if (hCharge > 0.5) {
+        y -= hCharge;
+        bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${hCharge.toFixed(1)}" fill="#8B5CF6" opacity="0.82" rx="1"/>`;
+      }
       if (hSurp > 0.5) {
         y -= hSurp;
-        bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${hSurp.toFixed(1)}" fill="#38BDF8" opacity="0.65" rx="1"/>`;
+        bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${hSurp.toFixed(1)}" fill="#38BDF8" opacity="0.85" rx="1"/>`;
       }
 
       const yLoad = padT + plotH - (h.totalLoad / maxKwh) * plotH;
@@ -377,6 +446,10 @@
 
       const ySoc = padT + plotH - (h.socPct / 100) * plotH;
       socPoints.push(`${cx.toFixed(1)},${ySoc.toFixed(1)}`);
+
+      // Tooltip interactivo por hora
+      const tip = `${String(h.hour).padStart(2, '0')}h (${h.tramo}) · Consumo: ${h.totalLoad.toFixed(2)} kWh · Gen: ${h.solar.toFixed(2)} kWh · Carga bat: ${h.batCharge.toFixed(2)} · Excedente: ${h.surplus.toFixed(2)} · Red: ${h.gridImport.toFixed(2)} · SOC: ${h.socPct}%`;
+      bars += `<rect x="${(padL + i * stepX).toFixed(1)}" y="${padT}" width="${stepX.toFixed(1)}" height="${plotH}" fill="transparent"><title>${tip}</title></rect>`;
 
       if (i % 3 === 0) {
         bars += `<text x="${cx.toFixed(1)}" y="${H - 8}" fill="#94A3B8" font-size="9" text-anchor="middle">${String(h.hour).padStart(2, '0')}h</text>`;
@@ -387,10 +460,12 @@
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#0F172A;border-radius:8px;border:1px solid #1E293B;">
         <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#334155" stroke-width="1"/>
         <text x="6" y="${padT + 8}" fill="#94A3B8" font-size="9">${maxKwh.toFixed(1)} kW</text>
+        <text x="6" y="${padT + plotH * 0.5 + 3}" fill="#64748B" font-size="8">${(maxKwh / 2).toFixed(1)} kW</text>
         <text x="${W - 6}" y="${padT + 8}" fill="#A78BFA" font-size="9" text-anchor="end">100% Bat</text>
+        <text x="${W - 6}" y="${padT + plotH * 0.5 + 3}" fill="#6D28D9" font-size="8" text-anchor="end">50%</text>
         ${bars}
         <polyline fill="none" stroke="#F8FAFC" stroke-width="2" points="${loadPoints.join(' ')}"/>
-        <polyline fill="none" stroke="#A78BFA" stroke-width="2" stroke-dasharray="4 3" points="${socPoints.join(' ')}"/>
+        <polyline fill="none" stroke="#C4B5FD" stroke-width="2" stroke-dasharray="4 3" points="${socPoints.join(' ')}"/>
       </svg>
     `;
   }
@@ -417,16 +492,20 @@
       const y1 = padT + plotH - h1;
       const y2 = padT + plotH - h2;
       const kwhMes = Math.round(m.tramosBefore.punta + m.tramosBefore.llano + m.tramosBefore.valle);
+      const tip = `${MONTHS_ES[m.monthIdx]} · Consumo: ${kwhMes} kWh · Antes: ${m.eurBefore.toFixed(1)}€ · Después: ${m.eurAfter.toFixed(1)}€ · Excedentes: ${Math.round(m.surplusKwh)} kWh`;
+      bars += `<g><title>${tip}</title>`;
       bars += `<rect x="${(gx + 3).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#EF4444" opacity="0.85" rx="2"/>`;
       bars += `<rect x="${(gx + 5 + barW).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="#10B981" rx="2"/>`;
       bars += `<text x="${(gx + 3 + barW / 2).toFixed(1)}" y="${Math.max(11, y1 - 3).toFixed(1)}" fill="#FCA5A5" font-size="7.5" text-anchor="middle">${Math.round(m.eurBefore)}€</text>`;
       bars += `<text x="${(gx + 5 + barW * 1.5).toFixed(1)}" y="${Math.max(11, y2 - 3).toFixed(1)}" fill="#6EE7B7" font-size="7.5" text-anchor="middle">${Math.round(m.eurAfter)}€</text>`;
       bars += `<text x="${cx.toFixed(1)}" y="${H - 18}" fill="#E2E8F0" font-size="9" font-weight="600" text-anchor="middle">${m.name}</text>`;
       bars += `<text x="${cx.toFixed(1)}" y="${H - 6}" fill="#94A3B8" font-size="7.5" text-anchor="middle">${kwhMes} kWh</text>`;
+      bars += `</g>`;
     });
 
     return `
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#0F172A;border-radius:8px;border:1px solid #1E293B;">
+        <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${W - padR}" y2="${padT + plotH * 0.5}" stroke="#1E293B" stroke-width="1" stroke-dasharray="3 3"/>
         <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#334155" stroke-width="1"/>
         <text x="6" y="${padT + 8}" fill="#94A3B8" font-size="9">${Math.round(maxEur)} €</text>
         ${bars}
@@ -521,28 +600,41 @@
 
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;">
         <div>
-          <div style="font-size:11px;font-weight:600;color:#E2E8F0;margin-bottom:6px;display:flex;justify-content:space-between;">
+          <div style="font-size:11px;font-weight:600;color:#E2E8F0;margin-bottom:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
             <span>Curva Horaria 24h — ${MONTHS_ES[state.month]} (${state.dayType})</span>
-            <span style="font-size:10px;color:#94A3B8;">🟡 Solar · 🟢 Batería · 🔴 Red · 🔵 Excedente · ⚪ Consumo · 🟣 % Bat</span>
+            <span style="font-size:10px;color:#94A3B8;">🟡 Solar · 🟢 Desc. bat · 🟣 Carga bat · 🔵 Excedente · 🔴 Red · ⚪ Consumo</span>
           </div>
           ${render24hSvg(sim)}
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:6px;padding:6px 10px;background:#0F172A;border:1px solid #1E293B;border-radius:6px;font-size:10px;color:#94A3B8;">
+            <span>Gen: <strong style="color:#FBBF24;">${sim.totals.gen.toFixed(1)} kWh</strong></span>
+            <span>Consumo: <strong style="color:#F8FAFC;">${sim.totals.load.toFixed(1)} kWh</strong></span>
+            <span>Directo: <strong style="color:#F59E0B;">${sim.totals.solarDirect.toFixed(1)} kWh</strong></span>
+            <span>Carga bat: <strong style="color:#A78BFA;">${sim.totals.batCharge.toFixed(1)} kWh</strong></span>
+            <span>Excedentes: <strong style="color:#38BDF8;">${sim.totals.surplus.toFixed(1)} kWh</strong></span>
+            <span>Red: <strong style="color:#F87171;">${sim.totals.gridImport.toFixed(1)} kWh</strong></span>
+          </div>
 
-          <div style="font-size:11px;font-weight:600;color:#E2E8F0;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <span>Comparativa Mensual: Factura (Antes) vs. FV + Batería + Eólica (Después)</span>
+          <div style="font-size:11px;font-weight:600;color:#E2E8F0;margin:10px 0 6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span>Comparativa Mensual: Factura (Antes) vs. FV + Batería + Eólica (Después) · Exced./año: <strong style="color:#38BDF8;">${Math.round(comp.totalSurplusKwh)} kWh</strong></span>
             <span style="font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;${sim.params.hasBill ? 'background:rgba(16,185,129,0.15);color:#34D399;border:1px solid rgba(16,185,129,0.35);' : 'background:rgba(245,158,11,0.15);color:#FBBF24;border:1px solid rgba(245,158,11,0.35);'}">
-              ${sim.params.hasBill ? '📄 Datos reales de factura del cliente' : '⚠️ Sin factura de cliente: consumo simulado'}
+              ${sim.params.hasBill ? '📄 Datos reales de factura' : '⚠️ Consumo simulado (sin factura)'}
             </span>
           </div>
           ${renderMonthlySvg(comp)}
         </div>
 
         <div style="background:#0F172A;border:1px solid #1E293B;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:11px;font-weight:700;color:#F8FAFC;">⚡ Banco de Electrodomésticos en Vivo</div>
-          <div style="font-size:10px;color:${overInverter ? '#F87171' : '#94A3B8'};">
-            Potencia activa: <strong>${sim.extraKw.toFixed(2)} kW</strong> / Límite inversor: <strong>${sim.params.inverterKw.toFixed(1)} kW</strong>
+          <div style="font-size:11px;font-weight:700;color:#F8FAFC;">⚡ Cargas Extra en Vivo (sobre factura)</div>
+          <div style="font-size:10px;color:${overInverter ? '#F87171' : '#94A3B8'};display:flex;justify-content:space-between;">
+            <span>Pico simultáneo: <strong>${sim.extraKw.toFixed(2)} kW</strong></span>
+            <span>Lím: <strong>${sim.params.inverterKw.toFixed(1)} kW</strong></span>
           </div>
           <div style="height:6px;background:#1E293B;border-radius:4px;overflow:hidden;">
             <div style="height:100%;width:${invPct}%;background:${overInverter ? '#EF4444' : '#38BDF8'};transition:width 0.2s;"></div>
+          </div>
+          <div style="font-size:10px;color:#94A3B8;display:flex;justify-content:space-between;">
+            <span>Extra añadido/día: <strong style="color:#E2E8F0;">+${sim.extraDailyKwh.toFixed(1)} kWh</strong></span>
+            <span>(0 = factura base)</span>
           </div>
           <div style="font-size:11px;color:#A78BFA;background:rgba(167,139,250,0.1);padding:6px 8px;border-radius:6px;border:1px solid rgba(167,139,250,0.25);">
             🔋 Autonomía batería (${sim.params.batteryKwh.toFixed(1)} kWh): <strong>${formatAutonomy(sim.params.batteryKwh, sim.extraKw)}</strong>
