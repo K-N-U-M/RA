@@ -394,7 +394,7 @@
       gap: 4px;
       transition: all 0.15s;
     }
-    .hud-btn:hover { filter: brightness(1.1); transform: scale(1.02); }
+    .hud-btn:hover { filter: brightness(1.12); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
     .hud-btn-subtle {
       background: rgba(255, 255, 255, 0.08);
       color: var(--text-slate-200);
@@ -1007,11 +1007,10 @@
       width: 100%;
     }
     .btn-action-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 22px rgba(245, 158, 11, 0.5);
-      filter: brightness(1.05);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 0 6px 20px rgba(245, 158, 11, 0.4);
+      filter: brightness(1.08);
     }
-    .btn-action-primary:active { transform: translateY(0) scale(0.98); }
+    .btn-action-primary:active { filter: brightness(0.95); }
 
     .btn-action-blue {
       background: var(--grad-blue);
@@ -1519,7 +1518,7 @@
       cursor: pointer;
       transition: transform 0.15s;
     }
-    .confirm-btn-ok:hover { transform: scale(1.05); }
+    .confirm-btn-ok:hover { filter: brightness(1.12); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
 
     /* ── Tooltips 3D flotantes ───────────────────────────────────────────── */
     #ra-cursor-tip {
@@ -1964,7 +1963,7 @@
 
 .solar-play-btn:hover {
   filter: brightness(1.15);
-  transform: scale(1.02);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
 .solar-slider-wrap {
