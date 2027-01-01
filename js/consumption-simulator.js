@@ -54,6 +54,16 @@
       pool: 4,
       ev: 4
     },
+    applianceStart: {
+      fridge: 0,
+      ac: 14,
+      oven: 13,
+      vitro: 13,
+      washer: 10,
+      thermo: 11,
+      pool: 11,
+      ev: 0
+    },
     tariff: {
       punta: DEFAULT_TARIFF.punta,
       llano: DEFAULT_TARIFF.llano,
@@ -182,11 +192,10 @@
           if (hrs >= 24) {
             appLoad += app.kw;
           } else {
-            // Ventana activa centrada en horario habitual (desde las 10:00 o 12:00)
-            const startH = app.id === 'ev' ? 0 : 10;
-            const endH = startH + hrs;
-            if (h >= startH && h < endH) {
-              appLoad += app.kw * Math.min(1, endH - h);
+            const startH = Number(state.applianceStart[app.id] ?? 10);
+            const relH = (h - startH + 24) % 24;
+            if (relH < hrs) {
+              appLoad += app.kw * Math.min(1, hrs - relH);
             }
           }
         });
@@ -420,21 +429,30 @@
     ).join('');
 
     const hourChoices = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 24];
+    const startChoices = Array.from({ length: 24 }, (_, i) => i);
     const applianceButtons = APPLIANCES.map(app => {
       const on = state.activeAppliances.has(app.id);
       const curH = Number(state.applianceHours[app.id] || 2);
+      const curS = Number(state.applianceStart[app.id] ?? 10);
       const opts = hourChoices.map(hVal =>
-        `<option value="${hVal}" ${curH === hVal ? 'selected' : ''}>${hVal}h/día</option>`
+        `<option value="${hVal}" ${curH === hVal ? 'selected' : ''}>${hVal}h</option>`
+      ).join('');
+      const startOpts = startChoices.map(sVal =>
+        `<option value="${sVal}" ${curS === sVal ? 'selected' : ''}>${String(sVal).padStart(2, '0')}h</option>`
       ).join('');
       return `
         <div style="display:flex;align-items:center;gap:4px;">
           <button type="button" onclick="window.RAConsumptionSim.toggleAppliance('${app.id}')"
-            style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:11px;border:1px solid ${on ? '#38BDF8' : '#334155'};background:${on ? 'rgba(56,189,248,0.16)' : '#1E293B'};color:${on ? '#F8FAFC' : '#94A3B8'};">
+            style="flex:1;display:flex;align-items:center;justify-content:space-between;padding:5px 7px;border-radius:6px;cursor:pointer;font-size:11px;border:1px solid ${on ? '#38BDF8' : '#334155'};background:${on ? 'rgba(56,189,248,0.16)' : '#1E293B'};color:${on ? '#F8FAFC' : '#94A3B8'};">
             <span>${app.icon} ${app.name}</span>
-            <strong style="color:${on ? '#38BDF8' : '#64748B'};">${app.kw.toFixed(2)} kW</strong>
+            <strong style="color:${on ? '#38BDF8' : '#64748B'};">${app.kw.toFixed(2)}</strong>
           </button>
-          <select onchange="window.RAConsumptionSim.setApplianceHours('${app.id}', this.value)" title="Horas de uso al día"
-            style="width:66px;padding:6px 4px;border-radius:6px;font-size:10px;background:#0F172A;color:#E2E8F0;border:1px solid ${on ? '#38BDF8' : '#334155'};">
+          <select onchange="window.RAConsumptionSim.setApplianceStart('${app.id}', this.value)" title="Hora de inicio"
+            style="width:52px;padding:5px 2px;border-radius:6px;font-size:10px;background:#0F172A;color:#38BDF8;border:1px solid ${on ? '#38BDF8' : '#334155'};">
+            ${startOpts}
+          </select>
+          <select onchange="window.RAConsumptionSim.setApplianceHours('${app.id}', this.value)" title="Duración (horas/día)"
+            style="width:48px;padding:5px 2px;border-radius:6px;font-size:10px;background:#0F172A;color:#E2E8F0;border:1px solid ${on ? '#38BDF8' : '#334155'};">
             ${opts}
           </select>
         </div>
@@ -498,7 +516,7 @@
           <div style="font-size:11px;color:#A78BFA;background:rgba(167,139,250,0.1);padding:6px 8px;border-radius:6px;border:1px solid rgba(167,139,250,0.25);">
             🔋 Autonomía batería (${sim.params.batteryKwh.toFixed(1)} kWh): <strong>${formatAutonomy(sim.params.batteryKwh, sim.extraKw)}</strong>
           </div>
-          <div style="display:grid;grid-template-columns:1fr;gap:5px;overflow-y:auto;max-height:260px;">
+          <div style="display:grid;grid-template-columns:1fr;gap:5px;">
             ${applianceButtons}
           </div>
         </div>
@@ -608,6 +626,11 @@
     renderModalContent();
   }
 
+  function setApplianceStart(id, startHour) {
+    state.applianceStart[id] = Math.max(0, Math.min(23, Number(startHour) || 0));
+    renderModalContent();
+  }
+
   function setTariff(key, val) {
     if (key in state.tariff) {
       state.tariff[key] = Math.max(0, Number(val) || 0);
@@ -622,6 +645,7 @@
     setDayType,
     toggleAppliance,
     setApplianceHours,
+    setApplianceStart,
     setTariff,
     togglePdfExport,
     buildPdfSectionHtml,
