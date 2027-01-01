@@ -1017,10 +1017,14 @@ window.RA_App = window.RA_App || {};
             <div id="wp-subdock-body-obs" style="display:none;flex-direction:column;gap:8px;">
             <!-- Obstáculos y Casetones sobre el Plano -->
             <div class="ui-card" style="border:1px solid rgba(245, 158, 11, 0.35);">
-              <div class="ui-card-head">
-                <span>Obstáculos 3D &amp; Casetones</span>
+              <div role="button" tabindex="0" class="ui-card-head" onclick="const b=document.getElementById('ra-obstacles-body'); const ch=document.getElementById('ra-obstacles-chev'); if(b){const isH=b.style.display==='none'; b.style.display=isH?'block':'none'; if(ch) ch.style.transform=isH?'rotate(180deg)':'rotate(0deg)';}" style="cursor:pointer;" title="Clic para desplegar/plegar">
+                <span style="display:flex;align-items:center;gap:5px;">
+                  Obstáculos 3D &amp; Casetones
+                  <i id="ra-obstacles-chev" data-lucide="chevron-down" class="icon-sm" style="transition:transform 0.2s;"></i>
+                </span>
                 <span class="card-tag" id="obstacles-count-badge">0 OBSTÁCULOS</span>
               </div>
+              <div id="ra-obstacles-body" style="display:none;">
               
               <div class="stat-grid-2">
                 <button class="doc-mini-btn" id="obs-btn-chimenea" onclick="startObstaclePlacement('chimenea')" style="text-align:center;">
@@ -1119,6 +1123,7 @@ window.RA_App = window.RA_App || {};
               <button class="btn-action-emerald" onclick="wpGoToStep(2)" style="display:none;margin-top:8px;">
                 <span><i data-lucide="sun" class="icon-sm"></i> CONTINUAR A CAMPO SOLAR (PASO 2) <i data-lucide="arrow-right" class="icon-sm"></i></span>
               </button>
+              </div><!-- /ra-obstacles-body -->
             </div>
             </div><!-- /wp-subdock-body-obs -->
           </div><!-- /wp-p1-obs-content -->
