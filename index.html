@@ -598,12 +598,14 @@ window.RA_App = window.RA_App || {};
             <div id="wp-subdock-body-roof" style="display:none;flex-direction:column;gap:8px;">
             <!-- <i data-lucide="building" class="icon-sm"></i> TARJETA: DISEÑO DE EDIFICIOS 3D (HUELLAS, EXTRUSIÓN Y CUBIERTAS) -->
             <div class="ui-card" id="ra-building-panel" style="border:1px solid rgba(56, 189, 248, 0.45);background:rgba(15,23,42,0.65);">
-              <div class="ui-card-head">
+              <div role="button" tabindex="0" class="ui-card-head" onclick="const b=document.getElementById('ra-building-body'); const ch=document.getElementById('ra-building-chev'); if(b){const isH=b.style.display==='none'; b.style.display=isH?'block':'none'; if(ch) ch.style.transform=isH?'rotate(180deg)':'rotate(0deg)';}" style="cursor:pointer;" title="Clic para desplegar/plegar">
                 <span style="color:var(--sky-400);display:flex;align-items:center;gap:5px;">
                   <span><i data-lucide="building" class="icon-sm"></i></span> Edificios 3D &amp; Cubiertas
+                  <i id="ra-building-chev" data-lucide="chevron-down" class="icon-sm" style="transition:transform 0.2s;"></i>
                 </span>
                 <span class="card-tag" id="buildings-count-badge" style="background:rgba(56,189,248,0.25);color:var(--sky-400);font-weight:600;">0 EDIFICIOS</span>
               </div>
+              <div id="ra-building-body" style="display:none;">
 
               <div style="font-size: 10px;color:var(--text-slate-300);line-height:1.4;margin-bottom:8px;">
                 Dibuja la <b>huella perimetral</b> del edificio en el terreno para extruir su volumen 3D con cubiertas inteligentes.
@@ -914,6 +916,7 @@ window.RA_App = window.RA_App || {};
                   <span><i data-lucide="trash-2" class="icon-sm"></i> BORRAR EDIFICIO 3D</span>
                 </button>
               </div>
+              </div><!-- /ra-building-body -->
             </div>
 
             
