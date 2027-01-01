@@ -565,7 +565,23 @@
     document.body.appendChild(modal);
   }
 
+  function syncTariffFromBill() {
+    if (state.tariffEdited) return;
+    const p1El = document.getElementById('bill-edit-price-p1');
+    const p3El = document.getElementById('bill-edit-price-p3');
+    const p1 = p1El ? Number(p1El.value) : 0;
+    const p3 = p3El ? Number(p3El.value) : 0;
+    if (p1 > 0) state.tariff.punta = p1;
+    if (p3 > 0) state.tariff.valle = p3;
+    if (p1 > 0 && p3 > 0) state.tariff.llano = Number(((p1 + p3) / 2).toFixed(3));
+    const cfg = global.solarProjectConfig || {};
+    if (typeof cfg.customSurplusPriceEur === 'number' && cfg.customSurplusPriceEur > 0) {
+      state.tariff.surplus = cfg.customSurplusPriceEur;
+    }
+  }
+
   function open() {
+    syncTariffFromBill();
     ensureModal();
     const modal = document.getElementById('ra-consumption-sim-modal');
     if (modal) {
@@ -658,6 +674,7 @@
   function setTariff(key, val) {
     if (key in state.tariff) {
       state.tariff[key] = Math.max(0, Number(val) || 0);
+      state.tariffEdited = true;
       renderModalContent();
     }
   }
