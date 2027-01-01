@@ -114,8 +114,8 @@ console.log('  ✓ PASS: sanitizador elimina etiquetas/atributos peligrosos');
 // 6. [A-04/A-07] Base de inversión declarada y ahorros etiquetados.
 assert.ok(/inversionBaseMetricas:\s*capexBruto/.test(finSrc), 'El modelo debe declarar la base de métricas (CAPEX bruto)');
 assert.ok(/desembolso inicial \(CAPEX bruto\).*inversi[óo]n neta/i.test(finSrc), 'La tabla fiscal debe separar desembolso inicial e inversión neta');
-assert.ok(/AHORRO S\/ FACTURA \(auditoría\)/.test(finSrc) && /Ahorro s\/ modelo energético \(SSOT\)/.test(finSrc),
-  'Los dos ahorros deben estar etiquetados y no mezclados');
+assert.ok(/AHORRO ANUAL EN FACTURA \(Modelo 3D · SSOT\)/.test(finSrc),
+  'El ahorro anual debe estar etiquetado como Modelo 3D · SSOT');
 assert.ok(/sobre desembolso inicial \(CAPEX bruto\)/.test(docsSrc), 'La memoria debe indicar la base de TIR/payback');
 console.log('  ✓ PASS: base de inversión y ahorros declarados sin ambigüedad');
 

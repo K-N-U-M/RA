@@ -45,6 +45,7 @@ const CesiumMock = {
       return o;
     },
     dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z,
+    magnitudeSquared: (a) => a.x * a.x + a.y * a.y + a.z * a.z,
     UNIT_X: new mockCartesian(1, 0, 0),
     UNIT_Z: new mockCartesian(0, 0, 1)
   }),
