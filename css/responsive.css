@@ -272,7 +272,7 @@
     color: var(--nm-accent, #e8a204) !important;
     box-shadow: var(--nm-shadow-out-sm) !important;
     font-size: 19px !important;
-    font-weight: 900 !important;
+    font-weight: 600 !important;
     cursor: pointer !important;
   }
 
@@ -301,7 +301,7 @@
 
   .wp-step-title {
     font-size: 10.5px !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
     letter-spacing: -0.02em !important;
   }
 
@@ -333,12 +333,12 @@
   #ra-sidebar .wp-subdock-hdr {
     padding: 13px 14px !important;
     font-size: 14.5px !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
   }
 
   #ra-sidebar .ui-card-head {
     font-size: 13.5px !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
     padding-bottom: 8px !important;
   }
 
@@ -383,7 +383,7 @@
   #ra-sidebar button:not(.wp-step-btn):not(.sb-collapse-btn):not(.sb-header-actions button) {
     min-height: 48px !important;
     font-size: 14.5px !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
     border-radius: 7px !important;
     white-space: normal !important;
     line-height: 1.28 !important;
@@ -923,7 +923,7 @@ body.ra-mobile-mode .ra-mob-top-search {
   color: #475569;
   font-family: Inter, system-ui, sans-serif;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -947,7 +947,7 @@ body.ra-mobile-mode .ra-mob-top-menu {
   background: #ebedf0;
   color: #1e293b;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -986,7 +986,7 @@ body.ra-mobile-mode #ra-mobile-actions-popover button {
   color: #1e293b;
   font-family: Inter, system-ui, sans-serif;
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
@@ -1070,7 +1070,7 @@ body.ra-mobile-mode #ra-mobile-sheet-trigger {
   color: #ffffff;
   font-family: Inter, system-ui, sans-serif;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.1px;
   box-shadow: 0 8px 22px rgba(217, 119, 6, 0.38);
   cursor: pointer;
@@ -1225,7 +1225,7 @@ body.ra-mobile-mode #ra-mobile-sheet-close {
   background: #ffffff;
   color: #334155;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1284,7 +1284,7 @@ body.ra-mobile-mode .wp-step-title {
   align-items: center !important;
   gap: 5px !important;
   font-size: 12.5px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   white-space: nowrap !important;
 }
 
@@ -1361,7 +1361,7 @@ body.ra-mobile-mode #ra-solar-time-hud .solar-hud-min-btn {
   background: #ffffff !important;
   color: #0f172a !important;
   font-size: 16px !important;
-  font-weight: 900 !important;
+  font-weight: 600 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;

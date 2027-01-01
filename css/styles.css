@@ -165,7 +165,7 @@
     .ld-logo {
       font-family: var(--font-sans);
       font-size: 54px;
-      font-weight: 900;
+      font-weight: 600;
       letter-spacing: 12px;
       color: #fff;
       background: var(--grad-amber);
@@ -290,7 +290,7 @@
       border-radius: 99px;
       padding: 3px 10px;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       color: #fff;
       background: rgba(255, 255, 255, 0.08);
@@ -331,7 +331,7 @@
     }
     .tiles-loading-text {
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       color: #fff;
       letter-spacing: 0.5px;
       display: flex;
@@ -343,7 +343,7 @@
       border: 1px solid var(--amber-500);
       color: var(--amber-300);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       padding: 1px 6px;
       border-radius: 4px;
       font-family: var(--font-mono);
@@ -374,7 +374,7 @@
       border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 14px;
-      font-weight: bold;
+      font-weight: 600;
       color: #fff;
       display: flex;
       align-items: center;
@@ -383,7 +383,7 @@
     .hud-btn {
       background: var(--grad-amber);
       color: #000;
-      font-weight: 800;
+      font-weight: 600;
       font-size: 13px;
       border: none;
       border-radius: 6px;
@@ -398,7 +398,7 @@
     .hud-btn-subtle {
       background: rgba(255, 255, 255, 0.08);
       color: var(--text-slate-200);
-      font-weight: 700;
+      font-weight: 600;
       font-size: 13px;
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 6px;
@@ -496,7 +496,7 @@
       border-radius: 0 10px 10px 0;
       color: #38bdf8;
       font-size: 15px;
-      font-weight: 900;
+      font-weight: 600;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -574,7 +574,7 @@
     .sb-logo-badge {
       background: var(--grad-amber);
       color: #000;
-      font-weight: 900;
+      font-weight: 600;
       font-size: 13px;
       letter-spacing: 1px;
       padding: 4px 8px;
@@ -587,7 +587,7 @@
     }
     .sb-title {
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.5px;
       color: #fff;
     }
@@ -732,7 +732,7 @@
     }
     .search-badge {
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 600;
       padding: 1px 5px;
       border-radius: 4px;
       letter-spacing: 0.5px;
@@ -793,7 +793,7 @@
     .wp-step-btn .wp-step-num {
       font-family: var(--font-mono);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1;
       opacity: 0.85;
     }
@@ -815,7 +815,7 @@
     }
     .wp-step-btn .wp-step-title {
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0;
       text-transform: uppercase;
       white-space: nowrap;
@@ -834,7 +834,7 @@
     }
     .wp-banner-phase {
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--amber-400);
       letter-spacing: 0.05em;
     }
@@ -896,7 +896,7 @@
       align-items: center;
       justify-content: space-between;
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.8px;
       color: var(--text-slate-300);
@@ -909,7 +909,7 @@
       color: var(--amber-400);
       padding: 2px 6px;
       border-radius: 4px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.5px;
     }
 
@@ -936,7 +936,7 @@
     .stat-pill-value {
       font-family: var(--font-mono);
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
       color: #fff;
     }
     .stat-pill-value.amber { color: var(--amber-400); }
@@ -971,7 +971,7 @@
       color: #fff;
       font-family: var(--font-mono);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 4px 8px;
       text-align: right;
       width: 100px;
@@ -993,7 +993,7 @@
       padding: 10px 14px;
       font-family: var(--font-sans);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.5px;
       cursor: pointer;
       display: flex;
@@ -1021,7 +1021,7 @@
       padding: 10px 14px;
       font-family: var(--font-sans);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.5px;
       cursor: pointer;
       display: flex;
@@ -1049,7 +1049,7 @@
       padding: 10px 14px;
       font-family: var(--font-sans);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.5px;
       cursor: pointer;
       display: flex;
@@ -1085,7 +1085,7 @@
       color: var(--text-slate-400);
       font-family: var(--font-sans);
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
       padding: 8px 4px;
       cursor: pointer;
       display: flex;
@@ -1099,7 +1099,7 @@
     .mode-pill-btn.active {
       background: var(--amber-500);
       color: #000;
-      font-weight: 900;
+      font-weight: 600;
       box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
     }
 
@@ -1127,7 +1127,7 @@
     }
     .engine-card-title {
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       color: #fff;
       display: flex;
       justify-content: space-between;
@@ -1151,7 +1151,7 @@
     .gizmo-axis-lbl {
       font-family: var(--font-mono);
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
     }
     .gizmo-axis-lbl.axis-x { color: #ef4444; }
     .gizmo-axis-lbl.axis-y { color: #22c55e; }
@@ -1164,7 +1164,7 @@
       color: var(--text-slate-200);
       font-family: var(--font-mono);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 3px 6px;
       cursor: pointer;
       transition: all 0.15s;
@@ -1204,7 +1204,7 @@
       display: flex;
       justify-content: space-between;
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
       color: var(--text-slate-400);
     }
@@ -1227,7 +1227,7 @@
       color: #fff;
       font-family: var(--font-sans);
       font-size: 10.5px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
       display: flex;
       flex-direction: row; align-items: center; justify-content: center;
@@ -1248,7 +1248,7 @@
       border-color: #38BDF8 !important;
       color: #38BDF8 !important;
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.35) !important;
-      font-weight: 800 !important;
+      font-weight: 600 !important;
     }
 
     /* ── Notificaciones Flotantes y Status (Carril Superior Unificado) ──── */
@@ -1266,7 +1266,7 @@
       color: #382a21;
       font-family: 'Inter', -apple-system, sans-serif;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.3px;
       box-shadow: 0 10px 25px -5px rgba(30, 36, 43, 0.18), 0 2px 6px rgba(30, 36, 43, 0.08);
       z-index: 2000000;
@@ -1296,7 +1296,7 @@
       padding: 4px 14px;
       color: var(--emerald-500);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 1px;
       display: none;
       z-index: 9000;
@@ -1412,7 +1412,7 @@
     }
     .ra-fab-tooltip-title {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.3px;
       margin-bottom: 4px;
       display: flex;
@@ -1423,7 +1423,7 @@
     .ra-fab-tooltip-desc {
       font-size: 10px;
       color: #94A3B8;
-      font-weight: 500;
+      font-weight: 400;
       line-height: 1.4;
     }
     .solar-hud-min-btn {
@@ -1472,7 +1472,7 @@
       border-radius: 99px;
       padding: 2px 10px;
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 1px;
       white-space: nowrap;
     }
@@ -1504,7 +1504,7 @@
     }
     .confirm-msg {
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       color: #fff;
       letter-spacing: 0.5px;
     }
@@ -1514,7 +1514,7 @@
       border: none;
       border-radius: 6px;
       padding: 8px 16px;
-      font-weight: 900;
+      font-weight: 600;
       font-size: 13px;
       cursor: pointer;
       transition: transform 0.15s;
@@ -1580,7 +1580,7 @@
       justify-content: space-between;
       gap: 10px;
       color: #fff;
-      font-weight: 800;
+      font-weight: 600;
       font-size: 13px;
       letter-spacing: 0.5px;
       flex-shrink: 0;
@@ -1634,7 +1634,7 @@
     .doc-modal-section { padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); }
     .doc-modal-section h3 {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--blue-500);
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -1643,7 +1643,7 @@
     .doc-fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .doc-field { display: flex; flex-direction: column; gap: 3px; }
     .doc-field.full { grid-column: 1 / -1; }
-    .doc-field label { font-size: 10px; font-weight: 700; color: var(--text-slate-400); text-transform: uppercase; }
+    .doc-field label { font-size: 10px; font-weight: 600; color: var(--text-slate-400); text-transform: uppercase; }
     .doc-field input, .doc-field select {
       background: rgba(0,0,0,0.4);
       border: 1px solid var(--border-subtle);
@@ -1751,7 +1751,7 @@
   background: linear-gradient(135deg, #F59E0B, #D97706);
   border-color: #FCD34D;
   color: #0F172A;
-  font-weight: 900;
+  font-weight: 600;
   box-shadow: 0 0 16px rgba(245, 158, 11, 0.6);
 }
 
@@ -1761,7 +1761,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #94a3b8;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   padding: 5px 8px;
   border-radius: 6px;
   cursor: pointer;
@@ -1807,7 +1807,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #94a3b8;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   display: flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 6px;
   border-radius: 4px;
   cursor: pointer;
@@ -1889,7 +1889,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.05em;
   color: #38bdf8;
   text-transform: uppercase;
@@ -1920,7 +1920,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #94a3b8;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 4px 1px;
   border-radius: 4px;
   cursor: pointer;
@@ -1952,7 +1952,7 @@
   border: 1px solid #fbbf24;
   color: #000;
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 600;
   padding: 5px 12px;
   border-radius: 6px;
   cursor: pointer;
@@ -2014,7 +2014,7 @@
   background: rgba(245,158,11,0.2) !important;
   border-color: var(--amber-400) !important;
   color: var(--amber-400) !important;
-  font-weight: bold;
+  font-weight: 600;
   box-shadow: 0 0 10px rgba(245,158,11,0.25);
 }
 
@@ -2069,7 +2069,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   color: #F97316;
   text-transform: uppercase;
@@ -2091,7 +2091,7 @@
 .solar-calc-pct {
   font-family: 'JetBrains Mono', monospace;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   color: #FBBF24;
 }
 
@@ -2123,7 +2123,7 @@
   flex: 1;
   text-align: center;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 3px 0;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.05);
@@ -2179,7 +2179,7 @@
       padding: 1.5px 5px;
       font-size: 14px;
       font-family: 'JetBrains Mono', Consolas, monospace;
-      font-weight: 700;
+      font-weight: 600;
       color: #38bdf8;
       background: rgba(15, 23, 42, 0.95);
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -2213,7 +2213,7 @@
       color: var(--text-slate-400);
       font-family: var(--font-sans);
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
       padding: 7px 10px;
       border-radius: 6px;
       cursor: pointer;
@@ -2281,7 +2281,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.05em;
   color: #34D399;
   text-transform: uppercase;
@@ -2343,7 +2343,7 @@
 
 .bom-section-title {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--amber-400);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2370,7 +2370,7 @@
 .bom-price-badge {
   font-family: var(--font-mono);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: #34D399;
 }
 
@@ -2382,7 +2382,7 @@
 
 .bom-text-danger {
   color: #F87171 !important;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .bom-text-success {
@@ -2397,13 +2397,13 @@
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .bom-total-price {
   font-family: var(--font-mono);
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 600;
   color: #34D399;
 }
 
@@ -2461,7 +2461,7 @@
   user-select: none;
   transition: all 0.2s ease;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--text-slate-300);
 }
@@ -2639,7 +2639,7 @@ body.ra-capture-mode-active .ra-status-hud {
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75), 0 0 15px rgba(245, 158, 11, 0.25) !important;
     color: #F59E0B !important;
     font-size: 26px !important;
-    font-weight: 900 !important;
+    font-weight: 600 !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
@@ -2671,7 +2671,7 @@ body.ra-capture-mode-active .ra-status-hud {
     height: 36px !important;
     border-radius: 8px !important;
     font-size: 18px !important;
-    font-weight: bold !important;
+    font-weight: 600 !important;
     background: rgba(239, 68, 68, 0.18) !important;
     border: 1px solid rgba(239, 68, 68, 0.45) !important;
     color: #FCA5A5 !important;
@@ -2917,7 +2917,7 @@ body.ra-capture-mode-active .ra-status-hud {
   color: #FBBF24 !important;
   border: 1px solid rgba(245, 158, 11, 0.45) !important;
   box-shadow: 0 0 12px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 
 /* Estado activo para Eólica (Cian / Sky Neón) */
@@ -2926,7 +2926,7 @@ body.ra-capture-mode-active .ra-status-hud {
   color: #38BDF8 !important;
   border: 1px solid rgba(56, 189, 248, 0.45) !important;
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 
 /* ==========================================================================
@@ -2963,7 +2963,7 @@ body.ra-capture-mode-active .ra-status-hud {
   color: #38BDF8 !important;
   border-color: rgba(56, 189, 248, 0.6) !important;
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 
 /* Acciones especiales de la barra de catálogo */
@@ -3027,7 +3027,7 @@ body.ra-capture-mode-active .ra-status-hud {
   border-bottom: 2px solid rgba(51, 65, 85, 0.8);
   color: #94A3B8;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space: nowrap;
@@ -3113,7 +3113,7 @@ body.ra-capture-mode-active .ra-status-hud {
   padding: 2px 7px;
   border-radius: 4px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
 }
 .cat-badge-cyan { background: rgba(2, 132, 199, 0.14); color: #0369A1; border: 1px solid rgba(2, 132, 199, 0.35); }
@@ -3175,7 +3175,7 @@ html body #step5-offer-binding-toggle button.active {
   background: rgba(16, 185, 129, 0.16) !important;
   border: 1px solid #10b981 !important;
   color: #059669 !important;
-  font-weight: 900 !important;
+  font-weight: 600 !important;
   box-shadow: 0 1px 4px rgba(16, 185, 129, 0.25) !important;
 }
 html body #step5-fmt-landscape.active *,

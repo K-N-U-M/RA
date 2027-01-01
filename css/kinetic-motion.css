@@ -553,7 +553,7 @@
 
 .ld-kicker {
   font-size: 9.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.24em;
   color: #fde68a !important;
   background: rgba(245, 158, 11, 0.14);
@@ -653,7 +653,7 @@
 .ld-title-editorial {
   margin-top: 2px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.34em;
   text-indent: 0.34em;
   background: linear-gradient(90deg, #e2e8f0 0%, #fde68a 48%, #f8fafc 100%);
@@ -695,7 +695,7 @@
   text-align: right;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fde68a;
   letter-spacing: 0.05em;
 }

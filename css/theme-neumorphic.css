@@ -150,7 +150,7 @@
   color: var(--nm-accent) !important;
   border: 1px solid rgba(232, 162, 4, 0.28) !important;
   border-radius: 8px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
 }
 
 /* Caso específico Paso 2: Subtabs Solar/Eólica (#wp-step2-gen-tabs) */
@@ -236,7 +236,7 @@
 
 #faldon-card-name {
   color: var(--nm-text) !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
 }
 
 #faldon-edit-card > div > div {
@@ -849,7 +849,7 @@
   background: rgba(16, 185, 129, 0.16) !important;
   color: #059669 !important;
   border: 1px solid rgba(16, 185, 129, 0.45) !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
 }
 
 .cat-row-active {
@@ -1090,7 +1090,7 @@ body :is(
   border: 1px solid rgba(232, 162, 4, 0.4) !important;
   box-shadow: var(--nm-shadow-out-sm) !important;
   font-family: 'JetBrains Mono', ui-monospace, monospace !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
 }
 
 .ra-round-fab-btn,
@@ -1377,7 +1377,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
 #ra-solar-time-hud .solar-hud-title {
   color: var(--nm-text) !important;
   font-size: 12.5px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   letter-spacing: 0.04em !important;
   padding-right: 40px !important;
   flex-wrap: wrap !important;
@@ -1395,7 +1395,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   border-radius: 999px !important;
   padding: 2px 9px !important;
   font-size: 10.5px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   white-space: nowrap !important;
 }
 
@@ -1447,7 +1447,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   color: var(--nm-text) !important;
   font-family: 'JetBrains Mono', ui-monospace, monospace !important;
   font-size: 12.5px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
 }
 
 /* Selector de modos tipo interruptor físico */
@@ -1468,7 +1468,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   border-radius: 10px !important;
   color: var(--nm-text-muted) !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   padding: 7px 8px !important;
   box-shadow: none !important;
 }
@@ -1482,7 +1482,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   background: var(--nm-surface-elevated) !important;
   border: 1px solid rgba(232, 162, 4, 0.45) !important;
   color: #c27d03 !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   box-shadow: var(--nm-shadow-out-sm) !important;
 }
 
@@ -1516,7 +1516,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   border-radius: 9px !important;
   color: var(--nm-text-muted) !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   padding: 6px 2px !important;
   box-shadow: 2px 2px 5px rgba(163, 177, 198, 0.32), -2px -2px 5px rgba(255, 255, 255, 0.85) !important;
 }
@@ -1540,7 +1540,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   border-radius: 6px !important;
   color: #ffffff !important;
   font-size: 12px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   padding: 8px 14px !important;
   box-shadow: 3px 4px 10px rgba(232, 162, 4, 0.35) !important;
 }
@@ -1553,7 +1553,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
 #ra-solar-time-hud #solar-time-display {
   color: #c27d03 !important;
   font-size: 12px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
 }
 
 #ra-solar-time-hud [id^="btn-speed-"] {
@@ -1562,7 +1562,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   border-radius: 9px !important;
   color: var(--nm-text-muted) !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   padding: 6px 9px !important;
   box-shadow: var(--nm-shadow-out-sm) !important;
 }
@@ -1571,7 +1571,7 @@ body[data-ra-step="3"] #btn-toggle-cable-audit {
   background: var(--nm-surface-elevated) !important;
   border-color: var(--nm-accent) !important;
   color: #c27d03 !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   box-shadow: var(--nm-shadow-in) !important;
 }
 
@@ -1782,7 +1782,7 @@ body:has(#ra-sidebar:not(.collapsed)) #ra-cad-status-bar {
   background-image: linear-gradient(135deg, #fbbf24 0%, #e8a204 52%, #ea580c 100%) !important;
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.35) !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
   box-shadow: 0 6px 16px rgba(232, 162, 4, 0.36), 0 2px 5px rgba(234, 88, 12, 0.22) !important;
 }
