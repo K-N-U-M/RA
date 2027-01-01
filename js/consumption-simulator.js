@@ -158,10 +158,10 @@
       monthlySolarKwh,
       monthlyWindKwh,
       tariff: {
-        punta: Number(state.tariff.punta) || DEFAULT_TARIFF.punta,
-        llano: Number(state.tariff.llano) || DEFAULT_TARIFF.llano,
-        valle: Number(state.tariff.valle) || DEFAULT_TARIFF.valle,
-        surplus: Number(state.tariff.surplus) >= 0 ? Number(state.tariff.surplus) : surplusPrice
+        punta: Number.isFinite(Number(state.tariff.punta)) && Number(state.tariff.punta) >= 0 ? Number(state.tariff.punta) : DEFAULT_TARIFF.punta,
+        llano: Number.isFinite(Number(state.tariff.llano)) && Number(state.tariff.llano) >= 0 ? Number(state.tariff.llano) : DEFAULT_TARIFF.llano,
+        valle: Number.isFinite(Number(state.tariff.valle)) && Number(state.tariff.valle) >= 0 ? Number(state.tariff.valle) : DEFAULT_TARIFF.valle,
+        surplus: Number.isFinite(Number(state.tariff.surplus)) && Number(state.tariff.surplus) >= 0 ? Number(state.tariff.surplus) : surplusPrice
       }
     };
   }
@@ -202,13 +202,6 @@
       0.78, 0.86, 1.02, 1.24, 1.38, 1.32, 0.95, 0.52
     ];
     const loadSum = loadProfile.reduce((a, b) => a + b, 0);
-
-    let extraKwNominal = 0;
-    if (includeAppliances) {
-      APPLIANCES.forEach(app => {
-        if (state.activeAppliances.has(app.id)) extraKwNominal += app.kw;
-      });
-    }
 
     // Precalcular carga horaria de electrodomésticos y pico simultáneo real
     const appLoads = new Array(24).fill(0);
@@ -318,11 +311,11 @@
       }
     }
 
-    return { hours, params, extraKw: peakExtraKw, extraKwNominal, extraDailyKwh, totals };
+    return { hours, params, extraKw: peakExtraKw, extraDailyKwh, totals };
   }
 
-  function computeMonthlyComparison() {
-    const params = getProjectParams();
+  function computeMonthlyComparison(preloadedParams) {
+    const params = preloadedParams || getProjectParams();
     const months = [];
     let totalBeforeEur = 0;
     let totalAfterEur = 0;
@@ -456,16 +449,16 @@
       }
     });
 
+    const hasBat = simResult.params && simResult.params.batteryKwh > 0;
     return `
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#0F172A;border-radius:8px;border:1px solid #1E293B;">
         <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#334155" stroke-width="1"/>
         <text x="6" y="${padT + 8}" fill="#94A3B8" font-size="9">${maxKwh.toFixed(1)} kW</text>
         <text x="6" y="${padT + plotH * 0.5 + 3}" fill="#64748B" font-size="8">${(maxKwh / 2).toFixed(1)} kW</text>
-        <text x="${W - 6}" y="${padT + 8}" fill="#A78BFA" font-size="9" text-anchor="end">100% Bat</text>
-        <text x="${W - 6}" y="${padT + plotH * 0.5 + 3}" fill="#6D28D9" font-size="8" text-anchor="end">50%</text>
+        ${hasBat ? `<text x="${W - 6}" y="${padT + 8}" fill="#A78BFA" font-size="9" text-anchor="end">100% Bat</text><text x="${W - 6}" y="${padT + plotH * 0.5 + 3}" fill="#6D28D9" font-size="8" text-anchor="end">50%</text>` : ''}
         ${bars}
         <polyline fill="none" stroke="#F8FAFC" stroke-width="2" points="${loadPoints.join(' ')}"/>
-        <polyline fill="none" stroke="#C4B5FD" stroke-width="2" stroke-dasharray="4 3" points="${socPoints.join(' ')}"/>
+        ${hasBat ? `<polyline fill="none" stroke="#C4B5FD" stroke-width="2" stroke-dasharray="4 3" points="${socPoints.join(' ')}"/>` : ''}
       </svg>
     `;
   }
@@ -526,8 +519,9 @@
     const container = document.getElementById('ra-consumption-sim-body');
     if (!container) return;
 
-    const sim = simulate24h(state.month, state.dayType, true);
-    const comp = computeMonthlyComparison();
+    const params = getProjectParams();
+    const sim = simulate24h(state.month, state.dayType, true, params);
+    const comp = computeMonthlyComparison(params);
     const savingsEur = Math.max(0, comp.totalBeforeEur - comp.totalAfterEur);
     const invPct = Math.min(100, Math.round((sim.extraKw / Math.max(1, sim.params.inverterKw)) * 100));
     const overInverter = sim.extraKw > sim.params.inverterKw;
@@ -596,6 +590,7 @@
         <label>Llano: <input type="number" step="0.005" min="0" value="${state.tariff.llano}" onchange="window.RAConsumptionSim.setTariff('llano', this.value)" style="width:66px;background:#1E293B;color:#F8FAFC;border:1px solid #334155;border-radius:4px;padding:2px 5px;font-size:11px;"></label>
         <label>Valle: <input type="number" step="0.005" min="0" value="${state.tariff.valle}" onchange="window.RAConsumptionSim.setTariff('valle', this.value)" style="width:66px;background:#1E293B;color:#F8FAFC;border:1px solid #334155;border-radius:4px;padding:2px 5px;font-size:11px;"></label>
         <label>Excedente: <input type="number" step="0.005" min="0" value="${state.tariff.surplus}" onchange="window.RAConsumptionSim.setTariff('surplus', this.value)" style="width:66px;background:#1E293B;color:#38BDF8;border:1px solid #334155;border-radius:4px;padding:2px 5px;font-size:11px;"></label>
+        <button type="button" onclick="window.RAConsumptionSim.resetTariffToBill()" title="Restablecer precios desde la factura" style="margin-left:auto;padding:2px 8px;border-radius:4px;font-size:10px;cursor:pointer;background:#1E293B;color:#94A3B8;border:1px solid #334155;">↺ Factura</button>
       </div>
 
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;">
@@ -661,6 +656,12 @@
         <div id="ra-consumption-sim-body" style="padding:14px 16px;"></div>
       </div>
     `;
+    modal.addEventListener('click', function (ev) {
+      if (ev.target === modal) close();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && state.modalOpen) close();
+    });
     document.body.appendChild(modal);
   }
 
@@ -728,9 +729,11 @@
 
   function buildPdfSectionHtml() {
     if (!state.includeInPdf) return '';
-    const winter = simulate24h(0, 'laborable', false); // Enero
-    const summer = simulate24h(6, 'laborable', false); // Julio
-    const comp = computeMonthlyComparison();
+    syncTariffFromBill();
+    const params = getProjectParams();
+    const winter = simulate24h(0, 'laborable', false, params); // Enero
+    const summer = simulate24h(6, 'laborable', false, params); // Julio
+    const comp = computeMonthlyComparison(params);
     const savings = Math.round(Math.max(0, comp.totalBeforeEur - comp.totalAfterEur));
 
     return `
@@ -738,9 +741,14 @@
         <h2 style="margin:0 0 6px;font-size:18px;color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:6px;">
           Simulación de Consumo: Antes vs. Después de la Instalación Solar
         </h2>
-        <p style="margin:0 0 14px;font-size:12px;color:#475569;">
+        <p style="margin:0 0 6px;font-size:12px;color:#475569;">
           Ahorro anual estimado en factura eléctrica: <strong>${savings} €/año</strong>
-          (Antes: ${Math.round(comp.totalBeforeEur)} €/año → Después: ${Math.round(comp.totalAfterEur)} €/año).
+          (Antes: ${Math.round(comp.totalBeforeEur)} €/año → Después: ${Math.round(comp.totalAfterEur)} €/año) ·
+          Excedentes vertidos estimados: <strong>${Math.round(comp.totalSurplusKwh)} kWh/año</strong>.
+        </p>
+        <p style="margin:0 0 12px;font-size:10px;color:#64748B;">
+          ${params.hasBill ? '📄 Basado en el consumo mensual real de la factura del cliente.' : '⚠️ Aviso: Sin factura aportada — estimación basada en perfil de consumo estacional simulado.'}
+          &nbsp;|&nbsp; Leyenda: 🟡 Solar directo · 🟢 Descarga batería · 🟣 Carga batería · 🔵 Excedente · 🔴 Red · ⚪ Consumo · ┄ % Batería
         </p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
           <div>
@@ -778,6 +786,16 @@
     }
   }
 
+  function resetTariffToBill() {
+    state.tariffEdited = false;
+    state.tariff.punta = DEFAULT_TARIFF.punta;
+    state.tariff.llano = DEFAULT_TARIFF.llano;
+    state.tariff.valle = DEFAULT_TARIFF.valle;
+    state.tariff.surplus = DEFAULT_TARIFF.surplus;
+    syncTariffFromBill();
+    renderModalContent();
+  }
+
   global.RAConsumptionSim = {
     open,
     close,
@@ -787,6 +805,7 @@
     setApplianceHours,
     setApplianceStart,
     setTariff,
+    resetTariffToBill,
     togglePdfExport,
     buildPdfSectionHtml,
     simulate24h,
