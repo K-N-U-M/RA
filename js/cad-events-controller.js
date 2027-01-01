@@ -1807,7 +1807,15 @@
       
       // [RA FIXED] Heavy calculations run on mouse release instead of drag
       // Omitimos recálculo booleano para paneles para no perder la posición manual
-      if (draggedTargetType !== 'obstacle' && draggedTargetType !== 'panel' && typeof recalculateLayoutAndObstacles === 'function') {
+      if (
+        draggedTargetType !== 'obstacle' &&
+        draggedTargetType !== 'panel' &&
+        draggedTargetType !== 'polyline' &&
+        draggedTargetType !== 'electrical' &&
+        draggedTargetType !== 'route_vertex' &&
+        draggedTargetType !== 'wind_turbine_entity' &&
+        typeof recalculateLayoutAndObstacles === 'function'
+      ) {
         const _vtxPolyIdx = (draggedTargetType === 'vertex' && typeof WP !== 'undefined' && WP) ? WP.selectedPolyIdx : null;
         recalculateLayoutAndObstacles(_vtxPolyIdx);
       }

@@ -208,6 +208,9 @@ function getProjectCalcs() {
   // sombras (raycast por panel) y la suma real p.annualKwh del heatmap.
   // [AUD-2026 · D-01/F-01] La prioridad (simulación → motor físico → tabla) y su
   // memoización viven en js/production-source.js; aquí solo se aplica el resultado.
+  if (!(cfg.pAcNominalW > 0) && eng && (eng.total_P_ac_kW > 0 || eng.P_ac_kW > 0)) {
+    cfg.pAcNominalW = (eng.total_P_ac_kW > 0 ? eng.total_P_ac_kW : eng.P_ac_kW) * 1000;
+  }
   const _engStats = (typeof window !== 'undefined' && window.RA && window.RA.solarStats) ? window.RA.solarStats : null;
   let _prodResolved = (typeof window !== 'undefined' && window.RAProduction && typeof window.RAProduction.resolve === 'function')
     ? window.RAProduction.resolve({

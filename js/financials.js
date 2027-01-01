@@ -8439,7 +8439,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   };
 
   const ibiCuota = _input('tax-ibi-cuota', (_commTax.ibiAnualEur !== undefined ? _commTax.ibiAnualEur : 650));
-  const ibiOpt = _sel('tax-ibi-opt', (_commTax.ibiYears === 5 ? '0.50_5' : (_commTax.ibiYears === 10 ? '0.50_10' : (_commTax.ibiYears === 3 ? '0.50_3' : '0.50_3'))));
+  const ibiOpt = _sel('tax-ibi-opt', (_commTax.ibiYears === 5 ? '0.50_5' : (_commTax.ibiYears === 10 ? '0.50_10' : (_commTax.ibiYears === 3 ? '0.50_3' : ((_commTax.ibiBonifPct && _commTax.ibiYears) ? 'custom' : '0.50_3')))));
   let ahorroIBITotal = 0;
   let ibiFormulaStr = '';
   if (soilType === 'rustico') {

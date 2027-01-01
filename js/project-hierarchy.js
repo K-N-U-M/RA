@@ -807,17 +807,6 @@
           if (typeof global.renderTriad2D === 'function') global.renderTriad2D();
           if (global.viewer && global.viewer.scene && typeof global.viewer.scene.requestRender === 'function') global.viewer.scene.requestRender();
         }
-      } else if (type === 'wind_turbine') {
-        if (global.RAWind && global.RAWind.Entity && typeof global.RAWind.Entity.removeFromScene === 'function') {
-          global.RAWind.Entity.removeFromScene(idOrIdx);
-          if (global.RAWindVisualizer && typeof global.RAWindVisualizer.selectTurbine === 'function') {
-            global.RAWindVisualizer.selectTurbine(null);
-          }
-          if (typeof global.renderTriad2D === 'function') global.renderTriad2D();
-          if (typeof global.showToast === 'function') {
-            global.showToast('AEROGENERADOR ELIMINADO', 'El aerogenerador se ha retirado de la escena.', 'info', 2500);
-          }
-        }
       } else if (type === 'electrical') {
         const s = global.inverterEquipmentState;
         if (s) {
