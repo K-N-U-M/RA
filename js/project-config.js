@@ -3197,7 +3197,7 @@ function wpRenderElectronicsRackUI() {
 
   // Sincronizar selector superior de microinversor con el Rack de Electrónica real
   const miSelSync = (typeof document !== 'undefined') ? document.getElementById('step3-sel-microinverter') : null;
-  if (miSelSync && pfBreak && Array.isArray(pfBreak.microsByModel)) {
+  if (miSelSync && typeof miSelSync.querySelector === 'function' && pfBreak && Array.isArray(pfBreak.microsByModel)) {
     const existingMixedOpt = miSelSync.querySelector('option[value="__mixed__"]');
     if (pfBreak.microsByModel.length > 1) {
       if (!existingMixedOpt) {
