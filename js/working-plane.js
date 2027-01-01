@@ -4766,7 +4766,7 @@ function wpUpdateLayoutFastMetrics() {
   const _fastMetricsStep = (typeof wpCurrentStep !== 'undefined')
     ? wpCurrentStep
     : ((typeof window !== 'undefined' && typeof window.wpCurrentStep !== 'undefined') ? window.wpCurrentStep : 1);
-  if (_fastMetricsStep >= 2 && typeof recalculateSolarYield === 'function') {
+  if (_fastMetricsStep >= 3 && typeof recalculateSolarYield === 'function') {
     if (_fastMetricsStep >= 3) {
       recalculateSolarYield(true);
     } else {
