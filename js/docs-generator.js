@@ -1589,6 +1589,13 @@ function generatePresupuesto(skipPricingModal, opt) {
     ];
   }
 
+  const _pfPres = (typeof window !== 'undefined' && typeof window.wpGetPerFaldonElectronicsBreakdown === 'function')
+    ? window.wpGetPerFaldonElectronicsBreakdown()
+    : null;
+  const _isAllMicroPres = Boolean(d.isMicroinverter && (!_pfPres || _pfPres.stringPanelsCount === 0))
+    || Boolean(_pfPres && _pfPres.hasOverrides && _pfPres.stringPanelsCount === 0 && _pfPres.totalMicrosCount > 0);
+  const _emitMlpeCap = Boolean(m && m.mlpeCost > 0 && !_isAllMicroPres);
+
   const caps = [
     { titulo: 'CAP. 1 — MÓDULOS FOTOVOLTAICOS TIER-1' + (mb && mb.isMultiModule ? ' (DESGLOSE MULTI-MODELO)' : ''),
       items: cap1Items
@@ -1598,14 +1605,16 @@ function generatePresupuesto(skipPricingModal, opt) {
         { ref:'2.1', desc: descEstructura + '. Incluso perfiles continuos, grapas de fijación inter-panel, tornillería A2 inox y juntas de estanqueidad EPDM calculadas por Árbol BIM.', ud:'ud mod', q: d.numPanels, pu: puEstructuraPorModulo }
       ]
     },
-    { titulo: d.isMicroinverter ? 'CAP. 3 — SISTEMA DE GENERACIÓN Y CONVERSIÓN MLPE (MICROINVERSORES)' : 'CAP. 3 — SISTEMA DE GENERACIÓN Y CONVERSIÓN',
+    { titulo: _isAllMicroPres ? 'CAP. 3 — SISTEMA DE GENERACIÓN Y CONVERSIÓN MLPE (MICROINVERSORES)' : 'CAP. 3 — SISTEMA DE GENERACIÓN Y CONVERSIÓN',
       items: (function() {
-        const cap3Qty = d.isMicroinverter
+        const cap3Qty = _isAllMicroPres
           ? ((m && m.mlpeCount && m.mlpeCount > 0) ? m.mlpeCount : ((d.inverter && d.inverter.count) || d.invCount || d.numPanels || 1))
           : ((m && m.invCount && m.invCount > 0) ? m.invCount : ((d.inverter && d.inverter.count) || d.invCount || 1));
-        const cap3Total = (m && m.invCost > 0) ? m.invCost : (d.pres_inv || 1100.0);
+        const cap3Total = (m && typeof m.invCost === 'number' && m.invCost >= 0)
+          ? (_emitMlpeCap ? Math.max(0, m.invCost - m.mlpeCost) : m.invCost)
+          : (d.pres_inv || 1100.0);
         const cap3Pu = cap3Total / Math.max(1, cap3Qty);
-        const cap3Desc = d.isMicroinverter
+        const cap3Desc = _isAllMicroPres
           ? ('Microinversor MLPE ' + (d.inverter ? d.inverter.fullName : ('descentralizado ' + (((typeof d.P_ac_kW === 'number') ? d.P_ac_kW.toFixed(2) : '0.80') + ' kW AC'))) + ', ' + (d.monofasico ? 'acoplamiento monofásico 230 V' : 'acoplamiento trifásico 400 V') + ', seguimiento MPPT independiente a nivel de módulo, rendimiento europeo η > ' + ((d.inverter && d.inverter.efficiency) || 97.5) + '%, pasarela de monitorización Gateway/DTU y grado de protección IP67 para montaje en cubierta.')
           : ('Inversor ' + (d.inverter ? d.inverter.fullName : (((typeof d.P_ac_kW === 'number') ? d.P_ac_kW.toFixed(2) : '5.00') + ' kW')) + ', ' + (d.monofasico ? 'monofásico 230 V' : 'trifásico 400 V') + ', ' + (d.numStrings > 1 ? 'doble seguidor MPPT independiente' : 'seguidor MPPT') + ', rendimiento europeo η > ' + ((d.inverter && d.inverter.efficiency) || 98.2) + '%, monitorización WiFi/Ethernet integrada y grado de protección IP65.');
         return [
@@ -1615,13 +1624,24 @@ function generatePresupuesto(skipPricingModal, opt) {
     }
   ];
 
-  // Si existen optimizadores de potencia MLPE, incorporar su capítulo
-  if (m && m.mlpeCost > 0) {
+  // Si existen optimizadores o microinversores híbridos adicionales al inversor central, incorporar su capítulo sin doble cobro
+  if (_emitMlpeCap) {
     const mlpeCount = m.mlpeCount || d.mlpeCount || 1;
+    const _hasHybridMicros = !!(_pfPres && _pfPres.totalMicrosCount > 0);
+    const _hasHybridOpts = !!(_pfPres && _pfPres.totalOptimizersCount > 0);
+    let _mlpeCapTitle = 'CAP. OPT — OPTIMIZADORES DE POTENCIA A NIVEL DE MÓDULO (MLPE)';
+    let _mlpeCapDesc = 'Optimizadores DC de punto de máxima potencia a nivel de módulo individual (MLPE) para mitigación de sombras y monitorización granular.';
+    if (_hasHybridMicros && !_hasHybridOpts) {
+      _mlpeCapTitle = 'CAP. OPT — MICROINVERSORES AC EN FALDONES HÍBRIDOS (MLPE)';
+      _mlpeCapDesc = 'Microinversores AC descentralizados asignados a faldones específicos en arquitectura híbrida, con seguimiento MPPT independiente y grado IP67.';
+    } else if (_hasHybridMicros && _hasHybridOpts) {
+      _mlpeCapTitle = 'CAP. OPT — ELECTRÓNICA MLPE (OPTIMIZADORES Y MICROINVERSORES HÍBRIDOS)';
+      _mlpeCapDesc = 'Conjunto de electrónica distribuida MLPE compuesta por optimizadores DC y microinversores AC asignados por faldón para mitigación de sombras y monitorización granular.';
+    }
     caps.push({
-      titulo: 'CAP. OPT — OPTIMIZADORES DE POTENCIA A NIVEL DE MÓDULO (MLPE)',
+      titulo: _mlpeCapTitle,
       items: [
-        { ref: 'OPT.1', desc: 'Optimizadores DC de punto de máxima potencia a nivel de módulo individual (MLPE) para mitigación de sombras y monitorización granular.', ud: 'ud', q: mlpeCount, pu: m.mlpeCost / mlpeCount }
+        { ref: 'OPT.1', desc: _mlpeCapDesc, ud: 'ud', q: mlpeCount, pu: m.mlpeCost / mlpeCount }
       ]
     });
   }
@@ -1641,9 +1661,9 @@ function generatePresupuesto(skipPricingModal, opt) {
   const capIdxOffset = (m && m.batCost > 0) ? 1 : 0;
   const numCap = (n) => 'CAP. ' + (n + capIdxOffset);
 
-  const cabCostReal = (m && m.cabCost > 0) ? m.cabCost : (d.pres_cab || 350.0);
-  const moCostReal  = (m && m.moCost > 0)  ? m.moCost  : (d.pres_mo  || 1400.0);
-  const legCostReal = (m && m.legCost > 0) ? m.legCost : (d.pres_leg || 350.0);
+  const cabCostReal = (m && typeof m.cabCost === 'number' && Number.isFinite(m.cabCost) && m.cabCost >= 0) ? m.cabCost : (d.pres_cab || 350.0);
+  const moCostReal  = (m && typeof m.moCost === 'number' && Number.isFinite(m.moCost) && m.moCost >= 0)  ? m.moCost  : (d.pres_mo  || 1400.0);
+  const legCostReal = (m && typeof m.legCost === 'number' && Number.isFinite(m.legCost) && m.legCost >= 0) ? m.legCost : (d.pres_leg || 350.0);
   const hasBomCableSplit = !!(m && typeof m.cablesOnlyCost === 'number' && typeof m.protOnlyCost === 'number' && (m.cablesOnlyCost + m.protOnlyCost) > 0);
   const bomSplitSum = hasBomCableSplit ? (m.cablesOnlyCost + m.protOnlyCost) : 0;
   const cablesOnlyPu = hasBomCableSplit

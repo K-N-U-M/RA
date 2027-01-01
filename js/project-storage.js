@@ -553,7 +553,14 @@ function raExportProjectData() {
         };
       } catch(ePr) { return null; }
     })(),
-    lastVirtualInverter: (typeof window !== 'undefined' && window.lastVirtualInverter) ? JSON.parse(JSON.stringify(window.lastVirtualInverter)) : null,
+    lastVirtualInverter: (() => {
+      if (typeof window === 'undefined') return null;
+      const vInv = (window.solarProjectConfig && window.solarProjectConfig.lastVirtualInverter) || window.lastVirtualInverter || null;
+      return vInv ? JSON.parse(JSON.stringify(vInv)) : null;
+    })(),
+    installationPlannerOverrides: (typeof window !== 'undefined' && window.RAInstallationPlanner && typeof window.RAInstallationPlanner.serializeOverrides === 'function')
+      ? window.RAInstallationPlanner.serializeOverrides()
+      : null,
     solarLossConfig: (typeof window !== 'undefined' && window.solarLossConfig) ? JSON.parse(JSON.stringify(window.solarLossConfig)) : null,
     // [AUDIT v2.4] Persistencia completa de Maquetación, Personalización de Catálogo, Fotos y Marca
     proposalStyleStudio: (() => {
@@ -871,10 +878,12 @@ async function raImportProjectData(projectData, options = {}) {
         setTimeout(async function() {
           try {
             _raImportInProgress = false; // reset para el reintento
+            if (typeof window !== 'undefined') window._raImportInProgress = false;
             const res = await raImportProjectData(projectData, options);
             resolve(res);
           } catch(eDef) {
             _raImportInProgress = false;
+            if (typeof window !== 'undefined') window._raImportInProgress = false;
             if (window.RA_ErrorHandler) window.RA_ErrorHandler.handle(eDef, 'import diferido');
             resolve(false);
           }
@@ -883,6 +892,7 @@ async function raImportProjectData(projectData, options = {}) {
     } else {
       delete projectData.__raImportRetryCount;
       _raImportInProgress = false;
+      if (typeof window !== 'undefined') window._raImportInProgress = false;
       raHideProjectLoadingHUD();
       console.error('[RA Storage] Timeout: El visor 3D o WP no se inicializaron a tiempo.');
       if (typeof showToast === 'function') {
@@ -1018,14 +1028,26 @@ async function raImportProjectData(projectData, options = {}) {
         window.solarProjectConfig.billMonthlyConsumptionKWh = null;
         window.solarProjectConfig.noBillMode = false;
         window.solarProjectConfig.address = '';
+        delete window.solarProjectConfig.lastVirtualInverter;
+        delete window.solarProjectConfig.missingCatalogInverterSpec;
+      }
+      window.lastVirtualInverter = null;
+      if (window.RAInstallationPlanner && typeof window.RAInstallationPlanner.resetOverrides === 'function') {
+        try { window.RAInstallationPlanner.resetOverrides(true); } catch(_) {}
       }
       if (window.RAPricing) {
         window.RAPricing.currentSessionPricing = null;
         window.RAPricing._sessionCommercialConfig = null;
+        window.RAPricing._lastDesignCosts = null;
       }
-      if (window.CommercialProposalDossier) {
-        window.CommercialProposalDossier.overrides = {};
-        window.CommercialProposalDossier.renderSnapshot = null;
+      if (typeof window.setCustomCommercialSummary === 'function') {
+        try { window.setCustomCommercialSummary(null); } catch(_) {}
+      }
+      if (window.CommercialProposalDossier && typeof window.CommercialProposalDossier.reset === 'function') {
+        try { window.CommercialProposalDossier.reset(); } catch(_) {}
+      }
+      if (!Array.isArray(projectData.measurements) && window.RAMeasureTool && typeof window.RAMeasureTool.clearMeasurements === 'function') {
+        try { window.RAMeasureTool.clearMeasurements(); } catch(_) {}
       }
       if (typeof document !== 'undefined') {
         [
@@ -1558,6 +1580,12 @@ async function raImportProjectData(projectData, options = {}) {
           syncModalTaxProfile(pEl ? pEl.value : 'particular');
         }
       }
+      // Restaurar inversor virtual antes de poblar selectores/hardware para evitar fallback erróneo
+      if (projectData.lastVirtualInverter && typeof window !== 'undefined') {
+        const _restoredVInv = JSON.parse(JSON.stringify(projectData.lastVirtualInverter));
+        window.lastVirtualInverter = _restoredVInv;
+        if (window.solarProjectConfig) window.solarProjectConfig.lastVirtualInverter = JSON.parse(JSON.stringify(_restoredVInv));
+      }
       if (typeof window.populateStep3EquipmentSelectors === 'function') {
         try { window.populateStep3EquipmentSelectors(); } catch(eEq2) {}
       }
@@ -1601,12 +1629,17 @@ async function raImportProjectData(projectData, options = {}) {
       if (typeof updateSolarPosition === 'function') updateSolarPosition();
     }
 
-    // [AUDIT v2.5] Restaurar configuracion de perdidas solares e inversor virtual
-    if (projectData.lastVirtualInverter && typeof window !== 'undefined') {
-      window.lastVirtualInverter = JSON.parse(JSON.stringify(projectData.lastVirtualInverter));
+    // [AUDIT v2.5] Restaurar configuracion de perdidas solares y overrides de planificación de obra
+    if (projectData.lastVirtualInverter && typeof window !== 'undefined' && !window.lastVirtualInverter) {
+      const _restoredVInvFallback = JSON.parse(JSON.stringify(projectData.lastVirtualInverter));
+      window.lastVirtualInverter = _restoredVInvFallback;
+      if (window.solarProjectConfig) window.solarProjectConfig.lastVirtualInverter = JSON.parse(JSON.stringify(_restoredVInvFallback));
     }
     if (projectData.solarLossConfig && typeof window !== 'undefined') {
       window.solarLossConfig = JSON.parse(JSON.stringify(projectData.solarLossConfig));
+    }
+    if (projectData.installationPlannerOverrides && typeof window !== 'undefined' && window.RAInstallationPlanner && typeof window.RAInstallationPlanner.deserializeOverrides === 'function') {
+      try { window.RAInstallationPlanner.deserializeOverrides(projectData.installationPlannerOverrides); } catch (eIp) { console.warn('[RA Storage] Error restaurando overrides de planificación de obra:', eIp); }
     }
 
     // [AUDIT v2.3] Restaurar cotas y mediciones 3D
@@ -1946,12 +1979,14 @@ async function raImportProjectData(projectData, options = {}) {
           showToast('IMPORTACIÓN FALLIDA · RESTAURADO', 'El archivo no es válido. Se ha restaurado el proyecto anterior intacto.', 'warning', 6000);
         }
         _raImportInProgress = false;
+        if (typeof window !== 'undefined') window._raImportInProgress = false;
         return false;
       } catch (eRoll) {
         console.error('[RA Storage] Error crítico durante rollback:', eRoll);
       }
     }
     _raImportInProgress = false;
+    if (typeof window !== 'undefined') window._raImportInProgress = false;
     if (typeof showToast === 'function') {
       showToast('ERROR AL ABRIR', err.message || 'No se pudo leer el archivo.', 'error', 5000);
     }
@@ -1959,6 +1994,7 @@ async function raImportProjectData(projectData, options = {}) {
   } finally {
     if (!options || !options.isRollback) {
       _raImportInProgress = false;
+      if (typeof window !== 'undefined') window._raImportInProgress = false;
     }
   }
 }
@@ -2480,7 +2516,9 @@ async function raNewProjectConfirm() {
     return;
   }
 
-  // 1. Cancelar autosave pendiente
+  // 1. Cancelar autosave pendiente y liberar posibles bloqueos de importación previos
+  _raImportInProgress = false;
+  if (typeof window !== 'undefined') window._raImportInProgress = false;
   if (typeof _wpAutoSaveTimer !== 'undefined' && _wpAutoSaveTimer) {
     clearTimeout(_wpAutoSaveTimer);
     _wpAutoSaveTimer = null;
@@ -2713,7 +2751,9 @@ async function raNewProjectConfirm() {
 
   // 12. Reseteo de Configuración del Proyecto, Equipos, Precios y Mediciones (SSOT)
   if (window.RAMeasureTool) {
-    if (typeof window.RAMeasureTool.clearAll === 'function') {
+    if (typeof window.RAMeasureTool.clearMeasurements === 'function') {
+      try { window.RAMeasureTool.clearMeasurements(); } catch(_) {}
+    } else if (typeof window.RAMeasureTool.clearAll === 'function') {
       try { window.RAMeasureTool.clearAll(); } catch(_) {}
     } else if (typeof window.RAMeasureTool.clear === 'function') {
       try { window.RAMeasureTool.clear(); } catch(_) {}
@@ -2721,10 +2761,26 @@ async function raNewProjectConfirm() {
       try { window.RAMeasureTool.restore([]); } catch(_) {}
     }
   }
+  if (window.RAInstallationPlanner && typeof window.RAInstallationPlanner.resetOverrides === 'function') {
+    try { window.RAInstallationPlanner.resetOverrides(true); } catch(_) {}
+  }
   if (window.RAPricing) {
     window.RAPricing.currentSessionPricing = null;
     window.RAPricing._sessionCommercialConfig = null;
+    window.RAPricing._lastDesignCosts = null;
     try { localStorage.removeItem('ra_pricing_session_override'); } catch(_) {}
+    try { localStorage.removeItem(window.RAPricing.COMMERCIAL_CONFIG_KEY || 'ra_commercial_custom_config'); } catch(_) {}
+  }
+  if (typeof window.setCustomCommercialSummary === 'function') {
+    try { window.setCustomCommercialSummary(null); } catch(_) {}
+  }
+  if (window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getActiveConfig === 'function') {
+    try {
+      var _activeStudioCfg = window.RAProposalStyleStudio.getActiveConfig();
+      if (_activeStudioCfg && _activeStudioCfg.installationModality === 'off_grid' && typeof window.RAProposalStyleStudio.setInstallationModality === 'function') {
+        window.RAProposalStyleStudio.setInstallationModality('grid_surplus_cel');
+      }
+    } catch(_) {}
   }
   if (window.RA) {
     window.RA._proposalCustomPhotos = null;
@@ -2755,6 +2811,8 @@ async function raNewProjectConfirm() {
     window.solarProjectConfig.userManuallySelectedInverter = false;
     window.solarProjectConfig.userManuallySelectedBattery = false;
     window.solarProjectConfig.userManuallySelectedGridSupply = false;
+    window.solarProjectConfig.userManuallySelectedProtectionDc = false;
+    window.solarProjectConfig.userManuallySelectedProtectionAc = false;
     window.solarProjectConfig.gridSupply = 'three_phase';
     window.solarProjectConfig.selectedTopology = 'inverter';
     window.solarProjectConfig.autoSizing = {
@@ -2770,6 +2828,33 @@ async function raNewProjectConfirm() {
     window.solarProjectConfig.selectedBatteries = [];
     window.solarProjectConfig.hasExternalLightningRod = false;
     window.solarProjectConfig.mpptHomogeneity = null;
+    window.solarProjectConfig.taxSettings = null;
+    delete window.solarProjectConfig.lastVirtualInverter;
+    delete window.solarProjectConfig.missingCatalogInverterSpec;
+    window.solarProjectConfig.selectedOptimizerId = null;
+    window.solarProjectConfig.optimizerCoverage = 'shaded';
+    window.solarProjectConfig.selectedMicroinverterId = null;
+    window.solarProjectConfig.includeBackupBox = false;
+    window.solarProjectConfig.includeBatteryDcBox = undefined;
+    window.solarProjectConfig.includeNewCgbt = false;
+    window.solarProjectConfig.customSurplusPriceEur = null;
+    window.solarProjectConfig.lastEstimatedPanels = null;
+    window.solarProjectConfig.stringWiringTopology = 'auto';
+    window.solarProjectConfig.hasVirtualBattery = false;
+    window.solarProjectConfig.billAlreadyThreePhase = false;
+    window.solarProjectConfig.selectedProtectionDcId = null;
+    window.solarProjectConfig.selectedProtectionAcId = null;
+    window.solarProjectConfig.selectedCableDcId = null;
+    window.solarProjectConfig.selectedCableAcId = null;
+  }
+  try { localStorage.removeItem('ra_has_virtual_battery'); } catch(_) {}
+  window.lastVirtualInverter = null;
+  window.solarLossConfig = null;
+  window._lastFinModel = null;
+  window.raProposalYieldMode = null;
+  window.raLoanDetailYears = null;
+  if (window.RAProduction && typeof window.RAProduction.clearCache === 'function') {
+    try { window.RAProduction.clearCache(); } catch(_) {}
   }
   if (typeof populateStep3EquipmentSelectors === 'function') {
     try { populateStep3EquipmentSelectors(); } catch(_) {}
@@ -2798,9 +2883,8 @@ async function raNewProjectConfirm() {
   if (prDistEl && prDistEl.options && prDistEl.options.length > 0) prDistEl.selectedIndex = 0;
 
   // Limpiar overrides del Dossier Comercial
-  if (window.CommercialProposalDossier) {
-    window.CommercialProposalDossier.overrides = {};
-    window.CommercialProposalDossier.renderSnapshot = null;
+  if (window.CommercialProposalDossier && typeof window.CommercialProposalDossier.reset === 'function') {
+    try { window.CommercialProposalDossier.reset(); } catch(_) {}
   }
 
   // 14. Reseteo de HUD de energía, dashboard y métricas
@@ -2810,9 +2894,12 @@ async function raNewProjectConfirm() {
   var hudEnergy = document.getElementById('ra-hud-energy');
   if (hudEnergy) hudEnergy.style.display = 'none';
 
-  // 15. Limpieza de Undo/Redo y almacenamiento local
+  // 15. Limpieza de Undo/Redo y almacenamiento local / IndexedDB
   try { localStorage.removeItem('ra_solar_project_autosave'); } catch(e) {}
   try { localStorage.removeItem('ra_solar_project_last'); } catch(e) {}
+  if (window.RAAutosave && typeof window.RAAutosave.clearSnapshot === 'function') {
+    try { window.RAAutosave.clearSnapshot().catch(function(){}); } catch(_) {}
+  }
   if (window.RAundo && typeof window.RAundo.clear === 'function') {
     window.RAundo.clear();
   }
@@ -2824,8 +2911,8 @@ async function raNewProjectConfirm() {
   if (window.UIOutliner && typeof window.UIOutliner.render === 'function') {
     try { window.UIOutliner.render(); } catch(eOut) {}
   }
-  if (window.BOMTree && typeof window.BOMTree.render === 'function') {
-    try { window.BOMTree.render(); } catch(eBom) {}
+  if (window.BOMTreeEngine && typeof window.BOMTreeEngine.refresh === 'function') {
+    try { window.BOMTreeEngine.refresh(); } catch(eBom) {}
   }
   if (typeof ProjectStatusHUD !== 'undefined' && ProjectStatusHUD && typeof ProjectStatusHUD.update === 'function') {
     try { ProjectStatusHUD.update(); } catch(eHud) {}

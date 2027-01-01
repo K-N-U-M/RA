@@ -107,7 +107,7 @@
         return global.CommercialProposalDossier;
       }
       const pendingCfg = _lazyDossierConfig ? Object.assign({}, _lazyDossierConfig) : null;
-      await loadScriptAsync('js/commercial-proposal-dossier.js?v=20261215-14');
+      await loadScriptAsync('js/commercial-proposal-dossier.js?v=20270101-w1');
       if (pendingCfg && global.CommercialProposalDossier && typeof global.CommercialProposalDossier.setConfig === 'function') {
         global.CommercialProposalDossier.setConfig(pendingCfg);
       }
@@ -166,6 +166,9 @@
         if (cfg.overrides && typeof cfg.overrides === 'object') {
           _lazyDossierConfig.overrides = JSON.parse(JSON.stringify(cfg.overrides));
         }
+      },
+      reset: function() {
+        _lazyDossierConfig.overrides = {};
       },
       openConfig: async function() {
         const mod = await RALazyLoader.loadCommercialProposalDossier();

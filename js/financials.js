@@ -906,18 +906,11 @@ var RAPricing = {
     // 3. Inversor / Microinversores / Optimizadores desde selección real (incluyendo Inversor Virtual y Multi-Inversor)
     var invOnlyPrice = 0;
     var mlpePrice = 0;
-    if (cfg.selectedTopology === 'microinverter') {
-      if (tree && tree.electrical && Array.isArray(tree.electrical.microinverters) && tree.electrical.microinverters.length > 0) {
-        tree.electrical.microinverters.forEach(function(mi) { invOnlyPrice += (mi.totalPriceEur || 0); });
-      } else {
-        var miObj = (cat.microinverters || []).find(function(m) { return m.id === cfg.selectedMicroinverterId; }) || (cat.microinverters && cat.microinverters[0]) || { price: 175 };
-        var miCnt = (cfg.autoSizing && cfg.autoSizing.microinverters && cfg.autoSizing.microinverters.count) || Math.ceil(numPanels / 2);
-        invOnlyPrice = Math.round((miObj.price || 175) * Math.max(1, miCnt));
-      }
-    } else {
+    var _resolveStringInvPrice = function() {
+      var price = 0;
       if (tree && tree.electrical && Array.isArray(tree.electrical.inverters) && tree.electrical.inverters.length > 0) {
         tree.electrical.inverters.forEach(function(invItem) {
-          invOnlyPrice += (invItem.totalPriceEur || 0);
+          price += (invItem.totalPriceEur || 0);
         });
       } else {
         var invObj = (cat.inverters || []).find(function(i) { return i.id === cfg.selectedInverterId; }) || null;
@@ -927,8 +920,20 @@ var RAPricing = {
         if (!invObj && cat.inverters && cat.inverters.length > 0) invObj = cat.inverters[0];
         var invCnt = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.count) || 1;
         var unitInvPrice = (invObj && invObj.price > 0) ? invObj.price : Math.round(650 + Math.max(5, totalKwp / invCnt) * 95);
-        invOnlyPrice = Math.round(unitInvPrice * Math.max(1, invCnt));
+        price = Math.round(unitInvPrice * Math.max(1, invCnt));
       }
+      return price;
+    };
+    if (cfg.selectedTopology === 'microinverter') {
+      if (tree && tree.electrical && Array.isArray(tree.electrical.microinverters) && tree.electrical.microinverters.length > 0) {
+        tree.electrical.microinverters.forEach(function(mi) { invOnlyPrice += (mi.totalPriceEur || 0); });
+      } else {
+        var miObj = (cat.microinverters || []).find(function(m) { return m.id === cfg.selectedMicroinverterId; }) || (cat.microinverters && cat.microinverters[0]) || { price: 175 };
+        var miCnt = (cfg.autoSizing && cfg.autoSizing.microinverters && cfg.autoSizing.microinverters.count) || Math.ceil(numPanels / 2);
+        invOnlyPrice = Math.round((miObj.price || 175) * Math.max(1, miCnt));
+      }
+    } else {
+      invOnlyPrice = _resolveStringInvPrice();
       if (tree && tree.electrical && tree.electrical.optimizers && tree.electrical.optimizers.totalCostEur > 0) {
         mlpePrice = Math.round(tree.electrical.optimizers.totalCostEur);
       }
@@ -939,6 +944,8 @@ var RAPricing = {
       if (_pfCost && (_pfCost.hasOverrides || _pfCost.isHybridMixed) && _pfCost.byRoof && _pfCost.byRoof.length > 0) {
         if (_pfCost.stringPanelsCount === 0) {
           invOnlyPrice = 0;
+        } else {
+          invOnlyPrice = _resolveStringInvPrice();
         }
         mlpePrice = Math.round(_pfCost.totalMlpeCost || 0);
       }
@@ -964,8 +971,11 @@ var RAPricing = {
     var cablesOnlyPrice = 0;
     var protOnlyPrice = 0;
     if (tree && tree.electrical) {
-      (tree.electrical.dcPanels || []).forEach(function(p) { protOnlyPrice += (p.price || 0) * (p.count || 1); });
-      (tree.electrical.acPanels || []).forEach(function(p) { protOnlyPrice += (p.price || 0) * (p.count || 1); });
+      // En bom-tree.js p.price ya representa el importe total de la línea (no unitario)
+      (tree.electrical.dcPanels || []).forEach(function(p) { protOnlyPrice += (p.price || 0); });
+      (tree.electrical.acPanels || []).forEach(function(p) { protOnlyPrice += (p.price || 0); });
+      if (tree.electrical.smartMeter && tree.electrical.smartMeter.price > 0) protOnlyPrice += tree.electrical.smartMeter.price;
+      if (tree.electrical.backupBox && tree.electrical.backupBox.price > 0) protOnlyPrice += tree.electrical.backupBox.price;
       (tree.electrical.cables || []).forEach(function(c) { cablesOnlyPrice += (c.totalEur || 0); });
       if (tree.electrical.mc4Jumpers && tree.electrical.mc4Jumpers.totalEur) cablesOnlyPrice += tree.electrical.mc4Jumpers.totalEur;
       (tree.electrical.grounding || []).forEach(function(g) { cablesOnlyPrice += (g.totalEur || 0); });
@@ -6289,7 +6299,8 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
               ? window.wpGetPerFaldonElectronicsBreakdown()
               : null;
             const _allRoofsMicro = !!(_pfInvB && _pfInvB.hasOverrides && _pfInvB.stringPanelsCount === 0 && _pfInvB.totalMicrosCount > 0);
-            const _showAsMicro = (_eqp.topology === 'microinverter') || _allRoofsMicro;
+            const _isHybridMixedProp = !!(_pfInvB && _pfInvB.isHybridMixed && _pfInvB.stringPanelsCount > 0 && _pfInvB.totalMicrosCount > 0);
+            const _showAsMicro = (_eqp.topology === 'microinverter' && !_isHybridMixedProp) || _allRoofsMicro;
             const _microCardTitle = _allRoofsMicro
               ? (_pfInvB.microsByModel.length > 1 ? ('Microinversores Multi-Modelo (' + _pfInvB.microsByModel.length + ' tipos)') : (_pfInvB.microsByModel[0] ? _pfInvB.microsByModel[0].fullName : 'Microinversores AC'))
               : (_eqp.microName || _eqp.invName);
@@ -8586,6 +8597,9 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const _customPriceKwh = (_ssotCfg && typeof _ssotCfg.precioMedioKWh === 'number' && _ssotCfg.precioMedioKWh > 0)
     ? _ssotCfg.precioMedioKWh
     : _billPriceDom;
+  const _customReeSurplus = (typeof window !== 'undefined' && window.solarProjectConfig && typeof window.solarProjectConfig.customSurplusPriceEur === 'number' && window.solarProjectConfig.customSurplusPriceEur > 0)
+    ? window.solarProjectConfig.customSurplusPriceEur
+    : null;
   const tou = (_customPriceKwh > 0)
     ? (function () {
         const baseAvg = _rawTou.horas.reduce((a, b) => a + b, 0) / _rawTou.horas.length;
@@ -8593,10 +8607,10 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
         return {
           name: _rawTou.name,
           horas: (touTarifa === 'plana') ? Array(24).fill(_customPriceKwh) : _rawTou.horas.map(v => v * scale),
-          compensacion: Number((_rawTou.compensacion * scale).toFixed(4))
+          compensacion: (_customReeSurplus != null) ? _customReeSurplus : Number((_rawTou.compensacion * scale).toFixed(4))
         };
       })()
-    : _rawTou;
+    : (_customReeSurplus != null ? Object.assign({}, _rawTou, { compensacion: _customReeSurplus }) : _rawTou);
 
   const _hdRef = (typeof window !== 'undefined' && window.RAWind && window.RAWind.HybridDispatch) ? window.RAWind.HybridDispatch : null;
 
@@ -8875,12 +8889,9 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
   const costeCargaRed = annualCosteCargaRed / 365.0;
   const ingresoExcedente = annualIngresoExcedente / 365.0;
 
-  // Precio medio ponderado de la tarifa y compensación
+  // Precio medio ponderado de la tarifa y compensación (SSOT: ya incluye customSurplusPriceEur en el bucle 12×24h)
   const precioRed = tou.horas.reduce((a, b) => a + b, 0) / tou.horas.length;
-  const _customReeSurplus = (typeof window !== 'undefined' && window.solarProjectConfig && typeof window.solarProjectConfig.customSurplusPriceEur === 'number' && window.solarProjectConfig.customSurplusPriceEur > 0)
-    ? window.solarProjectConfig.customSurplusPriceEur
-    : null;
-  const precioCompensacion = _customReeSurplus != null ? _customReeSurplus : tou.compensacion;
+  const precioCompensacion = tou.compensacion;
 
   // [P0.3 - RD 244/2019] Techo legal en compensación simplificada mensual: el saldo de energía no es negativo por ciclo
   const ingresoExcedenteEfectivo = annualIngresoExcedenteEfectivo / 365.0;

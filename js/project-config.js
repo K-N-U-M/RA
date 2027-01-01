@@ -896,21 +896,26 @@ function step3UpdateHardwareSelection() {
   }
 
   const prevMicroId = (window.solarProjectConfig && window.solarProjectConfig.selectedMicroinverterId) ? window.solarProjectConfig.selectedMicroinverterId : null;
-  if (miSel && miSel.value) {
+  if (miSel && miSel.value && miSel.value !== '__mixed__') {
     const activeScope = (typeof window !== 'undefined' && window.step4RoofScopeState) ? window.step4RoofScopeState.activeScope : 'all';
     const activePoly = (typeof activeScope === 'number' && typeof WP !== 'undefined' && Array.isArray(WP.polylines)) ? WP.polylines[activeScope] : null;
+    let microSelectionChanged = false;
     if (activePoly && document.activeElement === miSel) {
       const roofTopo = activePoly.assignedTopology || window.solarProjectConfig.selectedTopology || 'inverter';
       if (roofTopo === 'microinverter') {
+        microSelectionChanged = activePoly.microinverterId !== miSel.value;
         activePoly.microinverterId = miSel.value;
       } else if (roofTopo === 'optimizer') {
+        microSelectionChanged = activePoly.optimizerId !== miSel.value;
         activePoly.optimizerId = miSel.value;
       } else {
+        microSelectionChanged = prevMicroId !== miSel.value;
         window.solarProjectConfig.selectedMicroinverterId = miSel.value;
       }
       if (typeof wpRenderStep4RoofScopeUI === 'function') wpRenderStep4RoofScopeUI();
     } else {
       if (prevMicroId && prevMicroId !== miSel.value) {
+        microSelectionChanged = true;
         if (window.solarProjectConfig.autoSizing && window.solarProjectConfig.autoSizing.microinverters) {
           window.solarProjectConfig.autoSizing.microinverters.isManual = false;
         }
@@ -924,7 +929,9 @@ function step3UpdateHardwareSelection() {
       window.solarProjectConfig.selectedMicroinverterId = miSel.value;
       if (typeof wpRenderStep4RoofScopeUI === 'function') wpRenderStep4RoofScopeUI();
     }
-    window.solarProjectConfig.userManuallySelectedInverter = true;
+    if (microSelectionChanged) {
+      window.solarProjectConfig.userManuallySelectedInverter = true;
+    }
   }
 
   const prevBatId = (window.solarProjectConfig && window.solarProjectConfig.selectedBatteryId) ? window.solarProjectConfig.selectedBatteryId : null;
@@ -949,9 +956,9 @@ function step3UpdateHardwareSelection() {
           }
         }
       } catch(e) {}
+      window.solarProjectConfig.userManuallySelectedBattery = true;
     }
     window.solarProjectConfig.selectedBatteryId = batSel.value;
-    window.solarProjectConfig.userManuallySelectedBattery = true;
   }
 
   const catalog = (typeof window !== 'undefined' && window.equipmentCatalog) ? window.equipmentCatalog : ((typeof equipmentCatalog !== 'undefined') ? equipmentCatalog : null);

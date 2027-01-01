@@ -470,14 +470,63 @@
     recalculateAndSync();
   }
 
-  function resetOverrides() {
+  function resetOverrides(silent) {
     _userOverrides.crew = null;
     _userOverrides.roofHeightM = null;
     _userOverrides.hourlyRateEur = null;
     _userOverrides.phaseHours = {};
     _userOverrides.phaseCosts = {};
     _userOverrides.auxSafetyEur = null;
-    recalculateAndSync();
+    if (!silent) {
+      recalculateAndSync();
+    }
+  }
+
+  function serializeOverrides() {
+    return {
+      crew: _userOverrides.crew,
+      roofHeightM: _userOverrides.roofHeightM,
+      hourlyRateEur: _userOverrides.hourlyRateEur,
+      phaseHours: _userOverrides.phaseHours ? JSON.parse(JSON.stringify(_userOverrides.phaseHours)) : {},
+      phaseCosts: _userOverrides.phaseCosts ? JSON.parse(JSON.stringify(_userOverrides.phaseCosts)) : {},
+      auxSafetyEur: _userOverrides.auxSafetyEur
+    };
+  }
+
+  function deserializeOverrides(data) {
+    if (!data || typeof data !== 'object') return;
+    try {
+      const crewVal = Number(data.crew);
+      _userOverrides.crew = (data.crew !== null && data.crew !== undefined && isFinite(crewVal) && crewVal >= 1 && crewVal <= 16)
+        ? Math.round(crewVal)
+        : null;
+      const hVal = Number(data.roofHeightM);
+      _userOverrides.roofHeightM = (data.roofHeightM !== null && data.roofHeightM !== undefined && isFinite(hVal) && hVal >= 1 && hVal <= 80)
+        ? hVal
+        : null;
+      const rVal = Number(data.hourlyRateEur);
+      _userOverrides.hourlyRateEur = (data.hourlyRateEur !== null && data.hourlyRateEur !== undefined && isFinite(rVal) && rVal >= 15 && rVal <= 150)
+        ? rVal
+        : null;
+      _userOverrides.phaseHours = {};
+      if (data.phaseHours && typeof data.phaseHours === 'object') {
+        Object.keys(data.phaseHours).forEach(function (k) {
+          const v = Number(data.phaseHours[k]);
+          if (isFinite(v) && v >= 0 && v <= 9999) _userOverrides.phaseHours[k] = Math.round(v);
+        });
+      }
+      _userOverrides.phaseCosts = {};
+      if (data.phaseCosts && typeof data.phaseCosts === 'object') {
+        Object.keys(data.phaseCosts).forEach(function (k) {
+          const v = Number(data.phaseCosts[k]);
+          if (isFinite(v) && v >= 0 && v <= 999999) _userOverrides.phaseCosts[k] = Math.round(v);
+        });
+      }
+      const auxVal = Number(data.auxSafetyEur);
+      _userOverrides.auxSafetyEur = (data.auxSafetyEur !== null && data.auxSafetyEur !== undefined && isFinite(auxVal) && auxVal >= 0 && auxVal <= 999999)
+        ? Math.round(auxVal)
+        : null;
+    } catch (_) {}
   }
 
   function _attachStep5Observer() {
@@ -511,7 +560,9 @@
     setPhaseHours: setPhaseHours,
     setPhaseCost: setPhaseCost,
     setAuxCost: setAuxCost,
-    resetOverrides: resetOverrides
+    resetOverrides: resetOverrides,
+    serializeOverrides: serializeOverrides,
+    deserializeOverrides: deserializeOverrides
   };
 
   if (typeof global !== 'undefined') {

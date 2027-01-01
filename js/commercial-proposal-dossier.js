@@ -295,7 +295,21 @@
     var allAddons = commCfg ? (commCfg.addons || []).concat(commCfg.customAddons || []) : [];
     var activeAddons = allAddons.filter(function(a) { return a && a.enabled; });
     var addonsCost = activeAddons.reduce(function(s, a) { return s + (Number(a.qty) || 1) * (Number(a.unitPrice) || 0); }, 0);
-    var capexParts = computeCapexBreakdown(designCosts, totalCost, numPanels, addonsCost);
+    var effectiveDesignCosts = (m && typeof m.directCost === 'number' && m.directCost > 0)
+      ? {
+          directCostTotal: m.directCost,
+          panelTotalCost: m.panCost,
+          panelPrice: m.unitPanelPrice || 0,
+          invPrice: m.invCost,
+          batPrice: m.batCost,
+          estPrice: m.estCost,
+          cabPrice: m.cabCost,
+          moPrice: m.moCost,
+          legPrice: m.legCost,
+          windPrice: m.windCost || 0
+        }
+      : designCosts;
+    var capexParts = computeCapexBreakdown(effectiveDesignCosts, totalCost, numPanels, addonsCost);
     var panPart = capexParts.panPart;
     var invPart = capexParts.invPart;
     var estPart = capexParts.estPart;
@@ -2088,6 +2102,7 @@
       '',
       '<!-- MOTOR WYSIWYG MODULAR, EDICIÓN, SANITIZACIÓN & TEST SUITE -->',
       '<script>',
+      'var clientName = ' + JSON.stringify(String(clientName || 'Cliente')).replace(/<\/script/gi, '<\\/script') + ';',
       'var DossierWYSIWYG = {',
       '  isEditMode: false,',
       '  activeTarget: null,',
@@ -2828,6 +2843,10 @@
       if (cfg.overrides && typeof cfg.overrides === 'object') {
         ProposalConfig.overrides = JSON.parse(JSON.stringify(cfg.overrides));
       }
+    },
+    reset: function() {
+      ProposalConfig.overrides = {};
+      ProposalConfig.renderSnapshot = null;
     }
   };
 
