@@ -2803,6 +2803,7 @@
       'window.addEventListener("DOMContentLoaded", function() { DossierWYSIWYG.init(); });',
       'setTimeout(function() { DossierWYSIWYG.init(); }, 300);',
       '</script>',
+      (global.RAConsumptionSim && typeof global.RAConsumptionSim.buildPdfSectionHtml === 'function' ? global.RAConsumptionSim.buildPdfSectionHtml() : ''),
       '</body>',
       '</html>'
     ];

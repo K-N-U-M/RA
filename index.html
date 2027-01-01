@@ -58,6 +58,7 @@ window.RA_App = window.RA_App || {};
   <script defer src="js/doc-popup-runtime.js"></script>
   <script defer src="js/fiscal-eligibility-annex.js?v=20261210_anx3"></script>
   <script defer src="js/financials.js?v=20270101-w4"></script>
+  <script defer src="js/consumption-simulator.js?v=20270101-01"></script>
   <script src="js/ree-live-prices.js?v=20261222-08"></script>
   <script defer src="js/viewer.js?v=20261127_aaa5"></script>
   <script defer src="js/solar-engine.js?v=20261221-01"></script>
@@ -1847,6 +1848,9 @@ window.RA_App = window.RA_App || {};
                 <button type="button" class="btn-action-primary" id="btn-run-annual-heatmap" onclick="if(typeof window.wpRunHeatmapAndActivateView === 'function') window.wpRunHeatmapAndActivateView(); else if(typeof window.computeAnnualSolarHeatmap === 'function') window.computeAnnualSolarHeatmap();" style="background:rgba(56, 189, 248, 0.15);border:1px solid rgba(56, 189, 248, 0.4);color:#38BDF8;font-size: 10px;font-weight:600;padding:7px;width:100%;">
                   <i data-lucide="flame" class="icon-sm"></i> SIMULAR SOMBRAS &amp; ACTIVAR MAPA DE CALOR 3D
                 </button>
+                <button type="button" class="btn-action-primary" id="btn-open-consumption-sim-step3" onclick="if(typeof window.openConsumptionSimulator === 'function') window.openConsumptionSimulator();" style="margin-top:6px;background:rgba(16, 185, 129, 0.15);border:1px solid rgba(16, 185, 129, 0.4);color:#34D399;font-size: 10px;font-weight:600;padding:7px;width:100%;">
+                  <i data-lucide="activity" class="icon-sm"></i> ⚡ SIMULADOR DE CONSUMO 24H EN VIVO
+                </button>
                 <div style="display:flex;gap:4px;margin-top:4px;">
                   <button type="button" id="btn-toggle-heatmap-labels" class="doc-mini-btn" onclick="wpToggleHeatmapLabelsMode()" style="flex:1;text-align:center;padding:4px 6px;font-size: 10px;color:var(--text-slate-300);" title="Alternar entre modo limpio (hover) y ver todas las etiquetas 3D fijas">
                     <i data-lucide="eye" class="icon-sm"></i> <span id="label-mode-text">Etiquetas: Solo al pasar ratón</span>
@@ -2534,6 +2538,9 @@ window.RA_App = window.RA_App || {};
                 <!-- Botón CTA Primario de Descarga Comercial -->
                 <button type="button" id="step5-btn-download-commercial" class="btn-action-primary" onclick="wpDownloadSelectedProposal()" style="width:100%;padding:10px 12px;font-size:11px;background:linear-gradient(135deg, #10B981, #059669);color:#fff;font-weight:600;border:none;border-radius:6px;box-shadow:0 4px 14px rgba(16,185,129,0.35);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;letter-spacing:0.3px;margin-bottom:8px;transition:all 0.2s ease;">
                   <i data-lucide="award" class="icon-sm"></i> <span>EMITIR DOSSIER EJECUTIVO (LANDSCAPE)</span>
+                </button>
+                <button type="button" id="btn-open-consumption-sim-step5" class="btn-action-primary" onclick="if(typeof window.openConsumptionSimulator === 'function') window.openConsumptionSimulator();" style="width:100%;padding:8px 12px;font-size:11px;background:rgba(56,189,248,0.16);color:#38BDF8;font-weight:600;border:1px solid rgba(56,189,248,0.45);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:8px;">
+                  <i data-lucide="activity" class="icon-sm"></i> <span>⚡ SIMULADOR DE CONSUMO EN VIVO</span>
                 </button>
 
                 <!-- Sub-fila compacta: Precios y margen -->

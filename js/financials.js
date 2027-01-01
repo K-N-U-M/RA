@@ -8140,6 +8140,7 @@ function generatePropuestaComercialPDF(skipPricingModal, targetWindowName, theme
       ${(typeof window !== 'undefined' && window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getSectionPaginationAndOrderScript === 'function') ? window.RAProposalStyleStudio.getSectionPaginationAndOrderScript('.page-sheet') : ''}
       ${(typeof window !== 'undefined' && window.RAProposalStyleStudio && typeof window.RAProposalStyleStudio.getAutoFitClientScript === 'function') ? window.RAProposalStyleStudio.getAutoFitClientScript('.page-sheet') : ''}
     </script>
+    ${(typeof window !== 'undefined' && window.RAConsumptionSim && typeof window.RAConsumptionSim.buildPdfSectionHtml === 'function') ? window.RAConsumptionSim.buildPdfSectionHtml() : ''}
   </body>
   </html>
   `;
