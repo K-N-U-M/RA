@@ -138,16 +138,16 @@
   if (isWorkerContext) {
     try {
       self.importScripts(
-        'wind-constants.js?v=20261118_t3',
-        'wind-catalog.js?v=20261118_t3',
-        'wind-rooftop-cfd.js?v=20261118_t3',
-        'wind-obstacle-interference.js?v=20261118_t3',
-        'wind-resource.js?v=20261118_t3',
-        'wind-acoustics.js?v=20261118_t3',
-        'wind-structural.js?v=20261118_t3',
-        'wind-electrical.js?v=20261118_t3',
-        'wind-shadow-flicker.js?v=20261118_t3',
-        'wind-hybrid-dispatch.js?v=20261118_t3'
+        'wind-constants.js?v=20270101-w3',
+        'wind-catalog.js?v=20270101-w3',
+        'wind-rooftop-cfd.js?v=20270101-w3',
+        'wind-obstacle-interference.js?v=20270101-w3',
+        'wind-resource.js?v=20270101-w3',
+        'wind-acoustics.js?v=20270101-w3',
+        'wind-structural.js?v=20270101-w3',
+        'wind-electrical.js?v=20270101-w3',
+        'wind-shadow-flicker.js?v=20270101-w3',
+        'wind-hybrid-dispatch.js?v=20270101-w3'
       );
     } catch (e) {
       // Si ya estaban cargados o falla ruta relativa, continuar con fallback
@@ -190,7 +190,7 @@
     if (_workerFailed || typeof Worker === 'undefined') return null;
     if (_workerInstance) return _workerInstance;
     try {
-      _workerInstance = new Worker('js/wind/wind-worker.js?v=20261118_t3');
+      _workerInstance = new Worker('js/wind/wind-worker.js?v=20270101-w3');
       _workerInstance.onmessage = function (ev) {
         var data = ev.data || {};
         var cb = _pendingCallbacks[data.taskId];

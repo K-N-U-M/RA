@@ -119,13 +119,13 @@
      */
     loadEquipmentAIImporter: async function() {
       if (global.RAEquipmentAIImporter) return global.RAEquipmentAIImporter;
-      await loadScriptAsync('js/equipment-ai-importer.js?v=20261117_e3');
+      await loadScriptAsync('js/equipment-ai-importer.js?v=20270101-w3');
       return global.RAEquipmentAIImporter || null;
     },
 
     loadEquipmentWebSearch: async function() {
       if (global.RAEquipmentWebSearch) return global.RAEquipmentWebSearch;
-      await loadScriptAsync('js/equipment-web-search.js?v=20261117_e3');
+      await loadScriptAsync('js/equipment-web-search.js?v=20270101-w3');
       return global.RAEquipmentWebSearch || null;
     },
 

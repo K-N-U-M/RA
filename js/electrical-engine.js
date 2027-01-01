@@ -2407,7 +2407,7 @@
 
   function _appendVoltageCoordCardToStep4() {
     try {
-      let container = document.getElementById('step3-inverter-smart-assistant');
+      let container = document.getElementById('step4-inverter-smart-assistant') || document.getElementById('step3-inverter-smart-assistant');
       if (!container || container.style.display === 'none') {
         const batSel = document.getElementById('step3-sel-battery');
         container = (batSel && batSel.closest('.ui-card')) || document.getElementById('wp-step4-wind-panel') || null;

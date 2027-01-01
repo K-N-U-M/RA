@@ -1845,18 +1845,34 @@ async function raImportProjectData(projectData, options = {}) {
       } catch (eCat) { console.warn('[RA Storage] Error restaurando customEquipment:', eCat); }
     }
 
-    // [AUDIT v2.4] Restaurar Fotografías Reales de la Propuesta
-    if (projectData.proposalPhotos) {
+    // [AUDIT v2.4] Restaurar Fotografías Reales de la Propuesta (con saneado de src)
+    if (projectData.proposalPhotos && typeof projectData.proposalPhotos === 'object') {
       try {
+        const _rawPhotos = JSON.parse(JSON.stringify(projectData.proposalPhotos));
+        const _safePhotos = {};
+        const _safeImgFn = (typeof window !== 'undefined' && window.RASanitize && typeof window.RASanitize.safeImageSrc === 'function')
+          ? window.RASanitize.safeImageSrc
+          : null;
+        Object.keys(_rawPhotos).forEach(function (k) {
+          const val = _rawPhotos[k];
+          if (typeof val === 'string' && val.length > 0) {
+            if (_safeImgFn) {
+              const cleaned = _safeImgFn(val);
+              if (cleaned) _safePhotos[k] = cleaned;
+            } else if (/^(data:image\/(png|jpeg|jpg|webp|gif);base64,|https?:\/\/)/i.test(val)) {
+              _safePhotos[k] = val;
+            }
+          }
+        });
         if (typeof window !== 'undefined') {
           if (!window.RA) window.RA = {};
-          window.RA._proposalCustomPhotos = JSON.parse(JSON.stringify(projectData.proposalPhotos));
+          window.RA._proposalCustomPhotos = _safePhotos;
         }
         if (typeof window !== 'undefined' && window.RAStorageCache && typeof window.RAStorageCache.cacheAssetAsync === 'function') {
-          window.RAStorageCache.cacheAssetAsync('ra_proposal_custom_photos', projectData.proposalPhotos).catch(function() {});
+          window.RAStorageCache.cacheAssetAsync('ra_proposal_custom_photos', _safePhotos).catch(function() {});
         }
         if (typeof sessionStorage !== 'undefined') {
-          try { sessionStorage.setItem('ra_proposal_custom_photos', JSON.stringify(projectData.proposalPhotos)); } catch (eQuotaSS) {}
+          try { sessionStorage.setItem('ra_proposal_custom_photos', JSON.stringify(_safePhotos)); } catch (eQuotaSS) {}
         }
       } catch (ePhotos) { console.warn('[RA Storage] Error restaurando proposalPhotos:', ePhotos); }
     }

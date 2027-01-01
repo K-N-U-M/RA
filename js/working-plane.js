@@ -7182,7 +7182,7 @@ function wpUpdateUI(immediate) {
 }
 
 // Coalescer global de lucide.createIcons(): evita múltiples escaneos completos del DOM y forced reflows en el mismo fotograma
-(function _installLucideCoalescer() {
+function _installLucideCoalescer() {
   if (typeof window === 'undefined' || !window.lucide || typeof window.lucide.createIcons !== 'function' || window.lucide._raCoalesced) return;
   const _origCreateIcons = window.lucide.createIcons.bind(window.lucide);
   let _lucideRaf = null;
@@ -7195,7 +7195,14 @@ function wpUpdateUI(immediate) {
     });
   };
   window.lucide._raCoalesced = true;
-})();
+}
+_installLucideCoalescer();
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && document.readyState !== 'complete') {
+  document.addEventListener('DOMContentLoaded', _installLucideCoalescer, { once: true });
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof document !== 'undefined' && document.readyState !== 'complete') {
+  window.addEventListener('load', _installLucideCoalescer, { once: true });
+}
 
 function _wpUpdateUINow() {
   const plane = wpGetActivePlane();

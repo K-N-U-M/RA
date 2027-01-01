@@ -1043,7 +1043,9 @@ body.ra-modal-open #ra-capture-mode-btn,
 body.ra-modal-open #ra-mobile-menu-btn,
 body.ra-modal-open #ra-solar-time-hud,
 body.ra-modal-open #ra-cad-outliner-panel,
-body.ra-modal-open #ra-bom-tree-hud {
+body.ra-modal-open #ra-bom-tree-hud,
+body.ra-modal-open #ra-panel-hover-tooltip,
+body.ra-modal-open #ra-status {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;

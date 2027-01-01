@@ -1512,13 +1512,15 @@
   };
 
   let _lifecycleBound = false;
+  let _stepChangedBound = false;
   function initLifecycle() {
     if (_lifecycleBound) return;
     _lifecycleBound = true;
 
     const hookAll = () => {
-      if (root.WorkflowOrchestrator && typeof root.WorkflowOrchestrator.on === 'function') {
+      if (!_stepChangedBound && root.WorkflowOrchestrator && typeof root.WorkflowOrchestrator.on === 'function') {
         root.WorkflowOrchestrator.on('step_changed', () => scheduleRender());
+        _stepChangedBound = true;
       }
       if (typeof root.step3UpdateHardwareSelection === 'function' && !root.step3UpdateHardwareSelection._raMpptWrapped) {
         const origHw = root.step3UpdateHardwareSelection;
@@ -1533,10 +1535,12 @@
       scheduleRender();
     };
 
-    if (typeof document !== 'undefined' && document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', hookAll);
-    } else {
-      hookAll();
+    hookAll();
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && document.readyState !== 'complete') {
+      document.addEventListener('DOMContentLoaded', hookAll, { once: true });
+    }
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof document !== 'undefined' && document.readyState !== 'complete') {
+      window.addEventListener('load', hookAll, { once: true });
     }
   }
 

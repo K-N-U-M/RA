@@ -248,12 +248,12 @@ function installGizmoLabelSuppressionHooks() {
 }
 window.installGizmoLabelSuppressionHooks = installGizmoLabelSuppressionHooks;
 
-if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', installGizmoLabelSuppressionHooks, { once: true });
-  } else {
-    installGizmoLabelSuppressionHooks();
-  }
+installGizmoLabelSuppressionHooks();
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && document.readyState !== 'complete') {
+  document.addEventListener('DOMContentLoaded', installGizmoLabelSuppressionHooks, { once: true });
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof document !== 'undefined' && document.readyState !== 'complete') {
+  window.addEventListener('load', installGizmoLabelSuppressionHooks, { once: true });
 }
 
 

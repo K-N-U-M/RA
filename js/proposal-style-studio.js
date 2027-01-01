@@ -982,14 +982,20 @@
     saveState();
 
     var includedLogo = false;
-    if (typeof parsed.logoDataUrl === 'string' && parsed.logoDataUrl.indexOf('data:image/') === 0) {
+    var _safeImpLogo = '';
+    if (typeof parsed.logoDataUrl === 'string' && parsed.logoDataUrl.indexOf('data:image/') === 0 && parsed.logoDataUrl.indexOf('data:image/svg') !== 0) {
+      _safeImpLogo = (global.RASanitize && typeof global.RASanitize.safeImageSrc === 'function')
+        ? global.RASanitize.safeImageSrc(parsed.logoDataUrl)
+        : parsed.logoDataUrl;
+    }
+    if (_safeImpLogo) {
       try {
-        localStorage.setItem('ra_company_logo', parsed.logoDataUrl);
+        localStorage.setItem('ra_company_logo', _safeImpLogo);
         var sb = JSON.parse(localStorage.getItem('ra_company_branding') || '{}');
-        sb.logoDataUrl = parsed.logoDataUrl;
+        sb.logoDataUrl = _safeImpLogo;
         localStorage.setItem('ra_company_branding', JSON.stringify(sb));
         if (global.companyBranding && typeof global.companyBranding === 'object') {
-          global.companyBranding.logoDataUrl = parsed.logoDataUrl;
+          global.companyBranding.logoDataUrl = _safeImpLogo;
         }
         includedLogo = true;
       } catch (eLogoImp) {}
@@ -1134,12 +1140,19 @@
     var bodyBase = Number(cfg.bodyFontSize) || 11.0;
     var kpiBase  = Number(cfg.kpiFontSize) || 16.5;
 
+    var _safeCssColor = function(val, fallback) {
+      var s = String(val || '').trim();
+      return /^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,%\s]+\)|hsla?\([0-9.,%\s]+\)|[a-zA-Z]{3,20})$/.test(s) ? s : fallback;
+    };
     var useTxtCol = !!cfg.useCustomTextColors;
-    var headingColor = useTxtCol ? (cfg.headingTextColor || pal.dark) : pal.dark;
-    var bodyColor = useTxtCol ? (cfg.bodyTextColor || '#1e293b') : '#1e293b';
-    var mutedColor = useTxtCol ? (cfg.mutedTextColor || '#64748b') : '#64748b';
+    var headingColor = useTxtCol ? _safeCssColor(cfg.headingTextColor, pal.dark) : _safeCssColor(pal.dark, '#0f172a');
+    var bodyColor = useTxtCol ? _safeCssColor(cfg.bodyTextColor, '#1e293b') : '#1e293b';
+    var mutedColor = useTxtCol ? _safeCssColor(cfg.mutedTextColor, '#64748b') : '#64748b';
 
-    var logoSrc = (cfg.headerLogoScope !== 'none') ? getCompanyLogoSrc() : '';
+    var rawLogoSrc = (cfg.headerLogoScope !== 'none') ? getCompanyLogoSrc() : '';
+    var logoSrc = (rawLogoSrc && global.RASanitize && typeof global.RASanitize.safeImageSrc === 'function')
+      ? (global.RASanitize.safeImageSrc(rawLogoSrc) || '')
+      : ((rawLogoSrc && /^(data:image\/(png|jpeg|jpg|webp|gif);base64,|https?:\/\/)/i.test(rawLogoSrc)) ? rawLogoSrc : '');
     var companyName = '';
     try {
       if (typeof window !== 'undefined' && typeof window.raGetCompanyProfile === 'function') {

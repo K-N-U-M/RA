@@ -599,6 +599,8 @@
   }
 
   #ra-toast-container {
+    top: auto !important;
+    transform: none !important;
     left: 12px !important;
     right: 12px !important;
     bottom: max(80px, calc(env(safe-area-inset-bottom) + 68px)) !important;

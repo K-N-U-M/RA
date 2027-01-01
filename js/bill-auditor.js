@@ -2358,8 +2358,8 @@ Normas estrictas:
     refreshApiKeyIndicator();
 
     if (!BILL_AUDITOR_STATE.currentBill) {
-      const curFactura = parseFloat((document.getElementById('cfg-pres-factura-mes') || {}).value) || 125;
-      const curConsumo = parseFloat((document.getElementById('cfg-pres-consumo-anual') || {}).value) || 5450;
+      const curFactura = parseFloat((document.getElementById('step3-bill-cost-month') || document.getElementById('cfg-pres-factura-mes') || {}).value) || 125;
+      const curConsumo = parseFloat((document.getElementById('step3-bill-kwh-year') || document.getElementById('cfg-pres-consumo-anual') || {}).value) || 5450;
       BILL_AUDITOR_STATE.currentBill = {
         cups: 'ES0021000000000000XX',
         distribuidora: 'Distribuidora',

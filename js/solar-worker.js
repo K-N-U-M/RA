@@ -11,7 +11,7 @@
 'use strict';
 
 try {
-  importScripts('radiation-engine.js?v=20261118_t3');
+  importScripts('radiation-engine.js?v=20270101-w3');
 } catch (eRadImport) {
   console.error('[solar-worker] Error cargando radiation-engine.js:', eRadImport);
 }

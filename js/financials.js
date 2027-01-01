@@ -2462,7 +2462,13 @@ function wpOpenPricingReviewModal(onConfirm) {
       else if (addon.id === 'virtual_bat') shortName = _mSvg('battery', 11, 'currentColor') + ' Batería Virtual (+95€)';
       else if (addon.id === 'lifeline') shortName = _mSvg('hardHat', 11, 'currentColor') + ' Línea de Vida (+450€)';
       else if (addon.id === 'maint_annual') shortName = _mSvg('wrench', 11, 'currentColor') + ' Mantenimiento Anual (+180€)';
-      else shortName = (addon.name || 'Extra') + ' (+' + Math.round(price) + '€)';
+      else {
+        var _rawAddonName = String(addon.name || 'Extra');
+        var _safeAddonName = (typeof window !== 'undefined' && window.RASanitize && typeof window.RASanitize.escapeHtml === 'function')
+          ? window.RASanitize.escapeHtml(_rawAddonName)
+          : _rawAddonName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        shortName = _safeAddonName + ' (+' + Math.round(price) + '€)';
+      }
 
       chip.innerHTML = (isAct ? _mSvg('check', 11, '#38BDF8') + ' ' : '+ ') + shortName;
 
