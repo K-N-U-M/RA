@@ -392,11 +392,15 @@
       var restoredWT = revive(data.windTurbines || []);
       wtArr.length = 0;
       restoredWT.forEach(function (w) { wtArr.push(w); });
-      if (data.selectedId && global.RAWind) {
-        global.RAWind.selectedTurbineId = data.selectedId;
+      if (global.RAWind) {
+        global.RAWind.selectedTurbineId = data.selectedId || null;
       }
-      if (global.RAWindVisualizer && typeof global.RAWindVisualizer.renderAllInCesium === 'function') {
-        global.RAWindVisualizer.renderAllInCesium();
+      if (global.RAWindVisualizer) {
+        if (typeof global.RAWindVisualizer.renderAll === 'function') {
+          global.RAWindVisualizer.renderAll();
+        } else if (typeof global.RAWindVisualizer.renderAllInCesium === 'function') {
+          global.RAWindVisualizer.renderAllInCesium();
+        }
       }
       if (typeof global.updateWindTurbineInspectorUI === 'function') {
         global.updateWindTurbineInspectorUI();

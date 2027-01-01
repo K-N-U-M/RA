@@ -1025,6 +1025,7 @@
     }
 
     // ── NIVEL 4: SUPERFICIES Y CONTORNOS (POLILÍNEAS / FALDONES Y PLANOS DE TRABAJO)
+    const isPointPolyFunc = (typeof isPointIn2DPolygon === 'function') ? isPointIn2DPolygon : (window.isPointIn2DPolygon || null);
     if (filter === 'all' || filter === 'polylines') {
       // 4A. Polilínea / Faldón por entidad 3D guardada (relleno o borde)
       if (pickedObj && pickedObj.id && typeof pickedObj.id.id === 'string') {
@@ -1039,7 +1040,6 @@
         }
       }
       // 4B. Polilínea por test de polígono 2D en pantalla
-      const isPointPolyFunc = (typeof isPointIn2DPolygon === 'function') ? isPointIn2DPolygon : (window.isPointIn2DPolygon || null);
       if (isPointPolyFunc && WP && Array.isArray(WP.polylines)) {
         for (let pi = 0; pi < WP.polylines.length; pi++) {
           const poly = WP.polylines[pi];

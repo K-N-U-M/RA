@@ -615,6 +615,12 @@ function selectBuilding(bldId) {
   }
 
   if (ed) ed.style.display = 'flex';
+  const _bldBody = document.getElementById('ra-building-body');
+  if (_bldBody && _bldBody.style.display === 'none') {
+    _bldBody.style.display = 'block';
+    const _bldChev = document.getElementById('ra-building-chev');
+    if (_bldChev) _bldChev.style.transform = 'rotate(180deg)';
+  }
   setElemText('bld-selected-title', (bld.name || 'EDIFICIO').toUpperCase());
 
   const nameEl     = document.getElementById('bld-name');

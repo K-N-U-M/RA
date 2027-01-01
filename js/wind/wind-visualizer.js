@@ -675,7 +675,15 @@
   function renderAll() {
     var viewer = _getViewer();
     if (!viewer) return;
-    (global.windTurbines || []).forEach(function (t) {
+    var activeList = global.windTurbines || [];
+    var activeIds = {};
+    activeList.forEach(function (t) {
+      if (t && t.id) activeIds[t.id] = true;
+    });
+    Object.keys(_primitivesByTurbineId).forEach(function (id) {
+      if (!activeIds[id]) _removePrimitives(id);
+    });
+    activeList.forEach(function (t) {
       _removePrimitives(t.id);
       renderTurbine(t, t.id === _selectedId);
     });

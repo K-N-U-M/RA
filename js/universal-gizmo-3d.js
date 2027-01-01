@@ -137,8 +137,11 @@ function syncGizmoLabelSuppression(target) {
         const ent = vals[i];
         if (!ent || !ent.label) continue;
         if (typeof ent.id === 'string' && ent.id.startsWith('ra_measure_')) continue;
-        entMap.set(ent, ent.label.show);
-        if (ent.label.show !== false) {
+        const rawShow = (ent.label.show && typeof ent.label.show.getValue === 'function')
+          ? ent.label.show.getValue()
+          : ent.label.show;
+        entMap.set(ent, rawShow);
+        if (rawShow !== false) {
           ent.label.show = false;
           changed = true;
         }
@@ -192,8 +195,12 @@ function syncGizmoLabelSuppression(target) {
       _gizmoLabelSuppressState.savedEntityLabelShows.forEach(function (prevShow, ent) {
         if (!ent || !ent.label) return;
         // Respetar si otro puente (p. ej. selectElectricalObject(null)) ya rehabilitó la etiqueta
-        if (ent.label.show === false) {
-          const nextShow = labelsEnabled ? (prevShow === undefined ? true : prevShow) : false;
+        const curShow = (ent.label.show && typeof ent.label.show.getValue === 'function')
+          ? ent.label.show.getValue()
+          : ent.label.show;
+        if (curShow === false) {
+          const prevVal = (prevShow && typeof prevShow.getValue === 'function') ? prevShow.getValue() : prevShow;
+          const nextShow = labelsEnabled ? (prevVal === undefined ? true : prevVal) : false;
           ent.label.show = nextShow;
           changed = true;
         }

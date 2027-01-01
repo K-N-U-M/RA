@@ -7675,12 +7675,35 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
   // ── Dirty-checking automático por huella de faldón (Opción B) ─────────────
   // Evita destruir y recrear primitivas GPU de faldones que no han cambiado.
   const _glObs = (typeof obstacles !== 'undefined' && Array.isArray(obstacles)) ? obstacles : (Array.isArray(window.obstacles) ? window.obstacles : []);
-  const _obsSig = _glObs.map(o => o ? `${o.id || ''}:${Math.round((o.u || 0) * 10)},${Math.round((o.v || 0) * 10)},${Math.round((o.h || 0) * 10)},${Math.round((o.w || 0) * 10)}` : '').join('|');
+  const _obsSig = _glObs.map(o => o ? `${o.id || ''}:${Math.round((o.u || 0) * 10)},${Math.round((o.v || 0) * 10)},${Math.round((o.h || 0) * 10)},${Math.round((o.w || 0) * 10)},${Math.round((o.l || 0) * 10)},${Math.round(o.rot || 0)},${o.visible === false ? 0 : 1}` : '').join('|');
+  const _isPhotoreal = (typeof window.isPhotorealisticTextureMode !== 'undefined')
+    ? !!window.isPhotorealisticTextureMode
+    : ((typeof isPhotorealisticTextureMode !== 'undefined') ? !!isPhotorealisticTextureMode : false);
+  const _simViewMode = (window.solarSimState && window.solarSimState.viewMode) || 'instant';
+  const _hasAnnualHm = (window.solarSimState && window.solarSimState.annualHeatmapData) ? 1 : 0;
+  const _hmDirty = (window.solarSimState && window.solarSimState.annualHeatmapDirty) ? 1 : 0;
+  const _hmRev = (window.solarSimState && (window.solarSimState.heatmapRenderRev || window.solarSimState._ts)) || 0;
+  const _cableXRaySig = (window.RACableEngine && window.RACableEngine.auditElevationMode) ? 1 : 0;
+  const _relScaleSig = window.raRelativeColorScale ? 1 : 0;
+  const _projObjSig = (window.solarProjectConfig && window.solarProjectConfig.selectedObjective) || 'optimal_inv';
+  const _projTgtSig = (window.solarProjectConfig && window.solarProjectConfig.targetKwp) || '';
+  const _projLimSig = (window.solarProjectConfig && window.solarProjectConfig.calculatedLimits && typeof window.solarProjectConfig.calculatedLimits.nMaxTotalModules === 'number')
+    ? window.solarProjectConfig.calculatedLimits.nMaxTotalModules
+    : '';
+  const _obsSetbackEl = (typeof document !== 'undefined') ? document.getElementById('cfg-obstacle-setback') : null;
+  const _obsSetbackSig = _obsSetbackEl ? (_obsSetbackEl.value || '') : '';
   const _visSig = [
-    (typeof window.usePBRPanelTextures !== 'undefined' ? window.usePBRPanelTextures : (typeof usePBRPanelTextures !== 'undefined' ? usePBRPanelTextures : true)) ? 1 : 0,
-    (window.solarSimState && window.solarSimState.shadowViewMode) || 'instant',
-    (window.solarSimState && window.solarSimState.annualHeatmapData) ? (window.solarSimState.annualHeatmapData._ts || Object.keys(window.solarSimState.annualHeatmapData).length) : 0,
-    (typeof window.pvPanelOpacity === 'number' ? window.pvPanelOpacity.toFixed(2) : '1.00'),
+    _isPhotoreal ? 1 : 0,
+    _simViewMode,
+    _hasAnnualHm,
+    _hmDirty,
+    _hmRev,
+    _cableXRaySig,
+    _relScaleSig,
+    _projObjSig,
+    _projTgtSig,
+    _projLimSig,
+    _obsSetbackSig,
     (typeof panelConfig !== 'undefined' && panelConfig) ? `${panelConfig.modelo || ''}:${panelConfig.largo || ''}:${panelConfig.ancho || ''}` : '',
     (typeof wpCurrentStep !== 'undefined' && wpCurrentStep >= 4) ? 1 : 0
   ].join('#');
@@ -7692,24 +7715,35 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
       : '';
     const pArr = (pl.roofInfo && Array.isArray(pl.roofInfo.panels)) ? pl.roofInfo.panels : [];
     const pFirst = pArr[0];
+    const pMid = pArr.length > 2 ? pArr[Math.floor(pArr.length / 2)] : null;
     const pLast = pArr[pArr.length - 1];
     let manCnt = 0, disCnt = 0, landCnt = 0;
+    let hashAcc = 0;
     for (let k = 0; k < pArr.length; k++) {
       const pk = pArr[k];
       if (!pk) continue;
       if (pk.isManual) manCnt++;
       if (pk.disabled) disCnt++;
       if (pk.orientation === 'landscape') landCnt++;
+      if (pk.center) {
+        hashAcc = (hashAcc * 31 + Math.round(pk.center.x * 10) + Math.round(pk.center.y * 10) * 3 + Math.round(pk.center.z * 10) * 7 + (pk.disabled ? 17 : 0)) | 0;
+      }
+      if (pk.heatmapColor) {
+        const hc = typeof pk.heatmapColor === 'string' ? pk.heatmapColor : (pk.heatmapColor.hex || '');
+        if (hc.length > 0) hashAcc = (hashAcc * 31 + hc.charCodeAt(hc.length - 1)) | 0;
+      }
     }
-    const pSig = `${pArr.length}:${manCnt}:${disCnt}:${landCnt}:` +
-      (pFirst && pFirst.center ? `${Math.round(pFirst.center.x * 10)},${Math.round(pFirst.center.y * 10)},${Math.round(pFirst.center.z * 10)}` : '') + ':' +
-      (pLast && pLast.center ? `${Math.round(pLast.center.x * 10)},${Math.round(pLast.center.y * 10)},${Math.round(pLast.center.z * 10)}` : '');
+    const _ptStr = (p) => (p && p.center ? `${Math.round(p.center.x * 10)},${Math.round(p.center.y * 10)},${Math.round(p.center.z * 10)}` : '');
+    const pSig = `${pArr.length}:${manCnt}:${disCnt}:${landCnt}:${hashAcc}:${_ptStr(pFirst)}:${_ptStr(pMid)}:${_ptStr(pLast)}`;
     const estSig = pl.estructura ? `${pl.estructura.tipo || ''}:${pl.estructura.clearance || ''}:${pl.estructura.subtype || ''}` : '';
-    const delSig = Array.isArray(pl.deletedPanels) ? pl.deletedPanels.length : 0;
+    const delSig = Array.isArray(pl.deletedPanels)
+      ? pl.deletedPanels.map(dp => (dp && typeof dp === 'object') ? (dp.panelId || `${dp.u},${dp.v}`) : String(dp)).join(',')
+      : '';
     return [
       idx, pl.panelsVisible === false ? 0 : 1, pl.panelsDisabled === true ? 1 : 0,
       pl.structureType || '', estSig, pl.modTilt ?? '', pl.modAzimuth ?? '',
-      pl.orientation || '', pl.arrangementMode || '', pl.setback ?? '', pl.walkway ?? '',
+      pl.orientation || '', pl.orientationPref || '', pl.arrangementMode || '',
+      pl.setback ?? '', pl.walkway ?? '', pl.walkwayWidth ?? '', pl.walkwayInterval ?? '',
       pl.moduleId || '', pl.rowSpacing ?? '', delSig, ptsSig, pSig, _visSig, _obsSig
     ].join('|');
   };
@@ -7754,7 +7788,10 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
 
   for (let polyIdx = 0; polyIdx < polylinesList.length; polyIdx++) {
     const poly = polylinesList[polyIdx];
-    if (poly.panelsVisible === false) continue;
+    if (poly.panelsVisible === false) {
+      if (fpByPoly.has(polyIdx)) window._faldonRenderFingerprints.set(polyIdx, fpByPoly.get(polyIdx));
+      continue;
+    }
     // Cesión entre faldones: el navegador respira y las cascadas de sombra se reajustan
     if (polyIdx > 0) await new Promise(r => setTimeout(r, 0));
     if (currentRenderId !== _raRenderGenerationId) return;
@@ -8273,7 +8310,11 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
       if (dirtyPolySet.size === polylinesList.length) {
         simulatedPanelEntities = [];
       } else if (Array.isArray(simulatedPanelEntities)) {
-        simulatedPanelEntities = simulatedPanelEntities.filter(e => !e || !dirtyPolySet.has(typeof e.polyIdx === 'number' ? e.polyIdx : 0));
+        simulatedPanelEntities = simulatedPanelEntities.filter(e => {
+          if (!e) return false;
+          const ePoly = (e.pData && typeof e.pData.polyIdx === 'number') ? e.pData.polyIdx : (typeof e.polyIdx === 'number' ? e.polyIdx : 0);
+          return !dirtyPolySet.has(ePoly);
+        });
       }
 
       for (let i = 0; i < allTargetPanels.length; i++) {
@@ -8312,10 +8353,12 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
           boundingSphere: Cesium.BoundingSphere.fromPoints(pData.corners)
         });
 
+        const _pbrLocalId = (typeof pData.layoutIndex === 'number') ? pData.layoutIndex : ((typeof pData.localIdx === 'number') ? pData.localIdx : ((typeof pData.pIdx === 'number') ? pData.pIdx : null));
+        const _pbrPickId = (_pbrLocalId !== null) ? ("pv_panel_" + fIdx + "_" + _pbrLocalId) : ("pv_panel_instance_" + i);
         if (!instancesByFaldon.has(fIdx)) instancesByFaldon.set(fIdx, []);
         instancesByFaldon.get(fIdx).push(new Cesium.GeometryInstance({
           geometry: polyGeom,
-          id: "pv_panel_instance_" + i
+          id: _pbrPickId
         }));
 
         simulatedPanelEntities.push({
@@ -8374,7 +8417,11 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
         if (dirtyPolySet.size === polylinesList.length) {
           simulatedPanelEntities = [];
         } else if (Array.isArray(simulatedPanelEntities)) {
-          simulatedPanelEntities = simulatedPanelEntities.filter(e => !e || !dirtyPolySet.has(typeof e.polyIdx === 'number' ? e.polyIdx : 0));
+          simulatedPanelEntities = simulatedPanelEntities.filter(e => {
+            if (!e) return false;
+            const ePoly = (e.pData && typeof e.pData.polyIdx === 'number') ? e.pData.polyIdx : (typeof e.polyIdx === 'number' ? e.polyIdx : 0);
+            return !dirtyPolySet.has(ePoly);
+          });
         }
 
         for (let i = 0; i < allTargetPanels.length; i++) {
@@ -8423,13 +8470,15 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
             color = new Cesium.Color(color.red, color.green, color.blue, 0.25);
           }
 
+          const _instLocalId = (typeof pData.layoutIndex === 'number') ? pData.layoutIndex : ((typeof pData.localIdx === 'number') ? pData.localIdx : ((typeof pData.pIdx === 'number') ? pData.pIdx : null));
+          const _instPickId = (_instLocalId !== null) ? ("pv_panel_" + fIdx + "_" + _instLocalId) : ("pv_panel_instance_" + i);
           if (!instancesByFaldon.has(fIdx)) instancesByFaldon.set(fIdx, []);
           instancesByFaldon.get(fIdx).push(new Cesium.GeometryInstance({
             geometry: polyGeom,
             attributes: {
               color: Cesium.ColorGeometryInstanceAttribute.fromColor(color)
             },
-            id: "pv_panel_instance_" + i
+            id: _instPickId
           }));
 
           // Mantener referencia en simulatedPanelEntities para compatibilidad con UI, picking y suites de cálculo

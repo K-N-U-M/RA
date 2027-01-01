@@ -59,15 +59,17 @@
    */
   function collectSceneInputs() {
     let panelCount = 0;
-    if (Array.isArray(global.simulatedPanelEntities) && global.simulatedPanelEntities.length > 0) {
-      panelCount = global.simulatedPanelEntities.length;
-    } else if (Array.isArray(global.allRenderedPanels) && global.allRenderedPanels.length > 0) {
-      panelCount = global.allRenderedPanels.length;
+    const _isActivePanel = (p) => p && !p.isGhost && !p.deleted && !p.disabled;
+    if (Array.isArray(global.allRenderedPanels) && global.allRenderedPanels.length > 0) {
+      panelCount = global.allRenderedPanels.filter(_isActivePanel).length;
+    } else if (Array.isArray(global.simulatedPanelEntities) && global.simulatedPanelEntities.length > 0) {
+      panelCount = global.simulatedPanelEntities.filter(e => e && (!e.pData || _isActivePanel(e.pData))).length;
     } else if (global.WP && Array.isArray(global.WP.polylines) && global.WP.polylines.length > 0) {
       for (let i = 0; i < global.WP.polylines.length; i++) {
         const pl = global.WP.polylines[i];
-        if (!pl) continue;
-        if (Array.isArray(pl.panels) && pl.panels.length > 0) panelCount += pl.panels.length;
+        if (!pl || pl.panelsDisabled === true || pl.panelsVisible === false) continue;
+        if (Array.isArray(pl.panels) && pl.panels.length > 0) panelCount += pl.panels.filter(_isActivePanel).length;
+        else if (pl.roofInfo && Array.isArray(pl.roofInfo.panels) && pl.roofInfo.panels.length > 0) panelCount += pl.roofInfo.panels.filter(_isActivePanel).length;
         else if (pl.roofInfo && Number(pl.roofInfo.totalPanels) > 0) panelCount += Number(pl.roofInfo.totalPanels);
       }
     }
@@ -84,11 +86,21 @@
     }
 
     let tiltDeg = 15;
-    const tiltSlider = (typeof document !== 'undefined') ? document.getElementById('cfg-p2-tilt-slider') : null;
-    if (tiltSlider && isFinite(Number(tiltSlider.value))) {
+    const tiltSlider = (typeof document !== 'undefined')
+      ? (document.getElementById('faldon-tilt-slider') || document.getElementById('cfg-p2-tilt-slider'))
+      : null;
+    const firstPoly = (global.WP && Array.isArray(global.WP.polylines) && global.WP.polylines[0]) ? global.WP.polylines[0] : null;
+    const polyTilt = firstPoly
+      ? (firstPoly.roofInfo && isFinite(Number(firstPoly.roofInfo.tiltDeg)) ? Number(firstPoly.roofInfo.tiltDeg)
+        : (firstPoly.structureConfig && isFinite(Number(firstPoly.structureConfig.tiltDeg)) ? Number(firstPoly.structureConfig.tiltDeg)
+        : (isFinite(Number(firstPoly.modTilt)) ? Number(firstPoly.modTilt)
+        : (isFinite(Number(firstPoly.tiltDeg)) ? Number(firstPoly.tiltDeg)
+        : (global.WP && Array.isArray(global.WP.planes) && typeof firstPoly.planeIdx === 'number' && global.WP.planes[firstPoly.planeIdx] && isFinite(Number(global.WP.planes[firstPoly.planeIdx].tiltDeg)) ? Number(global.WP.planes[firstPoly.planeIdx].tiltDeg) : NaN)))))
+      : NaN;
+    if (tiltSlider && isFinite(Number(tiltSlider.value)) && Number(tiltSlider.value) >= 0) {
       tiltDeg = Number(tiltSlider.value);
-    } else if (global.WP && Array.isArray(global.WP.polylines) && global.WP.polylines[0] && isFinite(Number(global.WP.polylines[0].tiltDeg))) {
-      tiltDeg = Number(global.WP.polylines[0].tiltDeg);
+    } else if (isFinite(polyTilt)) {
+      tiltDeg = polyTilt;
     }
 
     // Estimación de altura de cubierta desde edificios 3D o fallback razonable (6 m)
@@ -285,16 +297,16 @@
       const pct = est.totalManHours > 0 ? Math.max(6, Math.round((p.manHours / est.totalManHours) * 100)) : 25;
       return (
         '<div style="display:flex;flex-direction:column;gap:2px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9.5px;color:#cbd5e1;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9.5px;color:#334155;">' +
             '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + p.name + '</span>' +
-            '<span style="display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-weight:600;color:#f8fafc;">' +
+            '<span style="display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-weight:600;color:#0f172a;">' +
               '<span>' + p.days + ' d</span>' +
-              '<span style="color:#94a3b8;font-weight:600;">(</span>' +
-              '<input type="number" min="0" max="999" step="1" value="' + p.manHours + '" onchange="window.RAInstallationPlanner.setPhaseHours(\'' + p.id + '\', this.value)" title="Editar horas-hombre de esta fase" style="width:36px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:0px 3px;font-size:9px;font-weight:600;text-align:right;">' +
-              '<span style="color:#94a3b8;font-weight:600;">h-h)</span>' +
+              '<span style="color:#64748b;font-weight:600;">(</span>' +
+              '<input type="number" min="0" max="999" step="1" value="' + p.manHours + '" onchange="window.RAInstallationPlanner.setPhaseHours(\'' + p.id + '\', this.value)" title="Editar horas-hombre de esta fase" style="width:36px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:4px;padding:0px 3px;font-size:9px;font-weight:600;text-align:right;">' +
+              '<span style="color:#64748b;font-weight:600;">h-h)</span>' +
             '</span>' +
           '</div>' +
-          '<div style="height:4px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;">' +
+          '<div style="height:4px;background:rgba(15,23,42,0.10);border-radius:99px;overflow:hidden;">' +
             '<div style="width:' + pct + '%;height:100%;background:linear-gradient(90deg,#f59e0b,#10b981);border-radius:99px;"></div>' +
           '</div>' +
         '</div>'
@@ -302,7 +314,7 @@
     }).join('');
 
     const logisticsHtml = est.logistics.map(function (item) {
-      return '<div style="font-size:9px;color:#94a3b8;">• ' + item + '</div>';
+      return '<div style="font-size:9px;color:#475569;">• ' + item + '</div>';
     }).join('');
 
     const hasManualOverride = (
@@ -314,7 +326,7 @@
       Object.keys(_userOverrides.phaseCosts || {}).length > 0
     );
     const autoBtnHtml = hasManualOverride
-      ? '<button type="button" onclick="window.RAInstallationPlanner.resetOverrides()" title="Volver a valores automáticos" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:600;cursor:pointer;">Auto</button>'
+      ? '<button type="button" onclick="window.RAInstallationPlanner.resetOverrides()" title="Volver a valores automáticos" style="background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.40);color:#0369a1;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:600;cursor:pointer;">Auto</button>'
       : '';
 
     const fmtEur = function (v) {
@@ -322,10 +334,10 @@
     };
     const phaseCostsHtml = est.phases.map(function (p) {
       return (
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:#cbd5e1;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:#334155;">' +
           '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + p.name + ' <span style="color:#64748b;">(' + p.manHours + ' h-h)</span></span>' +
-          '<span style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;font-weight:600;color:#f8fafc;">' +
-            '<input type="number" min="0" max="99999" step="10" value="' + p.costEur + '" onchange="window.RAInstallationPlanner.setPhaseCost(\'' + p.id + '\', this.value)" title="Editar importe de esta partida" style="width:52px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:600;text-align:right;">' +
+          '<span style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;font-weight:600;color:#0f172a;">' +
+            '<input type="number" min="0" max="99999" step="10" value="' + p.costEur + '" onchange="window.RAInstallationPlanner.setPhaseCost(\'' + p.id + '\', this.value)" title="Editar importe de esta partida" style="width:52px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:600;text-align:right;">' +
             '<span>€</span>' +
           '</span>' +
         '</div>'
@@ -333,57 +345,57 @@
     }).join('');
 
     const auxRowHtml =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:#cbd5e1;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:#334155;">' +
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Medios auxiliares y seguridad (' + est.roofHeightM + ' m)</span>' +
-        '<span style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;font-weight:600;color:#f8fafc;">' +
-          '<input type="number" min="0" max="99999" step="10" value="' + est.auxSafetyEur + '" onchange="window.RAInstallationPlanner.setAuxCost(this.value)" title="Editar importe de medios auxiliares" style="width:52px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:600;text-align:right;">' +
+        '<span style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;font-weight:600;color:#0f172a;">' +
+          '<input type="number" min="0" max="99999" step="10" value="' + est.auxSafetyEur + '" onchange="window.RAInstallationPlanner.setAuxCost(this.value)" title="Editar importe de medios auxiliares" style="width:52px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:600;text-align:right;">' +
           '<span>€</span>' +
         '</span>' +
       '</div>';
 
     const laborCostBlockHtml =
-      '<div style="margin-top:8px;padding:7px 8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:6px;">' +
+      '<div style="margin-top:8px;padding:7px 8px;background:rgba(2,132,199,0.08);border:1px solid rgba(2,132,199,0.28);border-radius:6px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
-          '<span style="font-size:8.5px;color:#7dd3fc;text-transform:uppercase;font-weight:600;">Partida Mano de Obra (SSOT)</span>' +
-          '<span style="font-size:11px;font-weight:600;color:#f8fafc;">' + fmtEur(est.totalLaborEur) + '</span>' +
+          '<span style="font-size:8.5px;color:#0369a1;text-transform:uppercase;font-weight:600;">Partida Mano de Obra (SSOT)</span>' +
+          '<span style="font-size:11px;font-weight:600;color:#0f172a;">' + fmtEur(est.totalLaborEur) + '</span>' +
         '</div>' +
         '<div style="display:flex;flex-direction:column;gap:2px;">' + phaseCostsHtml + auxRowHtml + '</div>' +
-        '<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:8.5px;color:#94a3b8;">' +
+        '<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(15,23,42,0.10);display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:8.5px;color:#475569;">' +
           '<span>' + est.workingDays + ' d × ' + est.crew + ' op. (' + est.billedManHours + ' h-h)</span>' +
           '<label style="display:inline-flex;align-items:center;gap:3px;white-space:nowrap;">' +
             '<span>Tarifa:</span>' +
-            '<input type="number" min="15" max="150" step="1" value="' + est.hourlyRateEur + '" onchange="window.RAInstallationPlanner.setHourlyRate(this.value)" style="width:42px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:8.5px;font-weight:600;text-align:right;"> €/h' +
+            '<input type="number" min="15" max="150" step="1" value="' + est.hourlyRateEur + '" onchange="window.RAInstallationPlanner.setHourlyRate(this.value)" style="width:42px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:4px;padding:1px 4px;font-size:8.5px;font-weight:600;text-align:right;"> €/h' +
           '</label>' +
         '</div>' +
       '</div>';
 
     container.innerHTML =
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
-        '<div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:6px;padding:6px 8px;">' +
-          '<div style="font-size:8.5px;color:#6ee7b7;text-transform:uppercase;font-weight:600;">Plazo Estimado</div>' +
-          '<div style="font-size:13px;font-weight:600;color:#ecfdf5;">' + est.daysRange + '</div>' +
-          '<div style="font-size:8.5px;color:#94a3b8;">' + est.totalManHours + ' h-h' + (est.hasOverlap ? ' · con solape' : '') + '</div>' +
+        '<div style="background:rgba(16,185,129,0.12);border:1px solid rgba(5,150,105,0.35);border-radius:6px;padding:6px 8px;">' +
+          '<div style="font-size:8.5px;color:#047857;text-transform:uppercase;font-weight:600;">Plazo Estimado</div>' +
+          '<div style="font-size:13px;font-weight:600;color:#064e3b;">' + est.daysRange + '</div>' +
+          '<div style="font-size:8.5px;color:#475569;">' + est.totalManHours + ' h-h' + (est.hasOverlap ? ' · con solape' : '') + '</div>' +
         '</div>' +
-        '<div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:6px 8px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:8.5px;color:#fcd34d;text-transform:uppercase;font-weight:600;">' +
+        '<div style="background:rgba(245,158,11,0.12);border:1px solid rgba(217,119,6,0.35);border-radius:6px;padding:6px 8px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:8.5px;color:#b45309;text-transform:uppercase;font-weight:600;">' +
             '<span>Cuadrilla (Rec: ' + est.recommendedCrew + ')</span>' + autoBtnHtml +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:6px;margin-top:2px;">' +
-            '<button type="button" onclick="window.RAInstallationPlanner.adjustCrew(-1)" style="width:20px;height:20px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-weight:600;cursor:pointer;">−</button>' +
-            '<span style="font-size:12px;font-weight:600;color:#fff;min-width:46px;text-align:center;">' + est.crew + ' op.</span>' +
-            '<button type="button" onclick="window.RAInstallationPlanner.adjustCrew(1)" style="width:20px;height:20px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-weight:600;cursor:pointer;">+</button>' +
+            '<button type="button" onclick="window.RAInstallationPlanner.adjustCrew(-1)" style="width:20px;height:20px;border-radius:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-weight:600;cursor:pointer;">−</button>' +
+            '<span style="font-size:12px;font-weight:600;color:#0f172a;min-width:46px;text-align:center;">' + est.crew + ' op.</span>' +
+            '<button type="button" onclick="window.RAInstallationPlanner.adjustCrew(1)" style="width:20px;height:20px;border-radius:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-weight:600;cursor:pointer;">+</button>' +
           '</div>' +
         '</div>' +
       '</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;color:#cbd5e1;background:rgba(255,255,255,0.03);padding:5px 8px;border-radius:5px;margin-bottom:8px;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;color:#334155;background:rgba(15,23,42,0.04);padding:5px 8px;border-radius:5px;margin-bottom:8px;">' +
         '<span>' + est.panelCount + ' uds · ' + est.structureLabel + ' · ' + est.tiltDeg + '°</span>' +
         '<label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">' +
           '<span>Altura:</span>' +
-          '<input type="number" min="2" max="60" step="1" value="' + est.roofHeightM + '" onchange="window.RAInstallationPlanner.setRoofHeight(this.value)" style="width:42px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:1px 4px;font-size:9.5px;font-weight:600;text-align:right;"> m' +
+          '<input type="number" min="2" max="60" step="1" value="' + est.roofHeightM + '" onchange="window.RAInstallationPlanner.setRoofHeight(this.value)" style="width:42px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:4px;padding:1px 4px;font-size:9.5px;font-weight:600;text-align:right;"> m' +
         '</label>' +
       '</div>' +
       '<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">' + phasesHtml + '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:2px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">' + logisticsHtml + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:2px;padding-top:6px;border-top:1px solid rgba(15,23,42,0.10);">' + logisticsHtml + '</div>' +
       laborCostBlockHtml;
   }
 
@@ -393,6 +405,8 @@
     try {
       const moEur = Math.round(est.totalLaborEur || 0);
       if (typeof document !== 'undefined') {
+        const moModalEl = document.getElementById('modal-cfg-pres-mo');
+        if (moModalEl) moModalEl.value = String(moEur);
         const moEl = document.getElementById('cfg-pres-mo');
         if (moEl) moEl.value = String(moEur);
       }

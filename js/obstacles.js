@@ -1001,6 +1001,12 @@ function selectObstacle(obsId) {
   }
 
   if (ed) ed.style.display = 'flex';
+  const _obsBody = document.getElementById('ra-obstacles-body');
+  if (_obsBody && _obsBody.style.display === 'none') {
+    _obsBody.style.display = 'block';
+    const _obsChev = document.getElementById('ra-obstacles-chev');
+    if (_obsChev) _obsChev.style.transform = 'rotate(180deg)';
+  }
   setElemText('obs-selected-title', (obs.name || 'OBSTÁCULO').toUpperCase());
   if (rotLbl) rotLbl.textContent = 'Giro: ' + (obs.rot || 0) + '°';
 
@@ -1571,6 +1577,14 @@ function updateObstacleInsideRoofBadge(isInside, roofName) {
   }
   if (snapBtn) {
     snapBtn.style.display = isInside ? 'none' : 'block';
+  }
+  if (!isInside) {
+    const _obsBodyOut = document.getElementById('ra-obstacles-body');
+    if (_obsBodyOut && _obsBodyOut.style.display === 'none') {
+      _obsBodyOut.style.display = 'block';
+      const _obsChevOut = document.getElementById('ra-obstacles-chev');
+      if (_obsChevOut) _obsChevOut.style.transform = 'rotate(180deg)';
+    }
   }
 }
 
