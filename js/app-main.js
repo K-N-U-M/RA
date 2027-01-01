@@ -2175,6 +2175,9 @@ function clearSimulatedPV() {
     });
     window._faldonPergolaPrimitives.clear();
   }
+  if (window._faldonRenderFingerprints) {
+    window._faldonRenderFingerprints.clear();
+  }
 
   if (typeof viewer !== "undefined" && viewer && viewer.entities) {
     simulatedStringEntities.forEach(e => {
@@ -2844,7 +2847,7 @@ function rotateSelectedPanel() {
   updatePanelSelectionUI();
   if (typeof window.wpInvalidateHeatmap === 'function') window.wpInvalidateHeatmap('Panel girado individualmente');
   if (typeof wpPopulateFaldonCard === 'function') wpPopulateFaldonCard();
-  if (typeof wpFastRenderSimulatedPanels === 'function') wpFastRenderSimulatedPanels();
+  if (typeof wpFastRenderSimulatedPanels === 'function') wpFastRenderSimulatedPanels(false, typeof p.polyIdx === 'number' ? p.polyIdx : null);
   showStatus(`PANEL #${selectedPanelIndex + 1} · ${p.orientation === 'landscape' ? 'HORIZONTAL (LANDSCAPE)' : 'VERTICAL (PORTRAIT)'}`, 2500);
 }
 
@@ -2864,7 +2867,7 @@ function restoreSelectedPanel() {
   updatePanelSelectionUI();
   if (typeof window.wpInvalidateHeatmap === 'function') window.wpInvalidateHeatmap('Panel restaurado');
   if (typeof wpPopulateFaldonCard === 'function') wpPopulateFaldonCard();
-  if (typeof wpFastRenderSimulatedPanels === 'function') wpFastRenderSimulatedPanels();
+  if (typeof wpFastRenderSimulatedPanels === 'function') wpFastRenderSimulatedPanels(false, typeof p.polyIdx === 'number' ? p.polyIdx : null);
   showStatus(`PANEL #${selectedPanelIndex + 1} RESTAURADO A SU POSICIÓN Y ORIENTACIÓN ORIGINALES`, 2500);
 }
 
@@ -7467,6 +7470,7 @@ function wpCleanupAllSolarPrimitives(targetPolyIdx = null) {
         } catch(e) {}
         window._faldonPanelsPrimitives.delete(targetPolyIdx);
       }
+      if (window._faldonRenderFingerprints) window._faldonRenderFingerprints.delete(targetPolyIdx);
     } else {
       window._faldonPanelsPrimitives.forEach(p => {
         if (p) {
@@ -7479,6 +7483,7 @@ function wpCleanupAllSolarPrimitives(targetPolyIdx = null) {
         }
       });
       window._faldonPanelsPrimitives.clear();
+      if (window._faldonRenderFingerprints) window._faldonRenderFingerprints.clear();
     }
   }
 
@@ -7611,6 +7616,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
   window._faldonPanelsPrimitives = window._faldonPanelsPrimitives || new Map();
   window._faldonSupportCollections = window._faldonSupportCollections || new Map();
   window._faldonPergolaPrimitives = window._faldonPergolaPrimitives || new Map();
+  window._faldonRenderFingerprints = window._faldonRenderFingerprints || new Map();
 
   // ── Gating AAA (PRIMERO, antes de purgar GPU) ────────────────────────────
   // Regla: si hay diseño válido, preservar paneles aunque step < 2 (Campo Solar arranca en Paso 2)
@@ -7635,9 +7641,6 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
     return;
   }
 
-  // 1. Purgar primitivas GPU previas mediante limpiador defensivo unificado
-  wpCleanupAllSolarPrimitives(isIncrementalTarget ? targetPolyIdx : null);
-
   // [SSOT] Capturar los paneles renderizados vivos (incluyendo posiciones manuales) ANTES del cómputo
   const existingRenderedPanels = (Array.isArray(window.allRenderedPanels) && window.allRenderedPanels.length > 0)
     ? [...window.allRenderedPanels]
@@ -7648,6 +7651,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
   window.RA && window.RA.log && window.RA.log.warn(`[TELEMETRÍA FV] computeRoofPanelsData devolvió: ${calculatedPanelCount} paneles`);
 
   if (!roofInfo || !roofInfo.panels || roofInfo.panels.length === 0) {
+    wpCleanupAllSolarPrimitives(null);
     wpCleanupPanelNumberLabels();
     if (typeof showStatus === 'function') {
       showStatus(`<i data-lucide="alert-triangle" class="icon-sm"></i> EL TRAZADO TIENE ÁREA INSUFICIENTE O 0 PANELES CALCULADOS (Paso: ${wpCurrentStep})`, 3500);
@@ -7667,6 +7671,74 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
 
   const hasPolys = typeof WP !== "undefined" && WP && WP.polylines && WP.polylines.length > 0;
   const polylinesList = hasPolys ? WP.polylines : [{ points: polygonPoints, roofInfo: roofInfo, name: "Polilínea #1" }];
+
+  // ── Dirty-checking automático por huella de faldón (Opción B) ─────────────
+  // Evita destruir y recrear primitivas GPU de faldones que no han cambiado.
+  const _glObs = (typeof obstacles !== 'undefined' && Array.isArray(obstacles)) ? obstacles : (Array.isArray(window.obstacles) ? window.obstacles : []);
+  const _obsSig = _glObs.map(o => o ? `${o.id || ''}:${Math.round((o.u || 0) * 10)},${Math.round((o.v || 0) * 10)},${Math.round((o.h || 0) * 10)},${Math.round((o.w || 0) * 10)}` : '').join('|');
+  const _visSig = [
+    (typeof window.usePBRPanelTextures !== 'undefined' ? window.usePBRPanelTextures : (typeof usePBRPanelTextures !== 'undefined' ? usePBRPanelTextures : true)) ? 1 : 0,
+    (window.solarSimState && window.solarSimState.shadowViewMode) || 'instant',
+    (window.solarSimState && window.solarSimState.annualHeatmapData) ? (window.solarSimState.annualHeatmapData._ts || Object.keys(window.solarSimState.annualHeatmapData).length) : 0,
+    (typeof window.pvPanelOpacity === 'number' ? window.pvPanelOpacity.toFixed(2) : '1.00'),
+    (typeof panelConfig !== 'undefined' && panelConfig) ? `${panelConfig.modelo || ''}:${panelConfig.largo || ''}:${panelConfig.ancho || ''}` : '',
+    (typeof wpCurrentStep !== 'undefined' && wpCurrentStep >= 4) ? 1 : 0
+  ].join('#');
+
+  const _computeFaldonFp = (pl, idx) => {
+    if (!pl) return 'empty';
+    const ptsSig = Array.isArray(pl.points)
+      ? pl.points.map(pt => pt ? `${Math.round(pt.x * 10)},${Math.round(pt.y * 10)},${Math.round(pt.z * 10)}` : '').join(';')
+      : '';
+    const pArr = (pl.roofInfo && Array.isArray(pl.roofInfo.panels)) ? pl.roofInfo.panels : [];
+    const pFirst = pArr[0];
+    const pLast = pArr[pArr.length - 1];
+    let manCnt = 0, disCnt = 0, landCnt = 0;
+    for (let k = 0; k < pArr.length; k++) {
+      const pk = pArr[k];
+      if (!pk) continue;
+      if (pk.isManual) manCnt++;
+      if (pk.disabled) disCnt++;
+      if (pk.orientation === 'landscape') landCnt++;
+    }
+    const pSig = `${pArr.length}:${manCnt}:${disCnt}:${landCnt}:` +
+      (pFirst && pFirst.center ? `${Math.round(pFirst.center.x * 10)},${Math.round(pFirst.center.y * 10)},${Math.round(pFirst.center.z * 10)}` : '') + ':' +
+      (pLast && pLast.center ? `${Math.round(pLast.center.x * 10)},${Math.round(pLast.center.y * 10)},${Math.round(pLast.center.z * 10)}` : '');
+    const estSig = pl.estructura ? `${pl.estructura.tipo || ''}:${pl.estructura.clearance || ''}:${pl.estructura.subtype || ''}` : '';
+    const delSig = Array.isArray(pl.deletedPanels) ? pl.deletedPanels.length : 0;
+    return [
+      idx, pl.panelsVisible === false ? 0 : 1, pl.panelsDisabled === true ? 1 : 0,
+      pl.structureType || '', estSig, pl.modTilt ?? '', pl.modAzimuth ?? '',
+      pl.orientation || '', pl.arrangementMode || '', pl.setback ?? '', pl.walkway ?? '',
+      pl.moduleId || '', pl.rowSpacing ?? '', delSig, ptsSig, pSig, _visSig, _obsSig
+    ].join('|');
+  };
+
+  const fpByPoly = new Map();
+  const dirtyPolySet = new Set();
+  for (let i = 0; i < polylinesList.length; i++) {
+    const fp = _computeFaldonFp(polylinesList[i], i);
+    fpByPoly.set(i, fp);
+    if (isIncrementalTarget) {
+      if (i === targetPolyIdx) dirtyPolySet.add(i);
+    } else {
+      const prevFp = window._faldonRenderFingerprints.get(i);
+      const hasGpu = window._faldonPanelsPrimitives.has(i) || (polylinesList[i] && polylinesList[i].panelsVisible === false);
+      if (!hasGpu || prevFp !== fp) {
+        dirtyPolySet.add(i);
+      }
+    }
+  }
+
+  // Purgar faldones huérfanos si se eliminó alguno del proyecto
+  Array.from(window._faldonPanelsPrimitives.keys()).forEach(k => {
+    if (k >= polylinesList.length) wpCleanupAllSolarPrimitives(k);
+  });
+
+  // 1. Purgar primitivas GPU SOLO de los faldones sucios (nunca tocar los intactos)
+  dirtyPolySet.forEach(idx => {
+    wpCleanupAllSolarPrimitives(idx);
+  });
 
   window.allRenderedPanels = []; // Expuesto globalmente para picking/selección multi-faldón
   const allTargetPanels = window.allRenderedPanels;
@@ -8198,15 +8270,17 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
         : (Cesium.Material && typeof Cesium.Material.fromType === 'function' ? Cesium.Material.fromType('Color', { color: Cesium.Color.fromCssColorString('#0a1931') }) : undefined);
 
       const instancesByFaldon = new Map();
-      if (!isIncrementalTarget) {
+      if (dirtyPolySet.size === polylinesList.length) {
         simulatedPanelEntities = [];
+      } else if (Array.isArray(simulatedPanelEntities)) {
+        simulatedPanelEntities = simulatedPanelEntities.filter(e => !e || !dirtyPolySet.has(typeof e.polyIdx === 'number' ? e.polyIdx : 0));
       }
 
       for (let i = 0; i < allTargetPanels.length; i++) {
         const pData = allTargetPanels[i];
         const fIdx = (typeof pData.polyIdx === 'number') ? pData.polyIdx : 0;
 
-        if (isIncrementalTarget && fIdx !== targetPolyIdx) {
+        if (!dirtyPolySet.has(fIdx)) {
           continue;
         }
 
@@ -8275,6 +8349,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
         fPrim._isRAPanelPrimitive = true;
         fPrim._raFaldonIdx = fIdx;
         window._faldonPanelsPrimitives.set(fIdx, fPrim);
+        if (fpByPoly.has(fIdx)) window._faldonRenderFingerprints.set(fIdx, fpByPoly.get(fIdx));
         if (hasPolys && WP.polylines[fIdx]) {
           WP.polylines[fIdx].panelsPrimitive = fPrim;
         }
@@ -8296,15 +8371,17 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
     if (!instancedSuccess && viewer.scene && viewer.scene.primitives && typeof Cesium.GeometryInstance === "function" && typeof Cesium.PolygonGeometry === "function") {
       try {
         const instancesByFaldon = new Map();
-        if (!isIncrementalTarget) {
+        if (dirtyPolySet.size === polylinesList.length) {
           simulatedPanelEntities = [];
+        } else if (Array.isArray(simulatedPanelEntities)) {
+          simulatedPanelEntities = simulatedPanelEntities.filter(e => !e || !dirtyPolySet.has(typeof e.polyIdx === 'number' ? e.polyIdx : 0));
         }
 
         for (let i = 0; i < allTargetPanels.length; i++) {
           const pData = allTargetPanels[i];
           const fIdx = (typeof pData.polyIdx === 'number') ? pData.polyIdx : 0;
 
-          if (isIncrementalTarget && fIdx !== targetPolyIdx) {
+          if (!dirtyPolySet.has(fIdx)) {
             continue;
           }
 
@@ -8406,6 +8483,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
           fPrim._isRAPanelPrimitive = true;
           fPrim._raFaldonIdx = fIdx;
           window._faldonPanelsPrimitives.set(fIdx, fPrim);
+          if (fpByPoly.has(fIdx)) window._faldonRenderFingerprints.set(fIdx, fpByPoly.get(fIdx));
           if (hasPolys && WP.polylines[fIdx]) {
             WP.polylines[fIdx].panelsPrimitive = fPrim;
           }
@@ -8615,7 +8693,7 @@ async function wpFastRenderSimulatedPanelsAsync(immediate = false, targetPolyIdx
 
       WP.polylines.forEach((poly, polyIdx) => {
         if (poly && poly.panelsVisible === false) return;
-        if (isIncrementalTarget && polyIdx !== targetPolyIdx) return;
+        if (!dirtyPolySet.has(polyIdx)) return;
         const pInfo = poly.roofInfo;
         if (!pInfo) return;
         const panels = (poly.panels && poly.panels.length > 0) ? poly.panels : (pInfo.panels || []);
