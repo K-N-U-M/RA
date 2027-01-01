@@ -116,9 +116,11 @@
       ? billArr.reduce((a, b) => a + b, 0)
       : (Number(cfg.manualAnnualConsumptionKWh || 0) || 4800);
 
+    const consFactors = [1.18, 1.08, 0.96, 0.88, 0.86, 0.98, 1.16, 1.14, 0.94, 0.88, 0.94, 1.00];
+    const consSum = consFactors.reduce((a, b) => a + b, 0);
     const monthlyBillKwh = hasBill
       ? billArr
-      : new Array(12).fill(annualConsumptionKwh / 12);
+      : consFactors.map(f => (annualConsumptionKwh * f) / consSum);
 
     // Producción solar mensual (kWh)
     let monthlySolarKwh = null;
