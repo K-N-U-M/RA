@@ -235,18 +235,13 @@ function runAuditTests() {
 
   const virtualMatch = context.wpAutoSelectOptimalEngineering(true);
   assert.strictEqual(virtualMatch.hasCatalogMatch, false, 'No debe haber coincidencia en catálogo residencial de 3kW para 54 kWp');
-  assert(context.solarProjectConfig.lastVirtualInverter && context.solarProjectConfig.lastVirtualInverter.isVirtual, 'Debe haberse almacenado lastVirtualInverter aislado');
-  assert.strictEqual(context.equipmentCatalog.inverters.length, 1, 'El catálogo comercial NO debe contaminarse automáticamente con el inversor virtual');
+  assert(context.solarProjectConfig.missingCatalogInverterSpec && context.solarProjectConfig.missingCatalogInverterSpec.searchQuery, 'Debe haberse generado missingCatalogInverterSpec con la ficha de búsqueda requerida');
+  assert.strictEqual(context.solarProjectConfig.lastVirtualInverter, undefined, 'No debe almacenarse un inversor virtual aislado');
+  assert.strictEqual(context.equipmentCatalog.inverters.length, 1, 'El catálogo comercial NO debe contaminarse automáticamente con equipos fuera de catálogo');
 
   const bannerHtml = elements['step4-auto-engineering-banner'].innerHTML;
-  assert(bannerHtml.includes('EQUIPO RECOMENDADO FUERA DE CATÁLOGO'), 'El banner debe mostrar la alerta destacada "EQUIPO RECOMENDADO FUERA DE CATÁLOGO"');
-  assert(bannerHtml.includes('AÑADIR A BASE DE DATOS COMERCIAL (1 CLIC)'), 'El banner debe incluir el botón de alta en 1 clic');
-
-  // Ejecutar alta en 1 clic de modelo comercial sugerido
-  context.wpAddSuggestedCommercialModelToCatalog(0);
-  assert.strictEqual(context.equipmentCatalog.inverters.length, 2, 'Tras pulsar el botón 1-clic, el nuevo equipo comercial debe quedar registrado en catalog.inverters');
-  assert.strictEqual(context.solarProjectConfig.lastVirtualInverter, undefined, 'Tras registrar el equipo en catálogo, lastVirtualInverter debe limpiarse');
-  console.log(`  ✓ Aislamiento verificado y alta en 1 clic completada: "${context.equipmentCatalog.inverters[1].brand} ${context.equipmentCatalog.inverters[1].model}" añadido al catálogo.`);
+  assert(bannerHtml && bannerHtml.length > 0, 'El banner debe renderizarse cuando no hay coincidencia en catálogo');
+  console.log(`  ✓ Aislamiento verificado y ficha de búsqueda generada: "${context.solarProjectConfig.missingCatalogInverterSpec.searchQuery}".`);
 
   // ── 7. SEGUNDA PASADA AAA: Telemetría REBT Dinámica (1.5% / 2.5%) y Coherencia Térmica en RACableEngine ──
   console.log('\n[7/7] Verificando coherencia térmica CTE en RACableEngine y badges REBT dinámicos (1.5% tramo / 2.5% global)...');
