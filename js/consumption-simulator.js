@@ -102,12 +102,18 @@
     const invCount = (cfg.autoSizing && cfg.autoSizing.inverters && cfg.autoSizing.inverters.count) || 1;
     const inverterKw = inv ? Number(inv.powerKw || inv.kw || 5) * invCount : 5.0;
 
-    // Batería (sin inventar 5 kWh fantasma si no hay batería seleccionada)
+    // Batería alineada exactamente con Paso 4 (sin inventar unidades si count === 0 o bat_none)
     const hasBatSelection = Boolean(cfg.selectedBatteryId && cfg.selectedBatteryId !== 'bat_none');
     const bat = hasBatSelection ? (cat.batteries || []).find(b => b.id === cfg.selectedBatteryId) : null;
-    const batCount = bat ? Math.max(1, (cfg.autoSizing && cfg.autoSizing.batteries && cfg.autoSizing.batteries.count) || 1) : 0;
-    const batteryKwh = bat ? Number(bat.capacityKwh || bat.kwh || bat.energyKwh || 0) * batCount : 0;
+    const rawBatCount = (cfg.autoSizing && cfg.autoSizing.batteries && typeof cfg.autoSizing.batteries.count === 'number')
+      ? Math.max(0, Math.round(cfg.autoSizing.batteries.count))
+      : (bat ? 1 : 0);
+    const batCount = bat ? rawBatCount : 0;
+    const unitBatKwh = bat ? Number(bat.capacityKwh || bat.kwh || bat.energyKwh || bat.capacity || 0) : 0;
+    const batteryKwh = unitBatKwh * batCount;
     const hasBattery = batteryKwh > 0;
+    const batteryName = bat ? (bat.name || [bat.brand, bat.model].filter(Boolean).join(' ') || 'Batería') : '';
+    const batteryLabel = hasBattery ? `${batCount}× ${batteryName} (${batteryKwh.toFixed(1)} kWh)` : 'Sin batería (0 uds)';
 
     // Consumo mensual real de factura (si existe) o simulado
     const billArr = (cfg.billMonthlyConsumptionKWh && Array.isArray(cfg.billMonthlyConsumptionKWh.monthlyKWh) && cfg.billMonthlyConsumptionKWh.monthlyKWh.length === 12)
@@ -154,6 +160,8 @@
       kwp,
       inverterKw,
       batteryKwh: hasBattery ? batteryKwh : 0,
+      batteryCount: batCount,
+      batteryLabel,
       hasBill,
       annualConsumptionKwh,
       monthlyBillKwh,
@@ -658,7 +666,8 @@
             <span>(0 = factura base)</span>
           </div>
           <div style="font-size:11px;color:#A78BFA;background:rgba(167,139,250,0.1);padding:6px 8px;border-radius:6px;border:1px solid rgba(167,139,250,0.25);">
-            🔋 Autonomía bat. (${sim.params.batteryKwh.toFixed(1)} kWh @ ${autonomyRefKw.toFixed(2)} kW): <strong>${formatAutonomy(sim.params.batteryKwh, autonomyRefKw)}</strong>
+            <div>🔋 <strong>${sim.params.batteryLabel}</strong></div>
+            <div style="font-size:10px;color:#C4B5FD;margin-top:2px;">Autonomía @ ${autonomyRefKw.toFixed(2)} kW: <strong>${formatAutonomy(sim.params.batteryKwh, autonomyRefKw)}</strong></div>
           </div>
           <div style="display:grid;grid-template-columns:1fr;gap:5px;">
             ${applianceButtons}
