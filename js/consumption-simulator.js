@@ -322,6 +322,8 @@
     let totalBeforeEur = 0;
     let totalAfterEur = 0;
     let totalSurplusKwh = 0;
+    const totalTramosBefore = { punta: 0, llano: 0, valle: 0 };
+    const totalTramosAfter = { punta: 0, llano: 0, valle: 0 };
 
     for (let m = 0; m < 12; m++) {
       const days = DAYS_IN_MONTH[m];
@@ -345,6 +347,13 @@
         tramosAfter[h.tramo] += h.gridImport * finDays;
         surplusKwh += h.surplus * finDays;
       });
+
+      totalTramosBefore.punta += tramosBefore.punta;
+      totalTramosBefore.llano += tramosBefore.llano;
+      totalTramosBefore.valle += tramosBefore.valle;
+      totalTramosAfter.punta += tramosAfter.punta;
+      totalTramosAfter.llano += tramosAfter.llano;
+      totalTramosAfter.valle += tramosAfter.valle;
 
       const eurBefore =
         tramosBefore.punta * params.tariff.punta +
@@ -373,7 +382,7 @@
       });
     }
 
-    return { months, totalBeforeEur, totalAfterEur, totalSurplusKwh };
+    return { months, totalBeforeEur, totalAfterEur, totalSurplusKwh, totalTramosBefore, totalTramosAfter };
   }
 
   function render24hSvg(simResult) {
@@ -620,6 +629,19 @@
             </span>
           </div>
           ${renderMonthlySvg(comp)}
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;font-size:10px;">
+            ${['punta', 'llano', 'valle'].map(t => {
+              const b = comp.totalTramosBefore[t];
+              const a = comp.totalTramosAfter[t];
+              const pct = b > 0 ? Math.round(((b - a) / b) * 100) : 0;
+              const col = t === 'punta' ? '#F87171' : (t === 'llano' ? '#FBBF24' : '#34D399');
+              const label = t === 'punta' ? 'Punta' : (t === 'llano' ? 'Llano' : 'Valle');
+              return `<div style="background:#0F172A;border:1px solid #1E293B;border-radius:6px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;">
+                <span style="color:${col};font-weight:700;">${label}</span>
+                <span style="color:#CBD5E1;">${Math.round(b)} → <strong style="color:#F8FAFC;">${Math.round(a)} kWh</strong> <span style="color:#10B981;">(-${pct}%)</span></span>
+              </div>`;
+            }).join('')}
+          </div>
         </div>
 
         <div style="background:#0F172A;border:1px solid #1E293B;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
@@ -767,6 +789,18 @@
         <div>
           <div style="font-size:12px;font-weight:700;margin-bottom:4px;">📊 Comparativa Mensual de Gasto (Tramos Punta / Llano / Valle)</div>
           ${renderMonthlySvg(comp)}
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;font-size:10px;">
+            ${['punta', 'llano', 'valle'].map(t => {
+              const b = comp.totalTramosBefore[t];
+              const a = comp.totalTramosAfter[t];
+              const pct = b > 0 ? Math.round(((b - a) / b) * 100) : 0;
+              const label = t === 'punta' ? 'Punta' : (t === 'llano' ? 'Llano' : 'Valle');
+              return `<div style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;">
+                <strong>${label}</strong>
+                <span>${Math.round(b)} → <strong>${Math.round(a)} kWh</strong> (-${pct}%)</span>
+              </div>`;
+            }).join('')}
+          </div>
         </div>
       </div>
     `;
