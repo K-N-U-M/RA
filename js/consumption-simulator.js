@@ -393,7 +393,14 @@
     return { months, totalBeforeEur, totalAfterEur, totalSurplusKwh, totalTramosBefore, totalTramosAfter };
   }
 
-  function render24hSvg(simResult) {
+  function compute24hMaxKwh(simResult) {
+    return Math.max(
+      1.5,
+      ...simResult.hours.map(h => Math.max(h.totalLoad, h.solar, h.solarDirect + h.batDischarge + h.gridImport + h.batCharge + h.surplus))
+    ) * 1.08;
+  }
+
+  function render24hSvg(simResult, forcedMaxKwh) {
     const W = 680;
     const H = 230;
     const padL = 42;
@@ -403,10 +410,9 @@
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
-    const maxKwh = Math.max(
-      1.5,
-      ...simResult.hours.map(h => Math.max(h.totalLoad, h.solar, h.solarDirect + h.batDischarge + h.gridImport + h.batCharge + h.surplus))
-    ) * 1.08;
+    const maxKwh = (typeof forcedMaxKwh === 'number' && forcedMaxKwh > 0)
+      ? forcedMaxKwh
+      : compute24hMaxKwh(simResult);
 
     const barW = (plotW / 24) * 0.72;
     const stepX = plotW / 24;
@@ -534,9 +540,79 @@
     return `${h}h ${String(m).padStart(2, '0')}m`;
   }
 
-  function renderModalContent() {
+  function interpolateSim24h(fromSim, toSim, t) {
+    const hours = toSim.hours.map((toH, i) => {
+      const fromH = (fromSim && fromSim.hours && fromSim.hours[i]) || toH;
+      const lerp = (a, b) => a + (b - a) * t;
+      return {
+        hour: toH.hour,
+        tramo: toH.tramo,
+        solar: lerp(fromH.solar, toH.solar),
+        solarOnly: lerp(fromH.solarOnly || 0, toH.solarOnly || 0),
+        windOnly: lerp(fromH.windOnly || 0, toH.windOnly || 0),
+        totalLoad: lerp(fromH.totalLoad, toH.totalLoad),
+        solarDirect: lerp(fromH.solarDirect, toH.solarDirect),
+        batDischarge: lerp(fromH.batDischarge, toH.batDischarge),
+        batCharge: lerp(fromH.batCharge, toH.batCharge),
+        gridImport: lerp(fromH.gridImport, toH.gridImport),
+        surplus: lerp(fromH.surplus, toH.surplus),
+        socPct: Math.round(lerp(fromH.socPct, toH.socPct))
+      };
+    });
+    return { hours, params: toSim.params };
+  }
+
+  function animate24hChart(fromSim, toSim, durationMs) {
+    if (state._animRafId) {
+      cancelAnimationFrame(state._animRafId);
+      state._animRafId = null;
+    }
+    const wrap = document.getElementById('ra-sim-24h-chart-wrap');
+    if (!wrap || !fromSim || !toSim || typeof requestAnimationFrame !== 'function') {
+      state._lastRenderedSim = toSim;
+      state._lastMaxKwh = compute24hMaxKwh(toSim);
+      if (wrap) wrap.innerHTML = render24hSvg(toSim);
+      return;
+    }
+
+    const fromMax = state._lastMaxKwh || compute24hMaxKwh(fromSim);
+    const toMax = compute24hMaxKwh(toSim);
+    const startTs = performance.now();
+    const dur = Math.max(100, durationMs || 1000);
+
+    function frame(now) {
+      const wrapLive = document.getElementById('ra-sim-24h-chart-wrap');
+      if (!wrapLive || !state.modalOpen) {
+        state._animRafId = null;
+        return;
+      }
+      const rawT = Math.min(1, (now - startTs) / dur);
+      const easeT = 1 - Math.pow(1 - rawT, 3); // Cubic ease-out
+      const interp = interpolateSim24h(fromSim, toSim, easeT);
+      const interpMax = fromMax + (toMax - fromMax) * easeT;
+      state._lastRenderedSim = interp;
+      state._lastMaxKwh = interpMax;
+      wrapLive.innerHTML = render24hSvg(interp, interpMax);
+
+      if (rawT < 1) {
+        state._animRafId = requestAnimationFrame(frame);
+      } else {
+        state._animRafId = null;
+        state._lastRenderedSim = toSim;
+        state._lastMaxKwh = toMax;
+        wrapLive.innerHTML = render24hSvg(toSim, toMax);
+      }
+    }
+
+    state._animRafId = requestAnimationFrame(frame);
+  }
+
+  function renderModalContent(options) {
     const container = document.getElementById('ra-consumption-sim-body');
     if (!container) return;
+
+    const shouldAnimate = Boolean(options && options.animate24h && state._lastRenderedSim);
+    const fromSim = shouldAnimate ? state._lastRenderedSim : null;
 
     const params = getProjectParams();
     const sim = simulate24h(state.month, state.dayType, true, params);
@@ -544,6 +620,9 @@
     const savingsEur = Math.max(0, comp.totalBeforeEur - comp.totalAfterEur);
     const invPct = Math.min(100, Math.round((sim.extraKw / Math.max(1, sim.params.inverterKw)) * 100));
     const overInverter = sim.extraKw > sim.params.inverterKw;
+    const initial24hSvg = shouldAnimate
+      ? render24hSvg(fromSim, state._lastMaxKwh || compute24hMaxKwh(fromSim))
+      : render24hSvg(sim);
 
     const monthOptions = MONTHS_ES.map((m, i) =>
       `<option value="${i}" ${i === state.month ? 'selected' : ''}>${m}</option>`
@@ -620,7 +699,7 @@
             <span>Curva Horaria 24h — ${MONTHS_ES[state.month]} (${state.dayType})</span>
             <span style="font-size:10px;color:#94A3B8;">🟡 Solar · 🟢 Desc. bat · 🟣 Carga bat · 🔵 Excedente · 🔴 Red · ⚪ Consumo</span>
           </div>
-          ${render24hSvg(sim)}
+          <div id="ra-sim-24h-chart-wrap">${initial24hSvg}</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:6px;padding:6px 10px;background:#0F172A;border:1px solid #1E293B;border-radius:6px;font-size:10px;color:#94A3B8;">
             <span>Gen: <strong style="color:#FBBF24;">${sim.totals.gen.toFixed(1)} kWh</strong></span>
             <span>Consumo: <strong style="color:#F8FAFC;">${sim.totals.load.toFixed(1)} kWh</strong></span>
@@ -675,6 +754,17 @@
         </div>
       </div>
     `;
+
+    if (shouldAnimate) {
+      animate24hChart(fromSim, sim, 1000);
+    } else {
+      if (state._animRafId) {
+        cancelAnimationFrame(state._animRafId);
+        state._animRafId = null;
+      }
+      state._lastRenderedSim = sim;
+      state._lastMaxKwh = compute24hMaxKwh(sim);
+    }
   }
 
   function ensureModal() {
@@ -727,6 +817,10 @@
   }
 
   function close() {
+    if (state._animRafId) {
+      cancelAnimationFrame(state._animRafId);
+      state._animRafId = null;
+    }
     const modal = document.getElementById('ra-consumption-sim-modal');
     if (modal) modal.style.display = 'none';
     state.modalOpen = false;
@@ -745,7 +839,7 @@
   function toggleAppliance(id) {
     if (state.activeAppliances.has(id)) state.activeAppliances.delete(id);
     else state.activeAppliances.add(id);
-    renderModalContent();
+    renderModalContent({ animate24h: true });
   }
 
   function togglePdfExport() {
@@ -817,12 +911,12 @@
 
   function setApplianceHours(id, hours) {
     state.applianceHours[id] = Math.max(0.5, Math.min(24, Number(hours) || 2));
-    renderModalContent();
+    renderModalContent({ animate24h: true });
   }
 
   function setApplianceStart(id, startHour) {
     state.applianceStart[id] = Math.max(0, Math.min(23, Number(startHour) || 0));
-    renderModalContent();
+    renderModalContent({ animate24h: true });
   }
 
   function setTariff(key, val) {
