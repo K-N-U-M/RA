@@ -2398,11 +2398,15 @@ function step4UpdateObjective() {
     roofPanelsCache.sig = "";
     roofPanelsCache.data = null;
   }
+  window._raGlobalObjectiveSelectedIds = null;
   if (typeof WP !== 'undefined' && WP && Array.isArray(WP.polylines)) {
     WP.polylines.forEach(pl => {
       if (pl) {
         pl._calcSig = null;
         pl._geometryDirty = true;
+        if (newObj === 'max_roof' && pl.roofInfo && Array.isArray(pl.roofInfo.panels)) {
+          pl.roofInfo.panels.forEach(p => { if (p) delete p.isGhost; });
+        }
       }
     });
   }

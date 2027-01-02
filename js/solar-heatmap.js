@@ -2853,11 +2853,17 @@
     if (!Array.isArray(polyPanels) || polyPanels.length === 0) return [];
 
     if (obj === 'max_roof') {
+      window._raGlobalObjectiveSelectedIds = null;
+      polyPanels.forEach(p => { if (p) delete p.isGhost; });
       return [...polyPanels];
     }
 
     if (obj === 'zero_shades') {
-      return polyPanels.filter(p => !p.isShaded && (!p.annualLossPct || p.annualLossPct <= 5.0));
+      window._raGlobalObjectiveSelectedIds = null;
+      return polyPanels.filter(p => !p.isShaded && (!p.annualLossPct || p.annualLossPct <= 5.0)).map(p => {
+        if (p) delete p.isGhost;
+        return p;
+      });
     }
 
     const modWp = options.modWp || ((typeof panelConfig !== 'undefined' && panelConfig.potencia) ? panelConfig.potencia : 450);
