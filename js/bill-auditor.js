@@ -1959,6 +1959,12 @@ Normas estrictas:
       };
     }
 
+    const parsePotKw = (raw, fallback) => {
+      const m = String(raw || '').replace(/,/g, '.').match(/\d+(\.\d+)?/);
+      const v = m ? parseFloat(m[0]) : NaN;
+      return (Number.isFinite(v) && v >= 0.5 && v <= 500) ? v : fallback;
+    };
+
     // Recalcular manualmente
     if (recalculateBtn) {
       recalculateBtn.onclick = () => {
@@ -1972,6 +1978,9 @@ Normas estrictas:
 
         // Conservar histórico/literal previo; si el usuario modificó kWh o días del periodo, conmutar a extrapolado para que el cambio surta efecto inmediato
         const prev = BILL_AUDITOR_STATE.currentBill || {};
+        const prevPotP1 = (prev.potenciasContratadasKW && prev.potenciasContratadasKW.p1) || 4.6;
+        const potEl = document.getElementById('bill-edit-pot');
+        const potKw = potEl ? parsePotKw(potEl.value, prevPotP1) : prevPotP1;
         const prevKwh = (prev.consumosKWh && prev.consumosKWh.total) || 0;
         const prevDays = prev.diasFactura || 30;
         const periodChanged = (Math.abs(prevKwh - kwh) > 0.5) || (prevDays !== days);
@@ -1982,9 +1991,11 @@ Normas estrictas:
           comercializadora: prev.comercializadora || 'Personalizado',
           tarifaAcceso: tarifa,
           diasFactura: days,
-          potenciasContratadasKW: (prev.potenciasContratadasKW && typeof prev.potenciasContratadasKW === 'object')
-            ? Object.assign({ p1: 4.6, p2: 4.6, p3: 0 }, prev.potenciasContratadasKW)
-            : { p1: 4.6, p2: 4.6, p3: 0 },
+          potenciasContratadasKW: {
+            p1: potKw,
+            p2: potKw,
+            p3: (prev.potenciasContratadasKW && prev.potenciasContratadasKW.p3) || 0
+          },
           costePotenciaEUR: parseFloat((total * 0.25).toFixed(2)),
           consumosKWh: { total: kwh, p1: kwh * 0.35, p2: kwh * 0.30, p3: kwh * 0.35 },
           preciosEnergiaEURKWh: { p1: priceP1, p2: (priceP1 + priceP3) / 2, p3: priceP3 },
@@ -2013,13 +2024,23 @@ Normas estrictas:
           BILL_AUDITOR_STATE.currentBill.titular = collectTitularFromModal();
           const cupsIn = document.getElementById('bill-edit-cups');
           if (cupsIn && cupsIn.value.trim()) BILL_AUDITOR_STATE.currentBill.cups = cupsIn.value.trim();
+          const potIn = document.getElementById('bill-edit-pot');
+          if (potIn) {
+            const prevP1 = (BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW && BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW.p1) || 4.6;
+            const potKw = parsePotKw(potIn.value, prevP1);
+            BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW = Object.assign(
+              { p1: potKw, p2: potKw, p3: 0 },
+              BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW || {},
+              { p1: potKw, p2: potKw }
+            );
+          }
         }
         applyBillToBudget();
         closeModal();
       };
     }
 
-    // Sincronizar edición en vivo de campos de titular y CUPS hacia currentBill y #doc-*
+    // Sincronizar edición en vivo de campos de titular, CUPS y potencia hacia currentBill, tarjeta 3.1 y #doc-*
     ['nombre', 'nif', 'tel', 'email', 'dir', 'cp', 'mun', 'prov'].forEach((k) => {
       const inp = document.getElementById('bill-edit-tit-' + k);
       if (!inp) return;
@@ -2036,6 +2057,25 @@ Normas estrictas:
         if (!BILL_AUDITOR_STATE.currentBill) return;
         BILL_AUDITOR_STATE.currentBill.cups = cupsEditEl.value.trim();
         _syncBillClientToDocFields(BILL_AUDITOR_STATE.currentBill, true);
+      });
+    }
+    const potEditEl = document.getElementById('bill-edit-pot');
+    if (potEditEl) {
+      potEditEl.addEventListener('change', () => {
+        if (!BILL_AUDITOR_STATE.currentBill) return;
+        const prevP1 = (BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW && BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW.p1) || 4.6;
+        const potKw = parsePotKw(potEditEl.value, prevP1);
+        BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW = Object.assign(
+          { p1: potKw, p2: potKw, p3: 0 },
+          BILL_AUDITOR_STATE.currentBill.potenciasContratadasKW || {},
+          { p1: potKw, p2: potKw }
+        );
+        BILL_AUDITOR_STATE.comparison = computeComparison(BILL_AUDITOR_STATE.currentBill);
+        potEditEl.value = potKw + ' kW';
+        const s3Pot = document.getElementById('step3-bill-pot-contr');
+        if (s3Pot && document.activeElement !== s3Pot) s3Pot.value = potKw.toFixed(2);
+        const docPot = document.getElementById('doc-potcontr');
+        if (docPot && document.activeElement !== docPot) docPot.value = potKw.toFixed(2);
       });
     }
   }

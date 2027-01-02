@@ -1543,13 +1543,24 @@ function wpPersistStep3BillData(costMonth, kwh, pot, priceKwh) {
   const prPrecio = document.getElementById('pricing-cust-precio-kwh');
   if (prPrecio && document.activeElement !== prPrecio) prPrecio.value = priceKwh.toFixed(3);
 
-  // Sincronizar objeto canónico BillAuditor
+  // Sincronizar objeto canónico BillAuditor y configuración SSOT
+  window.solarProjectConfig.potenciaContratadaKW = pot;
+  const docPotEl = document.getElementById('doc-potcontr');
+  if (docPotEl && document.activeElement !== docPotEl) docPotEl.value = pot.toFixed(2);
   if (window.RA && window.RA.billAuditor) {
     if (!window.RA.billAuditor.comparison) window.RA.billAuditor.comparison = {};
     window.RA.billAuditor.comparison.consumoAnualKWh = kwh;
     window.RA.billAuditor.comparison.gastoMensualActualEUR = costMonth;
     window.RA.billAuditor.comparison.potenciaContratadaP1 = pot;
     window.RA.billAuditor.comparison.precioMedioKWh = priceKwh;
+
+    if (window.RA.billAuditor.currentBill) {
+      window.RA.billAuditor.currentBill.potenciasContratadasKW = Object.assign(
+        { p1: pot, p2: pot, p3: 0 },
+        window.RA.billAuditor.currentBill.potenciasContratadasKW || {},
+        { p1: pot, p2: pot }
+      );
+    }
 
     const cupsEl = document.getElementById('step3-bill-cups');
     if (cupsEl && cupsEl.value.trim()) window.RA.billAuditor.comparison.cups = cupsEl.value.trim();
