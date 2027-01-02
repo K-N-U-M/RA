@@ -14,6 +14,7 @@
 
   // Factores estacionales de irradiación relativa en España (media = 1.0)
   const SOLAR_MONTH_FACTORS = [0.58, 0.72, 0.96, 1.12, 1.28, 1.38, 1.44, 1.34, 1.10, 0.86, 0.62, 0.52];
+  const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   // Horas de salida y puesta del sol aproximadas por mes
   const SUN_WINDOWS = [
     [8.3, 18.0], [7.8, 18.7], [7.2, 19.3], [7.4, 20.8], [6.8, 21.4], [6.6, 21.8],
@@ -86,13 +87,14 @@
     const cat = global.equipmentCatalog || {};
     const sim = global.solarSimState || {};
 
-    // Potencia pico instalada (kWp)
-    let kwp = Number(cfg.totalKwp || cfg.targetKwp || 0);
-    if (!kwp && Array.isArray(global.simulatedPanelEntities) && global.simulatedPanelEntities.length > 0) {
+    // Potencia pico instalada real (kWp): priorizar paneles en cubierta sobre targetKwp obsoleto
+    let kwp = 0;
+    if (Array.isArray(global.simulatedPanelEntities) && global.simulatedPanelEntities.length > 0) {
       const mod = (cat.modules || []).find(m => m.id === cfg.selectedModuleId) || (cat.modules || [])[0];
       const wp = mod ? Number(mod.powerWp || mod.wp || 450) : 450;
       kwp = (global.simulatedPanelEntities.length * wp) / 1000;
     }
+    if (!kwp) kwp = Number(cfg.totalKwp || cfg.targetKwp || 0);
     if (!kwp) kwp = 5.4;
 
     // Inversor
@@ -168,7 +170,7 @@
 
   function simulate24h(monthIdx, dayType, includeAppliances, preloadedParams) {
     const params = preloadedParams || getProjectParams();
-    const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][monthIdx];
+    const daysInMonth = DAYS_IN_MONTH[monthIdx];
     const labDays = Math.round(daysInMonth * (5 / 7));
     const finDays = daysInMonth - labDays;
     // Normalización exacta para que la media ponderada laborable/finde coincida al kWh con la factura mensual
@@ -322,7 +324,7 @@
     let totalSurplusKwh = 0;
 
     for (let m = 0; m < 12; m++) {
-      const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m];
+      const days = DAYS_IN_MONTH[m];
       const simLab = simulate24h(m, 'laborable', false, params);
       const simFin = simulate24h(m, 'finde', false, params);
 
@@ -542,6 +544,7 @@
       const startOpts = startChoices.map(sVal =>
         `<option value="${sVal}" ${curS === sVal ? 'selected' : ''}>${String(sVal).padStart(2, '0')}h</option>`
       ).join('');
+      const is24h = curH >= 24;
       return `
         <div style="display:flex;align-items:center;gap:4px;">
           <button type="button" onclick="window.RAConsumptionSim.toggleAppliance('${app.id}')"
@@ -549,8 +552,8 @@
             <span>${app.icon} ${app.name}</span>
             <strong style="color:${on ? '#38BDF8' : '#64748B'};">${app.kw.toFixed(2)}</strong>
           </button>
-          <select onchange="window.RAConsumptionSim.setApplianceStart('${app.id}', this.value)" title="Hora de inicio"
-            style="width:52px;padding:5px 2px;border-radius:6px;font-size:10px;background:#0F172A;color:#38BDF8;border:1px solid ${on ? '#38BDF8' : '#334155'};">
+          <select ${is24h ? 'disabled' : ''} onchange="window.RAConsumptionSim.setApplianceStart('${app.id}', this.value)" title="${is24h ? 'Funciona todo el día (24h)' : 'Hora de inicio'}"
+            style="width:52px;padding:5px 2px;border-radius:6px;font-size:10px;background:#0F172A;color:#38BDF8;border:1px solid ${on && !is24h ? '#38BDF8' : '#334155'};opacity:${is24h ? '0.45' : '1'};">
             ${startOpts}
           </select>
           <select onchange="window.RAConsumptionSim.setApplianceHours('${app.id}', this.value)" title="Duración (horas/día)"
@@ -562,6 +565,7 @@
     }).join('');
 
     const savingsPct = comp.totalBeforeEur > 0 ? Math.round((savingsEur / comp.totalBeforeEur) * 100) : 0;
+    const autonomyRefKw = Math.max(sim.extraKw, sim.totals.load / 24);
 
     container.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;padding:10px;background:#0F172A;border-radius:8px;border:1px solid #1E293B;">
@@ -632,7 +636,7 @@
             <span>(0 = factura base)</span>
           </div>
           <div style="font-size:11px;color:#A78BFA;background:rgba(167,139,250,0.1);padding:6px 8px;border-radius:6px;border:1px solid rgba(167,139,250,0.25);">
-            🔋 Autonomía batería (${sim.params.batteryKwh.toFixed(1)} kWh): <strong>${formatAutonomy(sim.params.batteryKwh, sim.extraKw)}</strong>
+            🔋 Autonomía bat. (${sim.params.batteryKwh.toFixed(1)} kWh @ ${autonomyRefKw.toFixed(2)} kW): <strong>${formatAutonomy(sim.params.batteryKwh, autonomyRefKw)}</strong>
           </div>
           <div style="display:grid;grid-template-columns:1fr;gap:5px;">
             ${applianceButtons}
@@ -737,7 +741,7 @@
     const savings = Math.round(Math.max(0, comp.totalBeforeEur - comp.totalAfterEur));
 
     return `
-      <div class="page-break" style="page-break-before:always;padding:24px;font-family:Inter,system-ui,sans-serif;color:#0F172A;background:#FFFFFF;">
+      <div class="page-break" style="page-break-before:always;break-before:page;page-break-inside:avoid;padding:24px;font-family:Inter,system-ui,sans-serif;color:#0F172A;background:#FFFFFF;">
         <h2 style="margin:0 0 6px;font-size:18px;color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:6px;">
           Simulación de Consumo: Antes vs. Después de la Instalación Solar
         </h2>
